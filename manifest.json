@@ -1,0 +1,13 @@
+{
+  "name": "Motion Branding CRM",
+  "short_name": "Motion CRM",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F2F2F7",
+  "theme_color": "#F2F2F7",
+  "icons": [
+    { "src": "https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w192", "sizes": "192x192", "type": "image/png" },
+    { "src": "https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w512", "sizes": "512x512", "type": "image/png" }
+  ]
+}
