@@ -98,3 +98,4 @@ table.mx{border-collapse:collapse;width:100%;font-size:12.5px}.mx th,.mx td{padd
  .top{padding:8px 12px}.top h1{font-size:18px}.content{padding:12px 10px 90px}.twrap{max-height:calc(100vh - 230px)}.tk .f3{min-width:150px;max-width:170px}
  .funnel .row{grid-template-columns:120px 1fr 90px}.kpis{grid-template-columns:repeat(2,1fr)}}
 @media print{.side,.top,.mbar{display:none}.app{display:block}}
+.modal{background:rgba(0,0,0,.28)}
