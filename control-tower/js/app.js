@@ -1,0 +1,404 @@
+/* Motion Study Center Operations Control Tower — core (auth, state, helpers, shell) */
+'use strict';
+const C = window.CT_CONFIG;
+const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
+const S = { me: null, ds: null, session: null, board: null, view: 'dashboard', filters: {}, sel: new Set(), page: 0, optCols: null, loading: false, lastLoad: 0 };
+const STAGES = ['FEES', 'WEB', 'PROG', 'ROY', 'KITS', 'SETS', 'ORDER'];
+const SN = { FEES: 'Fees Finalization', WEB: 'Website Push', PROG: 'Program Creation', ROY: 'Royalty Updation', KITS: 'Kits Settlement', SETS: 'Set Settlement', ORDER: 'Study Material Order Status' };
+const SHORT = { FEES: 'Fees', WEB: 'Website', PROG: 'Program', ROY: 'Royalty', KITS: 'Kits', SETS: 'Set', ORDER: 'Order' };
+const DEPT = { FEES: 'Marketing & Sales', WEB: 'Operations', PROG: 'Operations', ROY: 'Finance', KITS: 'Finance', SETS: 'Finance', ORDER: 'Operations' };
+const ROLE_NAME = { management: 'Management', ops_manager: 'Ops Manager', ops_poc: 'Operations POC', finance: 'Finance', csm: 'CSM', csm_manager: 'CSM Manager', sysadmin: 'System Admin', other: 'Other', none: 'No role' };
+
+/* ---------- helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const IST = { timeZone: 'Asia/Kolkata' };
+function fmt(ts, withDate = true) {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  const t = d.toLocaleTimeString('en-IN', { ...IST, hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+  if (!withDate) return t;
+  return d.toLocaleDateString('en-IN', { ...IST, day: '2-digit', month: 'short' }) + ', ' + t;
+}
+function fmtFull(ts) { return ts ? new Date(ts).toLocaleString('en-IN', { ...IST, day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) + ' IST' : '—'; }
+function dur(min) { if (min == null) return '—'; min = Math.round(min); const h = Math.floor(min / 60), m = min % 60; return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`; }
+function agingLabel(el, sla) {
+  if (el <= sla) return 'Within SLA';
+  const h = Math.floor(el / 60);
+  if (h < 5) return 'Overdue';
+  const d = Math.floor(h / 7), hh = h % 7;
+  if (!d) return h + ' Hours Pending';
+  return d + (d === 1 ? ' Day' : ' Days') + (hh ? ' ' + hh + (hh === 1 ? ' Hour' : ' Hours') : '') + ' Pending';
+}
+const CRIT = sla => Math.max(sla + 1, 420); // >= 1 working day (7 working hours) = red
+function tstate(t) {
+  if (!t) return 'na';
+  if (t.status === 'na') return 'na';
+  if (t.status === 'waiting') return 'wait';
+  if (t.status === 'completed') return 'done';
+  if (t.elapsed > t.sla) return t.elapsed >= CRIT(t.sla) ? 'crit' : 'ovd';
+  return 'ok';
+}
+function capHtml(t, compact) {
+  const st = tstate(t);
+  if (st === 'na') return '<span class="cap na">N/A</span>';
+  if (st === 'wait') return '<span class="cap wait">Waiting</span>';
+  if (st === 'done') return `<span class="cap done" title="Completed ${esc(fmtFull(t.completed_at))} by ${esc(pname(t.completed_by))}">✓ Done${compact ? '' : ' · ' + fmt(t.completed_at)}</span>`;
+  const lbl = st === 'ok' ? 'Action required' : agingLabel(t.elapsed, t.sla);
+  const tip = `${dur(t.elapsed)} working time elapsed of ${dur(t.sla)} SLA` + (t.elapsed > t.sla ? ` · ${dur(t.elapsed - t.sla)} beyond SLA` : '') + ` · due ${fmtFull(t.due_at)}`;
+  return `<span class="cap ${st}" title="${esc(tip)}">${st === 'ok' ? '● ' : '▲ '}${esc(lbl)}</span>` + (t.blocked ? ' <span class="cap blk" title="' + esc(t.block_reason || '') + '">Blocked</span>' : '') + (t.needs_review ? ' <span class="cap rev">Review</span>' : '');
+}
+function pname(id) { return id ? (S.board?.people?.[id]?.name || id) : '—'; }
+function toast(m, ms = 2600) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); }
+async function rpc(fn, args) {
+  const { data, error } = await sb.rpc(fn, args || {});
+  if (error) { const m = (error.message || 'Error').replace(/^(DENIED|ACCESS|CONFLICT): /, ''); throw new Error(m); }
+  return data;
+}
+function errToast(e) { console.error(e); toast('⚠ ' + (e.message || e), 4500); }
+const icon = n => ({
+  dash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  table: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/></svg>',
+  flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg>',
+  report: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6M9 9h3"/></svg>',
+  act: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3 7 4-14 3 7h4"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>'
+}[n] || '');
+
+/* ---------- derived data ---------- */
+function rows() { return S.board?.rows || []; }
+function rowInfo(r) {
+  const ts = STAGES.map(s => r.tasks[s]).filter(Boolean);
+  const appl = ts.filter(t => t.status !== 'na');
+  const done = appl.filter(t => t.status === 'completed').length;
+  const active = STAGES.filter(s => r.tasks[s]?.status === 'active');
+  const worst = active.reduce((w, s) => { const t = r.tasks[s]; const st = tstate(t); const rank = { ok: 1, ovd: 2, crit: 3 }[st] || 0; return rank > w.rank ? { rank, st, t, s } : w; }, { rank: 0 });
+  const maxEl = active.reduce((m, s) => Math.max(m, r.tasks[s].elapsed || 0), 0);
+  return { applicable: appl.length, done, pct: appl.length ? Math.round(done * 100 / appl.length) : 0, active, worst, maxEl,
+    owners: [...new Set(active.map(s => r.tasks[s].owner))], blocked: active.some(s => r.tasks[s].blocked) };
+}
+function allTasks() {
+  const out = [];
+  for (const r of rows()) for (const s of STAGES) { const t = r.tasks[s]; if (t) out.push({ ...t, stage: s, row: r }); }
+  return out;
+}
+
+/* ---------- auth / boot ---------- */
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return renderLogin();
+  try {
+    let me = await rpc('ct_me', {});
+    if (!me.registered) { await rpc('ct_register', { p_full_name: session.user.user_metadata?.full_name || null }); me = await rpc('ct_me', {}); }
+    if (!me.approved) return renderPending(me);
+    S.ds = S.ds || me.dataset;
+    if (S.ds !== me.dataset) me = await rpc('ct_me', { p_ds: S.ds });
+    if (me.sysadmin && S.ds === 'demo' && !me.pid && !sessionStorage.getItem('ct_no_persona')) {
+      me = await rpc('ct_set_persona', { p_person: 'DEMO-MG-02' });
+    }
+    S.me = me;
+    const sess = me.sessions || [];
+    if (!S.session || !sess.find(x => x.id === S.session)) S.session = (sess.find(x => x.is_default) || sess.find(x => x.status === 'active') || sess[0] || {}).id || null;
+    renderShell();
+    await loadBoard();
+    routeFromHash();
+  } catch (e) { renderFatal(e); }
+}
+sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { S.me = null; renderLogin(); } });
+
+function renderLogin(msg) {
+  $('#root').innerHTML = `<div class="login"><div class="card">
+   <img src="${C.logo}" alt="Motion" style="width:44px;height:44px;border-radius:10px;border:1px solid var(--line)">
+   <h1>Study Center Control Tower</h1><div class="mut small">Motion Education · Operations</div>
+   ${msg ? `<div class="note ${msg.type || 'info'}" style="margin-top:12px">${esc(msg.text)}</div>` : ''}
+   <div class="seg" style="margin-top:14px" id="lm"><button aria-pressed="true" data-m="in">Sign in</button><button aria-pressed="false" data-m="up">Request access</button></div>
+   <form id="lf"><div id="nm" hidden><label>Full name</label><input class="inp" id="fn" autocomplete="name"></div>
+   <label>Email</label><input class="inp" id="em" type="email" required autocomplete="email">
+   <label>Password</label><input class="inp" id="pw" type="password" required minlength="8" autocomplete="current-password">
+   <button class="btn pri" style="width:100%;margin-top:14px;padding:9px" id="go">Sign in</button></form>
+   <p class="mut small" style="margin-top:12px">New users: request access, confirm your email, then the system admin approves your login. Roles are checked on the server for every action.</p>
+   <button class="btn sm" id="fp" type="button">Forgot password</button></div></div>`;
+  let mode = 'in';
+  $('#lm').onclick = e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; $('#lm').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#nm').hidden = mode !== 'up'; $('#go').textContent = mode === 'up' ? 'Request access' : 'Sign in'; $('#pw').autocomplete = mode === 'up' ? 'new-password' : 'current-password'; };
+  $('#lf').onsubmit = async e => {
+    e.preventDefault(); const em = $('#em').value.trim(), pw = $('#pw').value; $('#go').disabled = true;
+    try {
+      if (mode === 'up') {
+        const { data, error } = await sb.auth.signUp({ email: em, password: pw, options: { data: { full_name: $('#fn').value.trim() }, emailRedirectTo: location.origin + location.pathname } });
+        if (error) throw error;
+        if (!data.session) return renderLogin({ type: 'ok', text: 'Check your email and click the confirmation link, then sign in. The system admin will approve your access.' });
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email: em, password: pw }); if (error) throw error;
+      }
+      boot();
+    } catch (err) { toast('⚠ ' + err.message, 5000); $('#go').disabled = false; }
+  };
+  $('#fp').onclick = async () => { const em = $('#em').value.trim(); if (!em) return toast('Enter your email first'); const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname }); toast(error ? '⚠ ' + error.message : 'Password reset email sent'); };
+}
+function renderPending(me) {
+  $('#root').innerHTML = `<div class="login"><div class="card"><img src="${C.logo}" alt="" style="width:44px;height:44px;border-radius:10px">
+  <h1>Access requested</h1><p>Your login <b>${esc(me.email || '')}</b> is waiting for approval by the system admin. You will be able to sign in once it is approved.</p>
+  <button class="btn" onclick="boot()">Check again</button> <button class="btn" onclick="sb.auth.signOut()">Sign out</button></div></div>`;
+}
+function renderFatal(e) { $('#root').innerHTML = `<div class="login"><div class="card"><h1>Something went wrong</h1><div class="note err">${esc(e.message || e)}</div><button class="btn" onclick="location.reload()">Reload</button> <button class="btn" onclick="sb.auth.signOut()">Sign out</button></div></div>`; }
+
+/* ---------- shell ---------- */
+const NAV = [
+  ['dashboard', 'Dashboard', 'dash'], ['tracker', 'Master Tracker', 'table'], ['mytasks', 'My Tasks', 'check'],
+  ['escalations', 'Escalations', 'flag', m => m.escalate || m.sysadmin], ['reports', 'Reports', 'report'],
+  ['activity', 'Activity & Audit', 'act', m => m.sysadmin || m.view_all], ['admin', 'Administration', 'gear', m => m.sysadmin || m.admin_master]
+];
+function navItems() { return NAV.filter(n => !n[3] || n[3](S.me)); }
+function renderShell() {
+  const m = S.me, dsCls = S.ds === 'live' ? 'live' : S.ds === 'test' ? 'test' : '';
+  const dsTxt = S.ds === 'demo' ? 'Demo Data' : S.ds === 'test' ? 'Test Sandbox' : 'Live';
+  $('#root').innerHTML = `<div class="app">
+   <aside class="side"><div class="brand"><img src="${C.logo}" alt="Motion"><div><b>Control Tower</b><span>Study Center Operations</span></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidefoot"><div><b>${esc(m.name)}</b></div><div>${esc(ROLE_NAME[m.role] || m.role)}${m.escalate ? ' · Escalation' : ''}${m.sysadmin ? ' · Admin' : ''}</div>
+     <div class="small" style="margin-top:2px">${esc(m.login)}</div><button class="btn sm" id="so">Sign out</button></div></aside>
+   <div class="main"><header class="top"><h1 id="ttl"></h1><span class="demo ${dsCls}" title="${S.ds === 'demo' ? 'Fictional sample records. No real email or WhatsApp is ever sent from demo data.' : ''}">${dsTxt}</span>
+     <span class="sp"></span>
+     ${m.sysadmin ? `<select class="inp" id="dssel" title="Dataset (admin only)"><option value="demo">Demo data</option><option value="live">Live data</option><option value="test">Test sandbox</option></select>` : ''}
+     ${m.personas ? `<select class="inp" id="persona" title="Demo persona — permissions are enforced on the server for the chosen persona"><option value="">Admin view (no persona)</option>${m.personas.map(p => `<option value="${p.id}" ${p.id === m.pid ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : ''}
+     <select class="inp" id="sesssel" title="Academic session">${(m.sessions || []).map(s => `<option value="${s.id}" ${s.id === S.session ? 'selected' : ''}>${esc(s.name)}${s.status === 'closed' ? ' (archived)' : ''}</option>`).join('') || '<option>No session</option>'}</select>
+     <button class="bell" id="bell" title="Notifications">${icon('bell')}${m.unread ? `<i>${m.unread > 99 ? '99+' : m.unread}</i>` : ''}</button>
+     <button class="btn sm" id="rf" title="Refresh">↻</button></header>
+    <main class="content" id="view"></main></div></div>
+   <nav class="mbar" id="mbar"></nav>`;
+  if ($('#dssel')) { $('#dssel').value = S.ds; $('#dssel').onchange = e => { S.ds = e.target.value; S.session = null; S.filters = {}; S.sel.clear(); boot(); }; }
+  if ($('#persona')) $('#persona').onchange = async e => { try { if (!e.target.value) sessionStorage.setItem('ct_no_persona', '1'); else sessionStorage.removeItem('ct_no_persona'); S.me = await rpc('ct_set_persona', { p_person: e.target.value || null }); S.sel.clear(); renderShell(); await loadBoard(); toast('Now acting as ' + S.me.name); } catch (er) { errToast(er); } };
+  $('#sesssel').onchange = e => { S.session = e.target.value; S.sel.clear(); loadBoard(); };
+  $('#so').onclick = () => sb.auth.signOut();
+  $('#rf').onclick = () => loadBoard(true);
+  $('#bell').onclick = openInbox;
+  drawNav();
+}
+function drawNav() {
+  const overdueMine = S.board ? allTasks().filter(t => t.status === 'active' && t.owner === S.me.pid && t.elapsed > t.sla).length : 0;
+  const html = navItems().map(([k, l, i]) => `<button data-v="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span>${k === 'mytasks' && overdueMine ? `<span class="cnt">${overdueMine}</span>` : ''}</button>`).join('');
+  $('#nav').innerHTML = html;
+  $('#mbar').innerHTML = navItems().filter(n => ['dashboard', 'tracker', 'mytasks', 'escalations', 'admin'].includes(n[0])).map(([k, l, i]) => `<button data-v="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l.split(' ').pop()}</span></button>`).join('');
+  [$('#nav'), $('#mbar')].forEach(n => n.onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); });
+}
+function go(v, filters) {
+  S.view = v; if (filters) { S.filters = filters; S.page = 0; }
+  if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
+  drawNav(); render();
+}
+function routeFromHash() {
+  const h = location.hash.slice(1);
+  if (h.startsWith('cs=')) { go('tracker'); openCenter(h.slice(3)); return; }
+  if (navItems().find(n => n[0] === h)) return go(h);
+  go(S.me.role === 'ops_poc' || S.me.role === 'csm' || S.me.role === 'finance' ? 'mytasks' : 'dashboard');
+}
+window.addEventListener('hashchange', () => { if (S.me) routeFromHash(); });
+
+async function loadBoard(manual) {
+  if (!S.session) { S.board = { rows: [], people: {}, ctx: S.me }; render(); return; }
+  S.loading = true;
+  try {
+    const y = window.scrollY, tw = $('.twrap'), ts = tw ? [tw.scrollTop, tw.scrollLeft] : null;
+    S.board = await rpc('ct_board', { p_ds: S.ds, p_session: S.session });
+    S.lastLoad = Date.now(); drawNav(); render();
+    window.scrollTo(0, y); const tw2 = $('.twrap'); if (tw2 && ts) { tw2.scrollTop = ts[0]; tw2.scrollLeft = ts[1]; }
+    if (manual) toast('Updated ' + fmt(new Date(), false));
+    if (S.openCs) refreshDrawer();
+  } catch (e) { errToast(e); } finally { S.loading = false; }
+}
+setInterval(() => { if (S.me && !document.hidden && !$('#modal').classList.contains('on') && Date.now() - S.lastLoad > 60000) loadBoard(); }, 15000);
+
+function render() {
+  const v = $('#view'); if (!v) return;
+  const titles = { dashboard: 'Management Dashboard', tracker: 'Master Tracker', mytasks: 'My Tasks', escalations: 'Escalations', reports: 'Reports & Export', activity: 'Activity & Audit', admin: 'Administration' };
+  $('#ttl').textContent = titles[S.view] || '';
+  if (!S.board) { v.innerHTML = '<p class="mut">Loading…</p>'; return; }
+  const fn = { dashboard: viewDashboard, tracker: viewTracker, mytasks: viewMyTasks, escalations: viewEscalations, reports: viewReports, activity: viewActivity, admin: viewAdmin }[S.view];
+  try { fn ? fn(v) : (v.innerHTML = ''); } catch (e) { console.error(e); v.innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
+}
+
+/* ---------- modal / drawer ---------- */
+function openModal(html, onclose) { $('#mbox').innerHTML = html; $('#modal').classList.add('on'); S._mclose = onclose; }
+function closeModal() { $('#modal').classList.remove('on'); $('#mbox').innerHTML = ''; if (S._mclose) S._mclose(); S._mclose = null; }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#modal').classList.contains('on')) closeModal(); else closeDrawer(); } });
+function closeDrawer() { $('#drawer').classList.remove('on'); $('#shade').classList.remove('on'); S.openCs = null; if (location.hash.startsWith('#cs=')) history.replaceState(null, '', '#' + S.view); }
+$('#shade').onclick = closeDrawer;
+
+async function openInbox() {
+  try {
+    const items = await rpc('ct_inbox', { p_ds: S.ds });
+    openModal(`<div class="mh"><h2>Notifications</h2><span class="mut small">${S.ds !== 'live' ? 'Demo/Test — in-app copies of simulated messages' : 'In-app inbox'}</span><button class="x" onclick="closeModal()">✕</button></div>
+     <div class="mb">${S.me.pid ? '' : '<div class="note">You are not acting as a stakeholder in this dataset, so you have no personal inbox. Pick a demo persona at the top.</div>'}
+     ${items.length ? items.map(i => `<div class="stg"><div class="hd"><span class="cap ${i.kind === 'escalation' ? 'crit' : i.kind === 'reminder' ? 'ovd' : 'info'}">${esc(i.kind)}</span><b>${esc(i.subject || '')}</b>${i.read ? '' : '<span class="cap done">New</span>'}<span class="mut small" style="margin-left:auto">${fmt(i.at)}</span></div><div class="msgbody" style="margin-top:6px">${linkify(i.body)}</div></div>`).join('') : '<p class="mut">No notifications yet.</p>'}</div>`);
+    if (S.me.unread) { await rpc('ct_inbox_read', { p_ds: S.ds }); S.me.unread = 0; const b = $('#bell i'); if (b) b.remove(); }
+  } catch (e) { errToast(e); }
+}
+function linkify(s) { return esc(s).replace(/(https:\/\/[^\s]+)/g, u => `<a href="${u}" onclick="closeModal()">${u.includes('#') ? 'Open in Control Tower' : u}</a>`); }
+
+/* ---------- task actions ---------- */
+async function markDone(taskId, version, btn) {
+  const t = allTasks().find(x => x.id === taskId); if (!t) return;
+  openModal(`<div class="mh"><h2>Mark Done — ${esc(SN[t.stage])}</h2><button class="x" onclick="closeModal()">✕</button></div>
+   <div class="mb form"><p><b>${esc(t.row.name)}</b> · ${esc(t.row.ctype)} · ${esc(t.row.session)}</p>
+   <p class="mut small">Your name and the exact server time are recorded. The next stage owner is notified automatically${S.ds !== 'live' ? ' (simulated in ' + (S.ds === 'demo' ? 'demo' : 'test') + ' data — nothing is sent)' : ''}.</p>
+   <label>Remarks (optional)</label><textarea class="inp" id="rmk" style="min-height:60px"></textarea>
+   <label>Evidence link (optional)</label><input class="inp" id="evd" placeholder="https://…"></div>
+   <div class="mf"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="cdone">✓ Confirm Done</button></div>`, () => { if (btn) btn.checked = false; });
+  $('#cdone').onclick = async () => {
+    const b = $('#cdone'); b.disabled = true; b.textContent = 'Saving…';
+    try {
+      const r = await rpc('ct_complete', { p_ds: S.ds, p_task: taskId, p_version: version, p_remarks: $('#rmk').value.trim() || null, p_evidence: $('#evd').value.trim() || null });
+      S._mclose = null; closeModal();
+      toast(r.already ? r.message : `✓ ${SN[t.stage]} done` + (r.activated?.length ? ` · ${r.activated.length} next stage(s) activated and notified` : ''), 3500);
+      await loadBoard();
+    } catch (e) { errToast(e); b.disabled = false; b.textContent = '✓ Confirm Done'; if (/changed/i.test(e.message)) loadBoard(); }
+  };
+}
+async function blockTask(taskId, blocked) {
+  if (!blocked) { try { await rpc('ct_set_block', { p_ds: S.ds, p_task: taskId, p_blocked: false, p_reason: null }); toast('Blocker cleared'); loadBoard(); } catch (e) { errToast(e); } return; }
+  openModal(`<div class="mh"><h2>Mark blocked</h2><button class="x" onclick="closeModal()">✕</button></div><div class="mb form">
+   <div class="note">Blocked is information for management. It does <b>not</b> pause the SLA clock.</div><label>Reason</label><textarea class="inp" id="br"></textarea></div>
+   <div class="mf"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="bok">Save</button></div>`);
+  $('#bok').onclick = async () => { try { await rpc('ct_set_block', { p_ds: S.ds, p_task: taskId, p_blocked: true, p_reason: $('#br').value.trim() }); closeModal(); toast('Marked blocked'); loadBoard(); } catch (e) { errToast(e); } };
+}
+async function reassignTask(taskId, stage) {
+  const dept = DEPT[stage]; const roles = stage === 'FEES' ? ['csm', 'csm_manager'] : DEPT[stage] === 'Finance' ? ['finance'] : ['ops_poc', 'ops_manager'];
+  const opts = Object.entries(S.board.people).filter(([id, p]) => roles.includes(p.role) && p.active).map(([id, p]) => `<option value="${id}">${esc(p.name)} (${id})</option>`).join('');
+  openModal(`<div class="mh"><h2>Reassign ${esc(SN[stage])}</h2><button class="x" onclick="closeModal()">✕</button></div><div class="mb form">
+   <p class="mut small">History is kept. The SLA clock continues from the original activation. If the task is actionable, the new owner is notified.</p>
+   <label>New owner (${dept})</label><select class="inp" id="no">${opts}</select><label>Reason</label><textarea class="inp" id="nr" style="min-height:60px"></textarea></div>
+   <div class="mf"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="nok">Reassign</button></div>`);
+  $('#nok').onclick = async () => { try { await rpc('ct_reassign', { p_ds: S.ds, p_task: taskId, p_new_owner: $('#no').value, p_reason: $('#nr').value.trim() }); closeModal(); toast('Reassigned'); loadBoard(); } catch (e) { errToast(e); } };
+}
+async function reopenTask(taskId, stage) {
+  openModal(`<div class="mh"><h2>Reopen ${esc(SN[stage])}</h2><button class="x" onclick="closeModal()">✕</button></div><div class="mb form">
+   <div class="note">Reopening makes this task actionable again with a fresh 4-working-hour SLA. Later stages that are open go back to “Waiting” and their owners get a correction message. Later stages already completed are flagged for review. Everything is recorded in the audit trail.</div>
+   <label>Reason</label><textarea class="inp" id="rr"></textarea></div>
+   <div class="mf"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="rok">Reopen</button></div>`);
+  $('#rok').onclick = async () => { try { const r = await rpc('ct_reopen', { p_ds: S.ds, p_task: taskId, p_reason: $('#rr').value.trim() }); closeModal(); toast('Reopened · ' + r.downstream_affected + ' later stage(s) affected'); loadBoard(); } catch (e) { errToast(e); } };
+}
+
+/* ---------- center drawer ---------- */
+async function openCenter(csId) {
+  S.openCs = csId; history.replaceState(null, '', '#cs=' + csId);
+  $('#drawer').classList.add('on'); $('#shade').classList.add('on');
+  await refreshDrawer();
+}
+async function refreshDrawer() {
+  const r = rows().find(x => x.cs_id === S.openCs);
+  if (!r) { $('#dh').innerHTML = `<h2>Not available</h2><button class="x" onclick="closeDrawer()">✕</button>`; $('#db').innerHTML = '<p class="mut">This Study Center is not in your assigned list for the selected session.</p>'; return; }
+  const ri = rowInfo(r), m = S.me;
+  $('#dh').innerHTML = `<div style="min-width:0"><h2>${esc(r.name)}</h2><div class="mut small">${esc(r.code)} · ${esc(r.ctype)} · ${esc(r.tag)} · ${esc(r.session)}${r.session_status === 'closed' ? ' (archived, read-only)' : ''}</div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><div class="prog" style="width:140px"><i style="width:${ri.pct}%"></i></div><span class="small">${ri.done}/${ri.applicable} stages · ${ri.pct}%</span>
+    ${(m.escalate) && ri.active.length ? `<button class="btn sm" id="escthis">Escalate actionable</button>` : ''}</div></div><button class="x" onclick="closeDrawer()" aria-label="Close">✕</button>`;
+  const ownersLine = `<div class="small mut" style="margin-bottom:10px">Ops POC: <b>${esc(pname(r.ops))}</b> · CSM: <b>${r.ctype === 'SIP' ? 'N/A (SIP)' : esc(pname(r.csm))}</b> · Finance: Royalty <b>${esc(pname(r.roy))}</b>, Kits <b>${esc(pname(r.kits))}</b>, Set <b>${esc(pname(r.sets))}</b></div>`;
+  const stg = STAGES.map(s => {
+    const t = r.tasks[s]; if (!t) return `<div class="stg"><div class="hd"><b>${SN[s]}</b><span class="cap wait">Workflow not activated</span></div></div>`;
+    const st = tstate(t);
+    const preds = (S._detail?.preds || {})[s];
+    let dl = '';
+    if (t.status !== 'na') {
+      dl += `<dt>Owner</dt><dd>${esc(pname(t.owner))} <span class="mut">(${DEPT[s]})</span></dd>`;
+      if (t.activated_at) dl += `<dt>Actionable since</dt><dd>${fmtFull(t.activated_at)}</dd><dt>Deadline</dt><dd>${fmtFull(t.due_at)}</dd>`;
+      if (t.status === 'active') dl += `<dt>Working time</dt><dd>${dur(t.elapsed)} elapsed of ${dur(t.sla)} SLA${t.elapsed > t.sla ? ` · <b style="color:var(--r)">${dur(t.elapsed - t.sla)} beyond SLA</b>` : ` · ${dur(t.sla - t.elapsed)} left`}</dd>`;
+      if (t.status === 'completed') dl += `<dt>Completed</dt><dd>${fmtFull(t.completed_at)} by <b>${esc(pname(t.completed_by))}</b>${t.completed_by !== t.owner ? ' <span class="cap info">backup</span>' : ''}</dd><dt>Working time taken</dt><dd>${dur(t.elapsed)} · ${t.elapsed <= t.sla ? '<span class="cap done">Within SLA</span>' : '<span class="cap ovd">SLA missed by ' + dur(t.elapsed - t.sla) + '</span>'}</dd>`;
+      if (t.blocked) dl += `<dt>Blocker</dt><dd>${esc(t.block_reason)} <span class="mut">(SLA not paused)</span></dd>`;
+      if (t.status === 'waiting') dl += `<dt>Waiting for</dt><dd>${esc(waitingFor(r, s))}</dd>`;
+    }
+    const can = t.can_done, isMgr = m.role === 'ops_manager' || m.sysadmin;
+    const canReassign = t.status === 'active' || t.status === 'waiting' ? (m.sysadmin || (DEPT[s] === 'Operations' && m.role === 'ops_manager') || (DEPT[s] === 'Finance' && m.role === 'finance')) : false;
+    const canBlock = t.status === 'active' && (t.owner === m.pid || ['ops_manager', 'management', 'finance'].includes(m.role) || m.sysadmin);
+    const acts = [
+      can ? `<button class="btn sm pri" onclick="markDone('${t.id}',${t.version})">✓ Mark Done</button>` : '',
+      canBlock ? `<button class="btn sm" onclick="blockTask('${t.id}',${!t.blocked})">${t.blocked ? 'Clear blocker' : 'Mark blocked'}</button>` : '',
+      canReassign ? `<button class="btn sm" onclick="reassignTask('${t.id}','${s}')">Reassign</button>` : '',
+      t.status === 'completed' && isMgr ? `<button class="btn sm dang" onclick="reopenTask('${t.id}','${s}')">Reopen</button>` : '',
+      t.status === 'active' && m.escalate ? `<button class="btn sm" onclick="escalate(['${t.id}'])">Escalate</button>` : ''
+    ].join('');
+    return `<div class="stg"><div class="hd"><b>${SN[s]}</b>${capHtml(t)}</div>${dl ? `<dl>${dl}</dl>` : ''}${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
+  }).join('');
+  $('#db').innerHTML = ownersLine + stg + `<h3 style="margin:16px 0 8px;font-size:14px">Timeline</h3><div id="tl" class="mut small">Loading…</div><h3 style="margin:16px 0 8px;font-size:14px">Messages</h3><div id="msgs" class="mut small">Loading…</div>`;
+  if ($('#escthis')) $('#escthis').onclick = () => escalate(ri.active.map(s => r.tasks[s].id));
+  try {
+    const d = await rpc('ct_task_detail', { p_ds: S.ds, p_cs: r.cs_id });
+    const evName = { workflow_activated: 'Workflow activated', activated: 'became actionable', completed: 'completed', reopened: 'reopened', reassigned: 'reassigned', blocked: 'marked blocked', unblocked: 'blocker cleared', deactivated: 'returned to waiting', review_flagged: 'flagged for review', escalated: 'escalated' };
+    $('#tl').innerHTML = d.events.length ? '<div class="tl">' + d.events.slice().reverse().map(e => {
+      const who = e.actor ? pname(e.actor) : (e.login === 'demo-seed' ? 'Demo history' : 'System');
+      let extra = '';
+      if (e.event === 'completed') extra = ` · ${dur(e.detail?.working_minutes)} working time${e.detail?.within_sla ? ' (within SLA)' : ' (SLA missed)'}${e.detail?.remarks ? ' · “' + esc(e.detail.remarks) + '”' : ''}${e.detail?.evidence ? ` · <a href="${esc(e.detail.evidence)}" target="_blank" rel="noopener">evidence</a>` : ''}`;
+      if (e.event === 'activated') extra = ` · owner ${esc(pname(e.to))} · due ${fmt(e.detail?.due_at)}`;
+      if (e.event === 'reassigned') extra = ` · ${esc(pname(e.from))} → ${esc(pname(e.to))} · ${esc(e.detail?.reason || '')}`;
+      if (['reopened', 'blocked', 'deactivated', 'review_flagged'].includes(e.event)) extra = ' · ' + esc(e.detail?.reason || '');
+      if (e.event === 'escalated') extra = ` · ${esc(e.detail?.channel || '')}${e.detail?.follow_up ? ' (follow-up)' : ''}`;
+      return `<div class="e"><b>${e.stage ? esc(SN[e.stage]) + ' ' : ''}${evName[e.event] || e.event}</b>${['completed', 'reopened', 'reassigned', 'blocked', 'unblocked', 'escalated'].includes(e.event) ? ' by ' + esc(who) : ''}${extra}<br><span>${fmtFull(e.at)}</span></div>`;
+    }).join('') + '</div>' : 'No events yet.';
+    const stl = { simulated: ['info', 'Simulated (demo/test)'], test_hold: ['ovd', 'Held — channel not live'], queued: ['ok', 'Queued'], sending: ['ok', 'Sending'], sent: ['done', 'Sent'], delivered: ['done', 'Delivered'], failed: ['crit', 'Failed'], no_contact: ['crit', 'No contact on file'], cancelled: ['wait', 'Cancelled'] };
+    $('#msgs').innerHTML = d.messages.length ? d.messages.slice(0, 30).map(o => `<div class="li"><div class="t"><b>${esc(o.subject || o.kind)}</b><span>${esc(o.channel)} → ${esc(pname(o.to))} · ${fmt(o.at)}</span></div><span class="cap ${stl[o.status]?.[0] || 'ok'}">${stl[o.status]?.[1] || o.status}</span></div>`).join('') : 'No messages yet.';
+  } catch (e) { $('#tl').textContent = e.message; }
+}
+function waitingFor(r, s) {
+  const deps = { WEB: ['FEES'], PROG: ['WEB'], ROY: r.ctype === 'SIP' ? [] : ['PROG'], KITS: ['ROY'], SETS: ['ROY'], ORDER: ['KITS', 'SETS'], FEES: [] }[s] || [];
+  const open = deps.filter(d => r.tasks[d] && !['completed', 'na'].includes(r.tasks[d].status));
+  return open.length ? open.map(d => SN[d]).join(' and ') : 'Previous stage';
+}
+
+/* ---------- escalation (one-click, sends through the server — never opens WhatsApp/email apps) ---------- */
+async function escalate(taskIds) {
+  if (!taskIds.length) return toast('Select tasks that are actionable');
+  let pv;
+  try { pv = await rpc('ct_escalation_preview', { p_ds: S.ds, p_tasks: taskIds }); } catch (e) { return errToast(e); }
+  if (!pv.messages.length) return toast('None of the selected tasks is still actionable — nothing to escalate.');
+  const ch = pv.channels || {}, isLive = S.ds === 'live';
+  const emailOk = !isLive || (ch.email?.live && ch.email?.configured), waOk = !isLive || (ch.whatsapp?.live && ch.whatsapp?.configured);
+  let chan = emailOk && waOk ? 'both' : emailOk ? 'email' : waOk ? 'whatsapp' : null;
+  const edits = {};
+  const body = () => pv.messages.map((m, i) => `<div class="stg" data-r="${esc(m.recipient_id)}"><div class="hd"><b>To: ${esc(m.recipient_name)}</b><span class="cap info">${m.count} task${m.count > 1 ? 's' : ''}</span>
+     ${m.recent_escalations ? '<span class="cap ovd">Escalated in last 24h</span>' : ''}<span class="mut small" style="margin-left:auto">${esc(m.email || 'no email on file')} · ${esc(m.whatsapp || 'no WhatsApp on file')}</span></div>
+     <div class="form"><label>Email subject (no CC)</label><input class="inp" data-f="subject" value="${esc(m.subject)}">
+     <label>Email body</label><textarea class="inp" data-f="email_body" style="min-height:150px">${esc(m.email_body)}</textarea>
+     <label>WhatsApp message</label><textarea class="inp" data-f="wa_body" style="min-height:90px">${esc(m.wa_body)}</textarea></div></div>`).join('');
+  openModal(`<div class="mh"><h2>Escalation preview</h2><span class="mut small">${pv.actionable} actionable task(s) · ${pv.messages.length} private message(s), one per owner${pv.omitted ? ` · ${pv.omitted} completed task(s) omitted` : ''}</span><button class="x" onclick="closeModal()">✕</button></div>
+   <div class="mb">${!isLive ? `<div class="note info"><b>${S.ds === 'demo' ? 'Demo data' : 'Test sandbox'} — Test mode.</b> Clicking Send records the escalation and shows simulated delivery. No real email or WhatsApp message is sent from sample records.</div>` : ''}
+   ${isLive && (!emailOk || !waOk) ? `<div class="note err">${!emailOk ? 'Zoho Mail sending is not set up yet. ' : ''}${!waOk ? 'WhatsApp Business API sending is not set up yet. ' : ''}Unavailable channels are disabled. Setup: Administration › Notifications.</div>` : ''}
+   ${body()}</div>
+   <div class="mf"><span class="mut small" id="escst" style="margin-right:auto"></span><div class="seg" id="chs"><button data-c="email" ${emailOk ? '' : 'disabled'}>Email</button><button data-c="whatsapp" ${waOk ? '' : 'disabled'}>WhatsApp</button><button data-c="both" ${emailOk && waOk ? '' : 'disabled'}>Both</button></div>
+   <button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="escgo" ${chan ? '' : 'disabled'}>Send</button></div>`);
+  const setCh = c => { chan = c; $('#chs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c)); $('#escgo').textContent = c === 'both' ? 'Send Email + WhatsApp' : c === 'email' ? 'Send Email' : 'Send WhatsApp'; };
+  if (chan) setCh(chan);
+  $('#chs').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) setCh(b.dataset.c); };
+  const send = async (followUp) => {
+    $('#mbox').querySelectorAll('[data-r]').forEach(box => { const r = box.dataset.r; edits[r] = {}; box.querySelectorAll('[data-f]').forEach(f => edits[r][f.dataset.f] = f.value); });
+    const b = $('#escgo'); b.disabled = true; b.textContent = 'Sending…'; $('#escst').textContent = 'Sending through the server…';
+    try {
+      const r = await rpc('ct_escalation_send', { p_ds: S.ds, p_tasks: taskIds, p_channel: chan, p_edits: edits, p_expected: pv.actionable, p_follow_up: !!followUp });
+      if (!r.ok) {
+        if (r.status === 'duplicate') { $('#escst').innerHTML = `<span style="color:var(--a)">⚠ ${esc(r.message)}</span> <button class="btn sm" id="fu">Send as follow-up</button>`; $('#fu').onclick = () => send(true); b.disabled = false; setCh(chan); return; }
+        $('#escst').innerHTML = `<span style="color:var(--r)">${esc(r.message)}</span>`; b.disabled = false; setCh(chan); return;
+      }
+      const lbl = { simulated: 'Simulated ✓', test_hold: 'Held (channel not live)', queued: 'Queued for sending', sent: 'Sent', delivered: 'Delivered', failed: 'Failed', no_contact: 'No contact on file' };
+      $('#mbox .mb').innerHTML = `<div class="note ${r.deliveries.some(d => ['failed', 'no_contact', 'test_hold'].includes(d.status)) ? '' : 'ok'}"><b>Escalation #${r.escalation_id} recorded.</b> ${r.omitted ? r.omitted + ' task(s) were already completed and left out.' : ''}</div>
+        <table class="tbl"><tr><th>Recipient</th><th>Channel</th><th>Status</th></tr>${r.deliveries.map(d => `<tr><td>${esc(pname(d.recipient))}</td><td>${esc(d.channel)}</td><td><span class="cap ${d.status === 'simulated' ? 'info' : ['failed', 'no_contact'].includes(d.status) ? 'crit' : d.status === 'test_hold' ? 'ovd' : 'done'}">${lbl[d.status] || d.status}</span></td></tr>`).join('')}</table>`;
+      $('#mbox .mf').innerHTML = `<button class="btn pri" onclick="closeModal()">Done</button>`;
+      S.sel.clear(); loadBoard();
+    } catch (e) { errToast(e); b.disabled = false; setCh(chan); $('#escst').textContent = ''; }
+  };
+  $('#escgo').onclick = () => send(false);
+}
+
+/* ---------- export ---------- */
+function exportRows(list, kind) {
+  const data = list.map(r => {
+    const ri = rowInfo(r), o = { 'Study Center Type': r.ctype, 'Study Center Tag (New/Old)': r.tag, 'Study Center Code': r.code, 'Study Center Name': r.name, 'Session': r.session };
+    for (const s of STAGES) { const t = r.tasks[s]; o[SN[s]] = !t ? 'Not activated' : t.status === 'na' ? 'N/A' : t.status === 'waiting' ? 'Waiting' : t.status === 'completed' ? 'Done' : agingLabel(t.elapsed, t.sla) === 'Within SLA' ? 'Action required' : agingLabel(t.elapsed, t.sla); o[SN[s] + ' — owner'] = t?.owner ? pname(t.owner) : ''; o[SN[s] + ' — completed (IST)'] = t?.completed_at ? fmtFull(t.completed_at) : ''; o[SN[s] + ' — completed by'] = t?.completed_by ? pname(t.completed_by) : ''; }
+    Object.assign(o, { 'Ops POC': pname(r.ops), 'CSM': r.ctype === 'SIP' ? 'N/A' : pname(r.csm), 'Progress %': ri.pct, 'Active stage(s)': ri.active.map(s => SN[s]).join(', '), 'Current owner(s)': ri.owners.map(pname).join(', '), 'Pending (working)': ri.active.length ? agingLabel(ri.maxEl, 240) : '', 'Last update': r.last_update ? fmtFull(r.last_update) : '', 'Open escalations': r.open_escalations });
+    return o;
+  });
+  const ws = XLSX.utils.json_to_sheet(data), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Tracker');
+  const name = `Control_Tower_${S.ds}_${new Date().toISOString().slice(0, 10)}.${kind}`;
+  XLSX.writeFile(wb, name, { bookType: kind });
+}
+
+boot();

@@ -151,7 +151,7 @@ begin
   select count(*) filter (where t.status='completed'), count(*) filter (where t.status in ('waiting','active'))
     into ord_done, ord_pend from tasks t join center_sessions cs on cs.id=t.cs_id where cs.session_id=p_session and t.stage='ORDER';
   select count(*) filter (where t.status='active'), count(*) filter (where t.status='active' and now()>t.due_at),
-         count(*) filter (where t.status='active' and wh_between(t.activated_at, now()) >= s.sla_minutes + 420),
+         count(*) filter (where t.status='active' and wh_between(t.activated_at, now()) >= greatest(s.sla_minutes + 1, 420)),
          count(*) filter (where t.status='active' and t.blocked)
     into act, ovd, crit, blk from tasks t join stages s on s.code=t.stage join center_sessions cs on cs.id=t.cs_id where cs.session_id=p_session;
   select max(created_at) into last_dg from outbox where dataset=p_ds and kind='digest' and channel='email' and created_at < now() - interval '1 hour';
