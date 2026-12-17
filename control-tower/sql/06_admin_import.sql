@@ -251,7 +251,7 @@ begin
     if nm <> btrim(coalesce(c->>'name','')) and nm<>'' then warns := array_append(warns, (('Display name cleaned to "'||nm||'"'))::text); end if;
     ctype := ct_norm_type(c->>'ctype', c->>'name');
     if ctype is null then errs := array_append(errs, (('Invalid or missing type "'||coalesce(c->>'ctype','')||'" (use Study Center or SIP)'))::text);
-    elsif right(ctype,1)='?' then ctype := left(ctype, length(ctype)-1); warns := array_append(warns, (('Type blank — inferred '||ctype||' from name)::text); please confirm');
+    elsif right(ctype,1)='?' then ctype := left(ctype, length(ctype)-1); warns := array_append(warns, ('Type blank — inferred '||ctype||' from name; please confirm')::text);
     end if;
     if lower(coalesce(c->>'ctype','')) ~ 'franchis' then warns := array_append(warns, ('Type "Franchise" mapped to Study Center')::text); end if;
     tag := initcap(btrim(coalesce(c->>'tag','')));
