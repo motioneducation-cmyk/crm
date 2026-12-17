@@ -143,9 +143,9 @@ end $$;
 -- ---------- Daily digest ----------
 create or replace function ct_digest_text(p_ds text, p_session uuid) returns jsonb language plpgsql security definer set search_path=public as $$
 declare tot int; done int; inprog int; ord_done int; ord_pend int; act int; ovd int; crit int; today_done int; since_done int; blk int; unres int;
-  oldest record; bott record; dept text; ppl text; sname text; url text := ct_setting('app_url')#>>'{}'; last_dg timestamptz; top text;
+  oldest record; bott record; dept text; ppl text; v_sess text; url text := ct_setting('app_url')#>>'{}'; last_dg timestamptz; top text;
 begin
-  select name into sname from academic_sessions where id=p_session;
+  select name into v_sess from academic_sessions where id=p_session;
   select count(*), count(*) filter (where workflow_status='completed'), count(*) filter (where workflow_status='in_progress')
     into tot, done, inprog from center_sessions where session_id=p_session;
   select count(*) filter (where t.status='completed'), count(*) filter (where t.status in ('waiting','active'))
@@ -175,13 +175,13 @@ begin
     from tasks t join stages s on s.code=t.stage join center_sessions cs on cs.id=t.cs_id join centers c on c.id=cs.center_id
     where cs.session_id=p_session and t.status='active' and now()>t.due_at order by t.due_at limit 15) q;
   return jsonb_build_object(
-    'subject', 'Study Center status — '||to_char(now() at time zone 'Asia/Kolkata','DD Mon YYYY')||' 11 AM digest ('||sname||')',
+    'subject', 'Study Center status — '||to_char(now() at time zone 'Asia/Kolkata','DD Mon YYYY')||' 11 AM digest ('||v_sess||')',
     'email', format(E'Session %s\nStudy Centers: %s total | %s complete | %s in progress | %s not started\nStudy Material Orders: %s completed | %s pending\nTasks completed today: %s | since previous report: %s\nAction required: %s tasks | Overdue: %s | Critical (1+ working day over SLA): %s | Blocked: %s\nOldest overdue: %s\nBottleneck stage: %s\nPending by department: %s\nPending by person: %s\nUnresolved escalations: %s\n\nTop overdue tasks:\n%s\n\nOpen dashboard: %s#dashboard',
-      sname, tot, done, inprog, tot-done-inprog, ord_done, ord_pend, today_done, since_done, act, ovd, crit, blk,
+      v_sess, tot, done, inprog, tot-done-inprog, ord_done, ord_pend, today_done, since_done, act, ovd, crit, blk,
       coalesce(oldest.cname||' — '||oldest.sname||' — '||ct_pname(p_ds,oldest.owner_id)||' — '||round(oldest.el/60.0,1)||' working hrs ('||wh_label(oldest.el, oldest.sla_minutes)||')','none'),
       coalesce(bott.name||' ('||bott.n||' open)','none'), coalesce(dept,'none'), coalesce(ppl,'none'), unres, coalesce(top,'none'), url),
     'wa', format(E'Study Center digest %s (%s)\nCenters %s: %s complete, %s in progress\nOrders: %s done, %s pending\nToday done: %s | Action req: %s | Overdue: %s | Critical: %s\nOldest: %s\nBottleneck: %s\nDashboard: %s#dashboard',
-      to_char(now() at time zone 'Asia/Kolkata','DD Mon'), sname, tot, done, inprog, ord_done, ord_pend, today_done, act, ovd, crit,
+      to_char(now() at time zone 'Asia/Kolkata','DD Mon'), v_sess, tot, done, inprog, ord_done, ord_pend, today_done, act, ovd, crit,
       coalesce(oldest.cname||' – '||oldest.sname||' – '||ct_pname(p_ds,oldest.owner_id)||' ('||wh_label(oldest.el, oldest.sla_minutes)||')','none'),
       coalesce(bott.name,'none'), url));
 end $$;
@@ -216,14 +216,11 @@ create or replace function ct_tick() returns jsonb language plpgsql security def
 declare rid bigint; r jsonb; d jsonb; e int;
 begin
   insert into scheduler_runs(job) values ('tick') returning id into rid;
-  begin
-    r := ct_run_reminders();
-    d := ct_run_digest(false);
-    e := ct_resolve_escalations();
-    update scheduler_runs set finished_at=now(), ok=true, detail=jsonb_build_object('reminders',r,'digest',d,'escalations_resolved',e) where id=rid;
-  exception when others then
-    update scheduler_runs set finished_at=now(), ok=false, detail=jsonb_build_object('error',sqlerrm) where id=rid;
-  end;
+  begin r := ct_run_reminders(); exception when others then r := jsonb_build_object('error',sqlerrm); end;
+  begin d := ct_run_digest(false); exception when others then d := jsonb_build_object('error',sqlerrm); end;
+  begin e := ct_resolve_escalations(); exception when others then e := -1; end;
+  update scheduler_runs set finished_at=now(), ok = not (r ? 'error' or d ? 'error' or e < 0),
+    detail=jsonb_build_object('reminders',r,'digest',d,'escalations_resolved',e) where id=rid;
   delete from scheduler_runs where started_at < now() - interval '30 days';
   return jsonb_build_object('reminders',r,'digest',d);
 end $$;
