@@ -99,3 +99,6 @@ table.mx{border-collapse:collapse;width:100%;font-size:12.5px}.mx th,.mx td{padd
  .funnel .row{grid-template-columns:120px 1fr 90px}.kpis{grid-template-columns:repeat(2,1fr)}}
 @media print{.side,.top,.mbar{display:none}.app{display:block}}
 .modal{background:rgba(0,0,0,.28)}
+.mfil{display:none}
+@media (max-width:900px){.mfil{display:inline-block}.fb1>*:not([type=search]):not(.mfil){display:none}.fb1.open>*{display:revert}.fb1 [type=search]{flex:1;width:auto!important}
+ .tk .f1,.tk .f2{position:static}.tk .f3{left:30px;min-width:140px;max-width:150px}.top select.inp{max-width:46vw}}

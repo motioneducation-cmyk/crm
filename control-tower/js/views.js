@@ -117,7 +117,7 @@ function viewTracker(v) {
   const sel = (k, opts, ph) => `<select class="inp" data-k="${k}"><option value="">${ph}</option>${opts.map(([val, l]) => `<option value="${esc(val)}" ${String(f[k] ?? '') === String(val) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const chips = Object.entries(f).filter(([k, val]) => val !== undefined && val !== '' && val !== false && !k.startsWith('_')).map(([k, val]) => `<span class="chip">${FLABEL[k] || k}: <b>${esc(fval(k, val))}</b><button data-rm="${k}" aria-label="Remove">✕</button></span>`).join('') + (f._act ? `<span class="chip">Has actionable task<button data-rm="_act">✕</button></span>` : '');
   const canEsc = S.me.escalate;
-  v.innerHTML = `<div class="fbar"><input class="inp" type="search" placeholder="Search center, code, city" data-k="q" value="${esc(f.q || '')}" style="width:210px">
+  v.innerHTML = `<div class="fbar fb1 ${S.fopen ? 'open' : ''}"><input class="inp" type="search" placeholder="Search center, code, city" data-k="q" value="${esc(f.q || '')}" style="width:210px"><button class="btn sm mfil" type="button">Filters ▾</button>
    ${sel('ctype', [['Study Center', 'Study Center'], ['SIP', 'SIP']], 'Type')}${sel('tag', [['New', 'New'], ['Old', 'Old']], 'New/Old')}
    ${sel('stage', STAGES.map(s => [s, SN[s]]), 'Pending at stage')}${sel('owner', ownerOpts.map(([id, p]) => [id, p.name]), 'Pending with')}
    ${sel('dept', [['Marketing & Sales', 'Marketing & Sales'], ['Operations', 'Operations'], ['Finance', 'Finance']], 'Department')}
@@ -138,6 +138,7 @@ function viewTracker(v) {
    ${pages > 1 ? `<div class="pager">Page ${S.page + 1} of ${pages} <button class="btn sm" id="pp" ${S.page ? '' : 'disabled'}>‹ Prev</button><button class="btn sm" id="pn" ${S.page < pages - 1 ? '' : 'disabled'}>Next ›</button></div>` : ''}
    <p class="small mut">Freeze: type, tag and name stay visible while scrolling. Hover a status for exact working time. Gray = waiting / N/A · neutral = within SLA · amber = overdue · red = ≥ 1 working day.</p>`;
   v.querySelectorAll('[data-k]').forEach(el => { el.oninput = el.onchange = () => { const k = el.dataset.k; const val = el.type === 'checkbox' ? el.checked : el.value; S.filters = { ...S.filters, [k]: val || undefined }; S.page = 0; if (el.type === 'search') { clearTimeout(S._qt); S._qt = setTimeout(() => { render(); const i = $('[data-k=q]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); } else render(); }; });
+  v.querySelector('.mfil').onclick = () => { S.fopen = !S.fopen; v.querySelector('.fb1').classList.toggle('open', S.fopen); };
   v.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const f2 = { ...S.filters }; delete f2[b.dataset.rm]; S.filters = f2; render(); });
   if ($('#clr')) $('#clr').onclick = () => { S.filters = {}; render(); };
   $('#srt').onchange = e => { S.sort = e.target.value; render(); };
