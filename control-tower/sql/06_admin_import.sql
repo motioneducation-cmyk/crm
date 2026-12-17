@@ -211,26 +211,26 @@ begin
   end loop;
   for p in select * from jsonb_array_elements(coalesce(payload->'people','[]')) loop
     errs := '{}'; warns := '{}'; changes := '{}';
-    if coalesce(btrim(p->>'id'),'')='' then errs := errs || 'Missing Stakeholder ID'; end if;
-    if coalesce(btrim(p->>'full_name'),'')='' then errs := errs || 'Missing name'; end if;
-    if p->>'id' = any(ids) then errs := errs || 'Duplicate Stakeholder ID in file'; end if;
+    if coalesce(btrim(p->>'id'),'')='' then errs := array_append(errs, ('Missing Stakeholder ID')::text); end if;
+    if coalesce(btrim(p->>'full_name'),'')='' then errs := array_append(errs, ('Missing name')::text); end if;
+    if p->>'id' = any(ids) then errs := array_append(errs, ('Duplicate Stakeholder ID in file')::text); end if;
     ids := ids || (p->>'id');
     v_role := ct_map_role(p->>'department', p->>'role_title');
-    if v_role='other' then warns := warns || 'Role not recognised — set it in Admin › People after import'; end if;
-    if coalesce(p->>'email','')<>'' and (p->>'email') !~* '^[^@\s]+@[^@\s]+\.[a-z]{2,}$' then warns := warns || 'Invalid email — will not be used'; end if;
-    if coalesce(p->>'email','')='' then warns := warns || 'No Zoho email'; end if;
+    if v_role='other' then warns := array_append(warns, ('Role not recognised — set it in Admin › People after import')::text); end if;
+    if coalesce(p->>'email','')<>'' and (p->>'email') !~* '^[^@\s]+@[^@\s]+\.[a-z]{2,}$' then warns := array_append(warns, ('Invalid email — will not be used')::text); end if;
+    if coalesce(p->>'email','')='' then warns := array_append(warns, ('No Zoho email')::text); end if;
     wa := regexp_replace(coalesce(p->>'whatsapp',''), '[\s\-()]', '', 'g');
-    if wa<>'' and wa !~ '^\+[1-9][0-9]{9,14}$' then warns := warns || 'WhatsApp number not in +country format — will not be used'; end if;
-    if wa='' then warns := warns || 'No WhatsApp number'; end if;
-    if coalesce(p->>'manager_id','')<>'' and not dir ? (p->>'manager_id') then warns := warns || ('Reports-to ID '||(p->>'manager_id')||' not found'); end if;
+    if wa<>'' and wa !~ '^\+[1-9][0-9]{9,14}$' then warns := array_append(warns, ('WhatsApp number not in +country format — will not be used')::text); end if;
+    if wa='' then warns := array_append(warns, ('No WhatsApp number')::text); end if;
+    if coalesce(p->>'manager_id','')<>'' and not dir ? (p->>'manager_id') then warns := array_append(warns, (('Reports-to ID '||(p->>'manager_id')||' not found'))::text); end if;
     select * into ex from people where dataset=p_ds and id=p->>'id';
     if ex.id is null then act := 'insert';
     else
-      if ex.full_name is distinct from p->>'full_name' then changes := changes || 'name'; end if;
-      if ex.email is distinct from nullif(p->>'email','') then changes := changes || 'email'; end if;
-      if ex.whatsapp is distinct from nullif(wa,'') then changes := changes || 'whatsapp'; end if;
-      if ex.role is distinct from v_role then changes := changes || 'role'; end if;
-      if ex.manager_id is distinct from nullif(p->>'manager_id','') then changes := changes || 'reports-to'; end if;
+      if ex.full_name is distinct from p->>'full_name' then changes := array_append(changes, ('name')::text); end if;
+      if ex.email is distinct from nullif(p->>'email','') then changes := array_append(changes, ('email')::text); end if;
+      if ex.whatsapp is distinct from nullif(wa,'') then changes := array_append(changes, ('whatsapp')::text); end if;
+      if ex.role is distinct from v_role then changes := array_append(changes, ('role')::text); end if;
+      if ex.manager_id is distinct from nullif(p->>'manager_id','') then changes := array_append(changes, ('reports-to')::text); end if;
       act := case when array_length(changes,1)>0 then 'update' else 'unchanged' end;
     end if;
     out_p := out_p || jsonb_build_object('row',p->'row','id',p->>'id','name',p->>'full_name','role',v_role,'action',case when array_length(errs,1)>0 then 'error' else act end,
@@ -246,51 +246,51 @@ begin
     errs := '{}'; warns := '{}'; changes := '{}';
     sess := coalesce(nullif(btrim(c->>'session'),''), payload->>'default_session');
     nm := ct_clean_name(c->>'name');
-    if coalesce(btrim(c->>'code'),'')='' then errs := errs || 'Missing Study Center Code (assign an ID before activation)'; end if;
-    if nm='' then errs := errs || 'Missing Study Center Name'; end if;
-    if nm <> btrim(coalesce(c->>'name','')) and nm<>'' then warns := warns || ('Display name cleaned to "'||nm||'"'); end if;
+    if coalesce(btrim(c->>'code'),'')='' then errs := array_append(errs, ('Missing Study Center Code (assign an ID before activation)')::text); end if;
+    if nm='' then errs := array_append(errs, ('Missing Study Center Name')::text); end if;
+    if nm <> btrim(coalesce(c->>'name','')) and nm<>'' then warns := array_append(warns, (('Display name cleaned to "'||nm||'"'))::text); end if;
     ctype := ct_norm_type(c->>'ctype', c->>'name');
-    if ctype is null then errs := errs || ('Invalid or missing type "'||coalesce(c->>'ctype','')||'" (use Study Center or SIP)');
-    elsif right(ctype,1)='?' then ctype := left(ctype, length(ctype)-1); warns := warns || ('Type blank — inferred '||ctype||' from name; please confirm');
+    if ctype is null then errs := array_append(errs, (('Invalid or missing type "'||coalesce(c->>'ctype','')||'" (use Study Center or SIP)'))::text);
+    elsif right(ctype,1)='?' then ctype := left(ctype, length(ctype)-1); warns := array_append(warns, (('Type blank — inferred '||ctype||' from name)::text); please confirm');
     end if;
-    if lower(coalesce(c->>'ctype','')) ~ 'franchis' then warns := warns || 'Type "Franchise" mapped to Study Center'; end if;
+    if lower(coalesce(c->>'ctype','')) ~ 'franchis' then warns := array_append(warns, ('Type "Franchise" mapped to Study Center')::text); end if;
     tag := initcap(btrim(coalesce(c->>'tag','')));
-    if tag not in ('New','Old') then errs := errs || 'New / Old must be New or Old'; end if;
-    if coalesce(sess,'')='' then errs := errs || 'Missing Academic Session'; end if;
-    if dupkeys is not null and (lower(btrim(c->>'code'))||'|'||coalesce(sess,'')) = any(dupkeys) then errs := errs || 'Duplicate code + session in file'; end if;
+    if tag not in ('New','Old') then errs := array_append(errs, ('New / Old must be New or Old')::text); end if;
+    if coalesce(sess,'')='' then errs := array_append(errs, ('Missing Academic Session')::text); end if;
+    if dupkeys is not null and (lower(btrim(c->>'code'))||'|'||coalesce(sess,'')) = any(dupkeys) then errs := array_append(errs, ('Duplicate code + session in file')::text); end if;
     foreach fld in array array['ops','csm','roy','kits','sets'] loop
       owner_id := nullif(btrim(c->>fld),'');
       owner_kind := case fld when 'ops' then 'ops' when 'csm' then 'csm' else 'finance' end;
       if owner_id is not null then
-        if not dir ? owner_id then errs := errs || (upper(fld)||' ID '||owner_id||' not in Stakeholder Directory');
+        if not dir ? owner_id then errs := array_append(errs, ((upper(fld)||' ID '||owner_id||' not in Stakeholder Directory'))::text);
         else
           rk := dir->>owner_id;
           if (owner_kind='ops' and rk not in ('ops_poc','ops_manager')) or (owner_kind='csm' and rk not in ('csm','csm_manager')) or (owner_kind='finance' and rk<>'finance') then
-            warns := warns || (upper(fld)||' ID '||owner_id||' is not a '||owner_kind||' role');
+            warns := array_append(warns, ((upper(fld)||' ID '||owner_id||' is not a '||owner_kind||' role'))::text);
           end if;
         end if;
       end if;
     end loop;
-    if ctype='Study Center' and coalesce(c->>'csm','')='' then warns := warns || 'No CSM mapped — activation blocked until mapped'; end if;
-    if ctype='SIP' and coalesce(c->>'csm','')<>'' then warns := warns || 'CSM ignored for SIP (Fees Finalization is N/A)'; end if;
-    if coalesce(c->>'ops','')='' then warns := warns || 'No Operations POC — activation blocked'; end if;
-    if coalesce(c->>'roy','')='' or coalesce(c->>'kits','')='' or coalesce(c->>'sets','')='' then warns := warns || 'Finance owner missing for a stage — activation blocked'; end if;
+    if ctype='Study Center' and coalesce(c->>'csm','')='' then warns := array_append(warns, ('No CSM mapped — activation blocked until mapped')::text); end if;
+    if ctype='SIP' and coalesce(c->>'csm','')<>'' then warns := array_append(warns, ('CSM ignored for SIP (Fees Finalization is N/A)')::text); end if;
+    if coalesce(c->>'ops','')='' then warns := array_append(warns, ('No Operations POC — activation blocked')::text); end if;
+    if coalesce(c->>'roy','')='' or coalesce(c->>'kits','')='' or coalesce(c->>'sets','')='' then warns := array_append(warns, ('Finance owner missing for a stage — activation blocked')::text); end if;
     -- existing
     select cs.*, ce.name cname, ce.ctype cctype into ecs from center_sessions cs join centers ce on ce.id=cs.center_id
       join academic_sessions s on s.id=cs.session_id where ce.dataset=p_ds and ce.code=btrim(c->>'code') and s.name=sess;
     if ecs.id is null then
       act := case when exists (select 1 from centers where dataset=p_ds and code=btrim(c->>'code')) then 'insert_session' else 'insert' end;
     else
-      if ecs.cname is distinct from nm then changes := changes || 'name'; end if;
-      if ecs.ctype is distinct from ctype then changes := changes || 'type'; end if;
-      if ecs.tag is distinct from tag then changes := changes || 'tag'; end if;
+      if ecs.cname is distinct from nm then changes := array_append(changes, ('name')::text); end if;
+      if ecs.ctype is distinct from ctype then changes := array_append(changes, ('type')::text); end if;
+      if ecs.tag is distinct from tag then changes := array_append(changes, ('tag')::text); end if;
       if ecs.ops_poc_id is distinct from nullif(c->>'ops','') or ecs.csm_id is distinct from nullif(c->>'csm','')
          or ecs.roy_owner_id is distinct from nullif(c->>'roy','') or ecs.kits_owner_id is distinct from nullif(c->>'kits','')
          or ecs.sets_owner_id is distinct from nullif(c->>'sets','') then
-        changes := changes || 'owners';
-        if ecs.activated_at is not null then errs := errs || 'Conflict: workflow already active — change owners with Reassign, not import'; end if;
+        changes := array_append(changes, ('owners')::text);
+        if ecs.activated_at is not null then errs := array_append(errs, ('Conflict: workflow already active — change owners with Reassign, not import')::text); end if;
       end if;
-      if ecs.activated_at is not null and ecs.ctype is distinct from ctype then errs := errs || 'Conflict: type cannot change after activation'; end if;
+      if ecs.activated_at is not null and ecs.ctype is distinct from ctype then errs := array_append(errs, ('Conflict: type cannot change after activation')::text); end if;
       act := case when array_length(changes,1)>0 then 'update' else 'unchanged' end;
     end if;
     out_c := out_c || jsonb_build_object('row',c->'row','code',btrim(coalesce(c->>'code','')),'name',nm,'ctype',ctype,'tag',tag,'session',sess,
