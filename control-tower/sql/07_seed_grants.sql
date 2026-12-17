@@ -60,7 +60,7 @@ begin
     e := el_list[1+((i*5) % array_length(el_list,1))];
     -- times[j] = completion time of chain step j (backwards from now)
     times := array_fill(null::timestamptz, array[array_length(chain,1)]);
-    if scen='complete' then tcur := wh_sub(now(), 60 + floor(random()*2400)); else tcur := wh_sub(now(), e); end if;
+    if scen='complete' then tcur := wh_sub(now(), (60 + floor(random()*2400))::numeric); else tcur := wh_sub(now(), e); end if;
     for j in reverse k..1 loop
       times[j] := tcur;
       d := case when random() < 0.25 then 260 + floor(random()*500) else 35 + floor(random()*200) end;
