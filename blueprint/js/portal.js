@@ -7,7 +7,7 @@ window.PORTAL = (() => {
   const P = { profile: null, ROLE_NAMES };
 
   /* ---------- full-page screens ---------- */
-  const gate = html => { let g = document.getElementById('gate'); if (!g) { g = document.createElement('div'); g.id = 'gate'; document.body.append(g); } g.innerHTML = `<div class="gate-card"><div class="brand" style="margin-bottom:18px"><div class="logo">M</div><div><b>Motion BluePrint</b><span>Study centre infrastructure portal</span></div></div>${html}</div>`; g.hidden = false; return g; };
+  const gate = html => { let g = document.getElementById('gate'); if (!g) { g = document.createElement('div'); g.id = 'gate'; document.body.append(g); } g.innerHTML = `<div class="gate-card"><div class="brand" style="margin-bottom:18px"><img src="${MBP.LOGO}" alt="Motion"><div><b>Motion BluePrint</b><span>Study centre infrastructure portal</span></div></div>${html}</div>`; g.hidden = false; return g; };
   const ungate = () => { const g = document.getElementById('gate'); if (g) g.hidden = true; };
   const msg = (g, t, bad) => { const m = g.querySelector('.gmsg'); m.textContent = t; m.className = 'gmsg banner' + (bad ? ' warn' : ''); m.hidden = !t; };
 

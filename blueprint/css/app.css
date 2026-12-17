@@ -230,3 +230,104 @@ ul.ck.x li::before{background:rgba(255,59,48,.18)}
 .bell{position:relative;border:none;background:var(--card);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;cursor:pointer;color:var(--ink);flex:none}
 .bell i{position:absolute;top:4px;right:3px;background:#FF3B30;color:#fff;font-style:normal;font-size:10px;font-weight:700;border-radius:9px;padding:1px 5px}
 .gmsg[hidden]{display:none!important}
+
+/* ===================== v3.1 · Motion Branding CRM look (navy, light, Inter) ===================== */
+:root{color-scheme:light;
+--tint:#1F3A7A;--tint-s:rgba(31,58,122,.09);--navy:#14254F;--navy2:#24468F;
+--bg:#F2F2F7;--card:#fff;--card2:#F6F7FA;--ink:#1C1C1E;--ink2:#3A3A3C;--muted:#7C7C83;--line:#E5E5EA;
+--fill:rgba(31,58,122,.07);--fill2:rgba(118,118,128,.07);--glass:rgba(248,248,251,.86);
+--sh:0 1px 2px rgba(16,24,40,.04),0 0 0 1px rgba(16,24,40,.04);--sh2:0 18px 50px rgba(16,24,40,.16)}
+body{font:14.5px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:-.006em;font-feature-settings:"cv11","ss01"}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.25}
+::selection{background:rgba(31,58,122,.18)}
+:focus-visible{box-shadow:0 0 0 3px rgba(31,58,122,.3)!important}
+a{color:var(--navy2)}
+/* brand */
+.brand img{width:38px;height:38px;border-radius:10px;object-fit:contain;background:#fff;box-shadow:var(--sh);flex:none}
+.brand b{font-size:15px;font-weight:700;letter-spacing:-.02em}.brand span{font-size:11.5px;color:var(--muted)}
+/* sidebar */
+.nav h6{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9A9AA0;margin:16px 12px 6px}
+.nav a{font-size:13.5px;font-weight:500;color:var(--ink2);border-radius:10px;padding:8px 12px}
+.nav a .ic{color:#6B7280}
+.nav a[aria-current=page]{background:var(--navy);color:#fff;box-shadow:0 4px 12px rgba(20,37,79,.22)}
+.nav a[aria-current=page] .ic{color:#fff}
+.nav a:hover:not([aria-current=page]){background:rgba(31,58,122,.06)}
+/* top bar */
+.top h1{font-size:22px;font-weight:700}.top .sub{font-size:12.5px;color:var(--muted)}
+/* buttons */
+.btn{color:var(--navy);border-radius:999px;font-weight:600;font-size:13.5px;padding:7px 15px;min-height:36px}
+.btn.p{background:var(--navy);color:#fff}.btn.p:hover{background:var(--navy2)}
+.btn.sm{border-radius:999px;font-size:12.5px;min-height:30px;padding:4px 12px}
+/* cards & sections */
+.card{border-radius:16px;box-shadow:var(--sh);padding:18px}
+.card h3{font-size:15px;font-weight:650;margin:0}
+.sec{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#8A8A92;margin:26px 2px 10px}
+.mut{color:var(--muted)}.sm{font-size:12.5px;line-height:1.5}
+/* hero like CRM */
+.hero{background:radial-gradient(900px 300px at 85% -40%,rgba(200,90,90,.35),transparent 60%),linear-gradient(135deg,#14254F 0%,#1D3A80 55%,#22468F 100%);color:#fff;border-radius:22px;padding:26px 28px;box-shadow:0 14px 34px rgba(20,37,79,.25)}
+.hero small{font-size:12.5px;opacity:.75;font-weight:500}
+.hero h2{font-size:26px;font-weight:700;margin:4px 0 6px}
+.hero p{opacity:.85;margin:0;font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:none;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 15px;font-weight:600;font-size:13px;text-decoration:none;cursor:pointer;backdrop-filter:blur(6px)}
+.pill:hover{background:rgba(255,255,255,.22)}.pill svg{width:15px;height:15px}
+.btn.w{background:#fff;color:var(--navy)}
+/* KPI tiles with icon chips */
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:16px}
+.kpi2{display:flex;gap:14px;align-items:center;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:var(--sh);text-decoration:none;color:var(--ink);transition:transform .12s,box-shadow .12s}
+.kpi2:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(16,24,40,.08)}
+.kpi2 i{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none;background:#E8F0FE;color:#2563EB}
+.kpi2 i svg{width:20px;height:20px}
+.kpi2 b{display:block;font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.kpi2 span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.3}
+.kpi2.amber i{background:#FFF4E0;color:#D97706}.kpi2.amber.hot b{color:#D97706}
+.kpi2.red i{background:#FDECEC;color:#DC2626}.kpi2.red.hot b{color:#DC2626}
+.kpi2.green i{background:#E7F7EC;color:#16A34A}.kpi2.violet i{background:#F1EAFE;color:#7C3AED}
+/* stage strip (replaces scattered pipeline labels) */
+.stagebar{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));background:#fff;border-radius:16px;box-shadow:var(--sh);overflow:hidden}
+.stagebar div{padding:14px 8px 12px;text-align:center;border-right:1px solid var(--line);border-top:3px solid transparent}
+.stagebar div:last-child{border-right:none}
+.stagebar b{display:block;font-size:22px;font-weight:700;color:#C7C7CC;line-height:1.1}
+.stagebar span{display:block;font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.3}
+.stagebar .on{border-top-color:var(--navy2)}.stagebar .on b{color:var(--navy2)}
+/* key-value: label | value | status, aligned */
+.kv{grid-template-columns:minmax(96px,36%) minmax(0,1fr) auto;gap:8px 14px;font-size:13px;line-height:1.45;padding:12px 14px;background:var(--card2)}
+.kv b{font-weight:500;color:var(--muted)}.kv>span:empty{display:block}
+/* lists & tables */
+.li{border-radius:12px}.li b{font-size:13.5px}.li p{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+.tbl th{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8A8A92;background:transparent}
+.tbl td{font-size:13.5px;vertical-align:middle}
+.cap{font-size:11.5px;font-weight:600;border-radius:7px;padding:2px 8px}
+.cap.tint{background:rgba(31,58,122,.09);color:var(--navy2)}
+/* chips / segmented */
+.chips button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+/* inspector */
+.insp h2{font-size:19px;font-weight:700}
+.photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.photos.big{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.ph{display:block;border:none;padding:0;background:#fff;border-radius:12px;overflow:hidden;cursor:zoom-in;text-align:left;box-shadow:var(--sh)}
+.ph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#eee}
+.ph span{display:block;font-size:11.5px;color:var(--ink2);padding:6px 8px 8px;line-height:1.35}
+.phc{background:#fff;border-radius:16px;box-shadow:var(--sh);overflow:hidden}.phc .ph{border-radius:0;box-shadow:none}
+.phc>div{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.phc b{font-size:13px;font-weight:600;line-height:1.35}
+.comp .cth{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin-bottom:8px;display:block}
+#lb{position:fixed;inset:0;z-index:200;background:rgba(10,14,28,.86);display:none;place-items:center;padding:24px}
+#lb.on{display:grid}#lb figure{margin:0;max-width:min(1100px,96vw);text-align:center}
+#lb img{max-width:100%;max-height:82vh;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#lb figcaption{color:#fff;margin-top:10px;font-size:14px}
+#lb .lbx{position:fixed;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer}
+/* mobile bar like CRM */
+.mobilebar a[aria-current=page]{color:var(--navy2)}
+.mobilebar a[aria-current=page] svg{background:#E3EAFB;border-radius:10px;padding:3px}
+/* sign-in */
+#gate{background:radial-gradient(1000px 500px at 15% -10%,#DCE5FA,transparent),var(--bg)}
+.gate-card .brand img{width:44px;height:44px}
+.who .av{background:var(--navy)}
+.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tools .btn,.tools button,.seg button{white-space:nowrap}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){
+ .kpis{gap:10px}.kpi2{flex-direction:column;align-items:flex-start;gap:8px;padding:12px}.kpi2 i{width:34px;height:34px;border-radius:10px}.kpi2 b{font-size:21px}
+ .top .search{display:none}.top h1{font-size:20px}
+ .hero{padding:20px}.hero h2{font-size:22px}.hero .row{gap:8px}.pill{padding:7px 12px;font-size:12.5px}
+ .stagebar{display:flex;overflow-x:auto}.stagebar div{min-width:92px;flex:none}
+}
