@@ -12,13 +12,13 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 async function viewAdmin(v) {
   const m = S.me;
   const tabs = [['overview', 'Overview'], ['sessions', 'Sessions & activation'], ['import', 'Import Study Center Data'], ['people', 'People & roles'], ['users', 'Logins'], ['notify', 'Notifications'], ['calendar', 'Working calendar'], ['demo', 'Demo & test data']]
-    .filter(t => m.sysadmin || t[0] === 'sessions');
+    .filter(t => m.admin_login || t[0] === 'sessions');
   if (!tabs.find(t => t[0] === ADM.tab)) ADM.tab = tabs[0][0];
   v.innerHTML = `<div class="tabs">${tabs.map(t => `<button data-t="${t[0]}" aria-pressed="${ADM.tab === t[0]}">${t[1]}</button>`).join('')}</div><div id="adm"><p class="mut">Loading…</p></div>`;
   v.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) { ADM.tab = b.dataset.t; viewAdmin(v); } };
   const a = $('#adm');
   try {
-    if (m.sysadmin && ['overview', 'users', 'notify', 'calendar', 'demo'].includes(ADM.tab)) ADM.data = await rpc('ct_admin_overview');
+    if (m.admin_login && ['overview', 'users', 'notify', 'calendar', 'demo'].includes(ADM.tab)) ADM.data = await rpc('ct_admin_overview');
     ({ overview: admOverview, sessions: admSessions, import: admImport, people: admPeople, users: admUsers, notify: admNotify, calendar: admCalendar, demo: admDemo })[ADM.tab](a);
   } catch (e) { a.innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
 }

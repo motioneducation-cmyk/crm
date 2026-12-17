@@ -22,15 +22,17 @@ begin
       select * into p from people where dataset='demo' and id=u.demo_person_id;
     end if;
   else
-    select * into p from people where dataset='live' and lower(login_email)=lower(u.email) and active limit 1;
+    select * into p from people where dataset=p_ds and lower(login_email)=lower(u.email) and active limit 1;
   end if;
   r := jsonb_build_object(
-    'login', u.email, 'sysadmin', u.is_sysadmin, 'dataset', p_ds,
+    'login', u.email, 'admin_login', u.is_sysadmin,
+    'sysadmin', u.is_sysadmin and not (p_ds='demo' and p.id is not null),  -- acting as a demo persona = that persona's rights only
+    'dataset', p_ds,
     'pid', p.id, 'name', coalesce(p.full_name, u.full_name, u.email), 'role', coalesce(p.role, case when u.is_sysadmin then 'sysadmin' else 'none' end),
     'department', p.department,
-    'view_all', coalesce(p.can_view_all,false) or u.is_sysadmin or coalesce(p.role in ('management','ops_manager','finance','sysadmin'),false),
+    'view_all', coalesce(p.can_view_all,false) or (u.is_sysadmin and not (p_ds='demo' and p.id is not null)) or coalesce(p.role in ('management','ops_manager','finance','sysadmin'),false),
     'escalate', coalesce(p.can_escalate,false),
-    'admin_master', coalesce(p.can_admin_master,false) or u.is_sysadmin or coalesce(p.role='ops_manager',false),
+    'admin_master', coalesce(p.can_admin_master,false) or (u.is_sysadmin and not (p_ds='demo' and p.id is not null)) or coalesce(p.role='ops_manager',false),
     'acting_as_demo', p_ds='demo' and p.id is not null);
   return r;
 end $$;
@@ -88,7 +90,7 @@ begin
 end $$;
 
 create or replace function ct_first(n text) returns text language sql immutable as $$
-  select split_part(coalesce(n,''),' ',1)
+  select split_part(regexp_replace(coalesce(n,''), '^(Demo|Test)\s+((POC|CSM|Finance|Ops)\s+)?', ''),' ',1)
 $$;
 
 create or replace function ct_pname(p_ds text, p_id text) returns text language sql stable security definer set search_path=public as $$

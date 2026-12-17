@@ -95,7 +95,7 @@ async function boot() {
     if (!me.approved) return renderPending(me);
     S.ds = S.ds || me.dataset;
     if (S.ds !== me.dataset) me = await rpc('ct_me', { p_ds: S.ds });
-    if (me.sysadmin && S.ds === 'demo' && !me.pid && !sessionStorage.getItem('ct_no_persona')) {
+    if (me.admin_login && S.ds === 'demo' && !me.pid && !sessionStorage.getItem('ct_no_persona')) {
       me = await rpc('ct_set_persona', { p_person: 'DEMO-MG-02' });
     }
     S.me = me;
@@ -147,8 +147,8 @@ function renderFatal(e) { $('#root').innerHTML = `<div class="login"><div class=
 /* ---------- shell ---------- */
 const NAV = [
   ['dashboard', 'Dashboard', 'dash'], ['tracker', 'Master Tracker', 'table'], ['mytasks', 'My Tasks', 'check'],
-  ['escalations', 'Escalations', 'flag', m => m.escalate || m.sysadmin], ['reports', 'Reports', 'report'],
-  ['activity', 'Activity & Audit', 'act', m => m.sysadmin || m.view_all], ['admin', 'Administration', 'gear', m => m.sysadmin || m.admin_master]
+  ['escalations', 'Escalations', 'flag', m => m.escalate || m.admin_login], ['reports', 'Reports', 'report'],
+  ['activity', 'Activity & Audit', 'act', m => m.admin_login || m.view_all], ['admin', 'Administration', 'gear', m => m.admin_login || m.admin_master]
 ];
 function navItems() { return NAV.filter(n => !n[3] || n[3](S.me)); }
 function renderShell() {
@@ -157,11 +157,11 @@ function renderShell() {
   $('#root').innerHTML = `<div class="app">
    <aside class="side"><div class="brand"><img src="${C.logo}" alt="Motion"><div><b>Control Tower</b><span>Study Center Operations</span></div></div>
     <nav class="nav" id="nav"></nav>
-    <div class="sidefoot"><div><b>${esc(m.name)}</b></div><div>${esc(ROLE_NAME[m.role] || m.role)}${m.escalate ? ' · Escalation' : ''}${m.sysadmin ? ' · Admin' : ''}</div>
+    <div class="sidefoot"><div><b>${esc(m.name)}</b></div><div>${esc(ROLE_NAME[m.role] || m.role)}${m.escalate ? ' · Escalation' : ''}${m.admin_login ? ' · Admin login' : ''}</div>
      <div class="small" style="margin-top:2px">${esc(m.login)}</div><button class="btn sm" id="so">Sign out</button></div></aside>
    <div class="main"><header class="top"><h1 id="ttl"></h1><span class="demo ${dsCls}" title="${S.ds === 'demo' ? 'Fictional sample records. No real email or WhatsApp is ever sent from demo data.' : ''}">${dsTxt}</span>
      <span class="sp"></span>
-     ${m.sysadmin ? `<select class="inp" id="dssel" title="Dataset (admin only)"><option value="demo">Demo data</option><option value="live">Live data</option><option value="test">Test sandbox</option></select>` : ''}
+     ${m.admin_login ? `<select class="inp" id="dssel" title="Dataset (admin only)"><option value="demo">Demo data</option><option value="live">Live data</option><option value="test">Test sandbox</option></select>` : ''}
      ${m.personas ? `<select class="inp" id="persona" title="Demo persona — permissions are enforced on the server for the chosen persona"><option value="">Admin view (no persona)</option>${m.personas.map(p => `<option value="${p.id}" ${p.id === m.pid ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : ''}
      <select class="inp" id="sesssel" title="Academic session">${(m.sessions || []).map(s => `<option value="${s.id}" ${s.id === S.session ? 'selected' : ''}>${esc(s.name)}${s.status === 'closed' ? ' (archived)' : ''}</option>`).join('') || '<option>No session</option>'}</select>
      <button class="bell" id="bell" title="Notifications">${icon('bell')}${m.unread ? `<i>${m.unread > 99 ? '99+' : m.unread}</i>` : ''}</button>

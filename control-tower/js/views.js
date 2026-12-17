@@ -239,7 +239,7 @@ function viewReports(v) {
 
 /* ---------------- Activity ---------------- */
 async function viewActivity(v) {
-  if (!S.me.sysadmin) { // management view: recent task events from board data
+  if (!S.me.admin_login) { // management view: recent task events from board data
     const ev = allTasks().filter(t => t.completed_at).sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at)).slice(0, 100);
     v.innerHTML = `<div class="card"><h3>Recent completions</h3><div class="list">${ev.map(t => `<div class="li" data-cs="${t.row.cs_id}" style="cursor:pointer"><div class="t"><b>${SN[t.stage]} — ${esc(t.row.name)}</b><span>${esc(pname(t.completed_by))} · ${fmtFull(t.completed_at)}</span></div>${t.elapsed <= t.sla ? '<span class="cap done">Within SLA</span>' : '<span class="cap ovd">SLA missed</span>'}</div>`).join('')}</div></div>`;
     v.querySelectorAll('[data-cs]').forEach(el => el.onclick = () => openCenter(el.dataset.cs)); return;
