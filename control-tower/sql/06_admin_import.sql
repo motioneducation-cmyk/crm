@@ -200,7 +200,7 @@ $$;
 create or replace function ct_import_validate(p_ds text, payload jsonb) returns jsonb language plpgsql security definer set search_path=public as $$
 declare ctx jsonb := ct_ctx(p_ds); p jsonb; c jsonb; errs text[]; warns text[]; out_p jsonb := '[]'; out_c jsonb := '[]';
   ids text[] := '{}'; dir jsonb := '{}'; ex people; act text; ctype text; tag text; sess text; nm text; key text; keys text[] := '{}'; dupkeys text[];
-  ecs record; role text; wa text; changes text[]; fld text; owner_kind text; owner_id text; rk text;
+  ecs record; v_role text; wa text; changes text[]; fld text; owner_kind text; owner_id text; rk text;
 begin
   perform ct_require(ctx, (ctx->>'sysadmin')::boolean, 'Only the system admin can import master data.');
   if p_ds not in ('live','test') then raise exception 'Imports go into the Live dataset (or the Test sandbox), never into Demo.'; end if;
@@ -215,8 +215,8 @@ begin
     if coalesce(btrim(p->>'full_name'),'')='' then errs := errs || 'Missing name'; end if;
     if p->>'id' = any(ids) then errs := errs || 'Duplicate Stakeholder ID in file'; end if;
     ids := ids || (p->>'id');
-    role := ct_map_role(p->>'department', p->>'role_title');
-    if role='other' then warns := warns || 'Role not recognised — set it in Admin › People after import'; end if;
+    v_role := ct_map_role(p->>'department', p->>'role_title');
+    if v_role='other' then warns := warns || 'Role not recognised — set it in Admin › People after import'; end if;
     if coalesce(p->>'email','')<>'' and (p->>'email') !~* '^[^@\s]+@[^@\s]+\.[a-z]{2,}$' then warns := warns || 'Invalid email — will not be used'; end if;
     if coalesce(p->>'email','')='' then warns := warns || 'No Zoho email'; end if;
     wa := regexp_replace(coalesce(p->>'whatsapp',''), '[\s\-()]', '', 'g');
@@ -229,11 +229,11 @@ begin
       if ex.full_name is distinct from p->>'full_name' then changes := changes || 'name'; end if;
       if ex.email is distinct from nullif(p->>'email','') then changes := changes || 'email'; end if;
       if ex.whatsapp is distinct from nullif(wa,'') then changes := changes || 'whatsapp'; end if;
-      if ex.role is distinct from role then changes := changes || 'role'; end if;
+      if ex.role is distinct from v_role then changes := changes || 'role'; end if;
       if ex.manager_id is distinct from nullif(p->>'manager_id','') then changes := changes || 'reports-to'; end if;
       act := case when array_length(changes,1)>0 then 'update' else 'unchanged' end;
     end if;
-    out_p := out_p || jsonb_build_object('row',p->'row','id',p->>'id','name',p->>'full_name','role',role,'action',case when array_length(errs,1)>0 then 'error' else act end,
+    out_p := out_p || jsonb_build_object('row',p->'row','id',p->>'id','name',p->>'full_name','role',v_role,'action',case when array_length(errs,1)>0 then 'error' else act end,
       'errors',to_jsonb(errs),'warnings',to_jsonb(warns),'changes',to_jsonb(changes));
   end loop;
 
