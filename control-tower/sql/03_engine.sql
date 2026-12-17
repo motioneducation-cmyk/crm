@@ -98,7 +98,7 @@ $$;
 -- Handover notification for newly activated tasks, grouped per recipient
 create or replace function ct_notify_activation(p_ds text, p_task_ids uuid[], p_initial boolean)
 returns void language plpgsql security definer set search_path=public as $$
-declare r record; t record; url text := ct_setting('app_url')#>>'{}'; stages_txt text; prev_txt text; due_txt text;
+declare r record; url text := ct_setting('app_url')#>>'{}'; stages_txt text; prev_txt text; due_txt text;
   body text; wa text; subj text; key text; cnt int;
 begin
   for r in
