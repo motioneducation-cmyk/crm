@@ -108,37 +108,52 @@ async function boot() {
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { S.me = null; renderLogin(); } });
 
 function renderLogin(msg) {
+  const back = location.origin + location.pathname;
   $('#root').innerHTML = `<div class="login"><div class="card">
    <img src="${C.logo}" alt="Motion" style="width:44px;height:44px;border-radius:10px;border:1px solid var(--line)">
    <h1>Study Center Control Tower</h1><div class="mut small">Motion Education · Operations</div>
    ${msg ? `<div class="note ${msg.type || 'info'}" style="margin-top:12px">${esc(msg.text)}</div>` : ''}
-   <div class="seg" style="margin-top:14px" id="lm"><button aria-pressed="true" data-m="in">Sign in</button><button aria-pressed="false" data-m="up">Request access</button></div>
-   <form id="lf"><div id="nm" hidden><label>Full name</label><input class="inp" id="fn" autocomplete="name"></div>
-   <label>Email</label><input class="inp" id="em" type="email" required autocomplete="email">
-   <label>Password</label><input class="inp" id="pw" type="password" required minlength="8" autocomplete="current-password">
-   <button class="btn pri" style="width:100%;margin-top:14px;padding:9px" id="go">Sign in</button></form>
-   <p class="mut small" style="margin-top:12px">New users: request access, confirm your email, then the system admin approves your login. Roles are checked on the server for every action.</p>
-   <button class="btn sm" id="fp" type="button">Forgot password</button></div></div>`;
-  let mode = 'in';
-  $('#lm').onclick = e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; $('#lm').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#nm').hidden = mode !== 'up'; $('#go').textContent = mode === 'up' ? 'Request access' : 'Sign in'; $('#pw').autocomplete = mode === 'up' ? 'new-password' : 'current-password'; };
+   <div class="seg" style="margin-top:14px;width:100%;display:flex" id="lm"><button style="flex:1" aria-pressed="true" data-m="link">Email link</button><button style="flex:1" aria-pressed="false" data-m="in">Password</button><button style="flex:1" aria-pressed="false" data-m="up">New password</button></div>
+   <form id="lf"><label>Your Motion email</label><input class="inp" id="em" type="email" required autocomplete="email" placeholder="name@motion.ac.in">
+   <div id="pwb" hidden><label>Password</label><input class="inp" id="pw" type="password" minlength="8" autocomplete="current-password"></div>
+   <button class="btn pri" style="width:100%;margin-top:14px;padding:9px;justify-content:center" id="go">Email me a sign-in link</button></form>
+   <p class="mut small" id="lhelp" style="margin-top:12px">We email you a link. Click it and you are in — no password needed. Works for every email in Motion's Stakeholder Directory.</p>
+   <button class="btn sm" id="fp" type="button" hidden>Forgot password</button></div></div>`;
+  let mode = 'link';
+  const help = { link: 'We email you a link. Click it and you are in — no password needed. Works for every email in Motion\'s Stakeholder Directory.',
+    in: 'Sign in with the password you set earlier.', up: 'Set a password for next time. We email a confirmation link first; click it and you are in.' };
+  const label = { link: 'Email me a sign-in link', in: 'Sign in', up: 'Set password & send confirmation' };
+  $('#lm').onclick = e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; $('#lm').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    $('#pwb').hidden = mode === 'link'; $('#pw').required = mode !== 'link'; $('#go').textContent = label[mode]; $('#lhelp').textContent = help[mode]; $('#fp').hidden = mode !== 'in';
+    $('#pw').autocomplete = mode === 'up' ? 'new-password' : 'current-password'; };
   $('#lf').onsubmit = async e => {
-    e.preventDefault(); const em = $('#em').value.trim(), pw = $('#pw').value; $('#go').disabled = true;
+    e.preventDefault(); const em = $('#em').value.trim().toLowerCase(), pw = $('#pw').value; $('#go').disabled = true;
     try {
+      if (mode !== 'in') {
+        const chk = await rpc('ct_login_check', { p_email: em });
+        if (!chk.allowed) { $('#go').disabled = false; return renderLogin({ type: 'err', text: `${em} is not in Motion's Stakeholder Directory. Ask Ravindra to add you, then try again.` }); }
+      }
+      if (mode === 'link') {
+        const { error } = await sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: true, emailRedirectTo: back } }); if (error) throw error;
+        return renderLogin({ type: 'ok', text: `Sign-in link sent to ${em}. Open the email and click the link — this page will sign you in. (Check Spam if you don't see it in a minute.)` });
+      }
       if (mode === 'up') {
-        const { data, error } = await sb.auth.signUp({ email: em, password: pw, options: { data: { full_name: $('#fn').value.trim() }, emailRedirectTo: location.origin + location.pathname } });
-        if (error) throw error;
-        if (!data.session) return renderLogin({ type: 'ok', text: 'Check your email and click the confirmation link, then sign in. The system admin will approve your access.' });
+        const { data, error } = await sb.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: back } }); if (error) throw error;
+        if (!data.session) return renderLogin({ type: 'ok', text: `Confirmation link sent to ${em}. Click it and you are in.` });
       } else {
         const { error } = await sb.auth.signInWithPassword({ email: em, password: pw }); if (error) throw error;
       }
       boot();
-    } catch (err) { toast('⚠ ' + err.message, 5000); $('#go').disabled = false; }
+    } catch (err) {
+      const m = /rate limit|too many/i.test(err.message) ? 'Too many emails were sent in the last hour. Please try again a little later.' : err.message;
+      toast('⚠ ' + m, 6000); $('#go').disabled = false;
+    }
   };
-  $('#fp').onclick = async () => { const em = $('#em').value.trim(); if (!em) return toast('Enter your email first'); const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname }); toast(error ? '⚠ ' + error.message : 'Password reset email sent'); };
+  $('#fp').onclick = async () => { const em = $('#em').value.trim(); if (!em) return toast('Enter your email first'); const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: back }); toast(error ? '⚠ ' + error.message : 'Password reset email sent'); };
 }
 function renderPending(me) {
   $('#root').innerHTML = `<div class="login"><div class="card"><img src="${C.logo}" alt="" style="width:44px;height:44px;border-radius:10px">
-  <h1>Access requested</h1><p>Your login <b>${esc(me.email || '')}</b> is waiting for approval by the system admin. You will be able to sign in once it is approved.</p>
+  <h1>Not in the team list yet</h1><p><b>${esc(me.email || '')}</b> is not in Motion's Stakeholder Directory, so the Control Tower cannot open for it. Ask Ravindra to add this email in the Master Sheet (Stakeholder Directory) — access opens automatically within a few minutes, then press “Check again”.</p>
   <button class="btn" onclick="boot()">Check again</button> <button class="btn" onclick="sb.auth.signOut()">Sign out</button></div></div>`;
 }
 function renderFatal(e) { $('#root').innerHTML = `<div class="login"><div class="card"><h1>Something went wrong</h1><div class="note err">${esc(e.message || e)}</div><button class="btn" onclick="location.reload()">Reload</button> <button class="btn" onclick="sb.auth.signOut()">Sign out</button></div></div>`; }
