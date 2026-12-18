@@ -24,3 +24,7 @@ Schedule it with pg_net: `select cron.schedule('ct_send','* * * * *', $$select n
 
 ## Verified SLA fixtures (no holiday)
 Mon 12 PM → Mon 4 PM · Mon 3 PM → Tue 12 PM · Mon 5 PM → Tue 2 PM · Sat 5 PM → Mon 2 PM · Sun 12 PM → Mon 3 PM · Mon 6 PM → Tue 3 PM. 240 min = within SLA; 241 = Overdue; 300 = 5 Hours Pending; 420 = 1 Day Pending; 480 = 1 Day 1 Hour; 840 = 2 Days.
+
+
+## Releasing an update
+Bump the version in **three** places together: `js/config.js` (`version`), the `?v=` numbers in `index.html`, and `version.json`. Open pages check `version.json` every minute and show an orange "Reload now" strip when it differs.

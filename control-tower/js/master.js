@@ -332,4 +332,20 @@ setInterval(pollVersion, 12000);
 setInterval(paintSync, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pollVersion(); });
 
+
+/* ---------------- new-version strip (same as Branding CRM) ---------------- */
+async function checkAppVersion() {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const nv = (await r.json()).version;
+    if (nv && nv !== C.version && !$('#upd')) {
+      document.body.insertAdjacentHTML('afterbegin', `<div class="upd" id="upd"><span>A new version of the Control Tower is available (${esc(nv)}).</span><button id="updgo">Reload now</button></div>`);
+      $('#updgo').onclick = () => { location.href = location.pathname + '?v=' + encodeURIComponent(nv) + location.hash; };
+    }
+  } catch (e) { /* offline */ }
+}
+setInterval(checkAppVersion, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppVersion(); });
+setTimeout(checkAppVersion, 5000);
+
 boot();
