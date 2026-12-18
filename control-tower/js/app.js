@@ -156,7 +156,7 @@ function renderShell() {
   $('#root').innerHTML = `<div class="app">
    <aside class="side"><div class="brand"><img src="${C.logo}" alt="Motion"><div><b>Control Tower</b><span>Study Center Operations</span></div></div>
     <nav class="nav" id="nav"></nav>
-    <div class="sidefoot">${avatar(m.name, 'lg')}<div class="who"><b>${esc(m.name)}</b><span>${esc(ROLE_NAME[m.role] || m.role)}${m.escalate ? ' · Escalation' : ''}</span></div>
+    <div class="sidefoot">${avatar(m.name, 'lg')}<div class="who"><b>${esc(m.name)}</b><span>${m.sysadmin ? '<b class="sa">Super Admin</b> · ' : ''}${esc(ROLE_NAME[m.role] || m.role)}</span></div>
      <button class="iconbtn" id="so" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg></button></div></aside>
    <div class="main"><header class="top"><h1 id="ttl"></h1>
      <span class="sync" id="syncpill" title="Linked to the Study Center Master sheet"><i></i><span>Master Sheet</span></span>
@@ -176,8 +176,19 @@ function drawNav() {
   const overdueMine = S.board ? allTasks().filter(t => t.status === 'active' && t.owner === S.me.pid && t.elapsed > t.sla).length : 0;
   const html = navItems().map(([k, l, i]) => `<button data-v="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span>${k === 'mytasks' && overdueMine ? `<span class="cnt">${overdueMine}</span>` : ''}</button>`).join('');
   $('#nav').innerHTML = html;
-  $('#mbar').innerHTML = navItems().filter(n => ['dashboard', 'tracker', 'mytasks', 'centers', 'people'].includes(n[0])).map(([k, l, i]) => `<button data-v="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l.split(' ').pop()}</span></button>`).join('');
-  [$('#nav'), $('#mbar')].forEach(n => n.onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); });
+  const MAIN = ['centers', 'tracker', 'mytasks', 'dashboard'];
+  $('#mbar').innerHTML = navItems().filter(n => MAIN.includes(n[0])).map(([k, l, i]) => `<button data-v="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l.split(' ').pop()}</span></button>`).join('');
+  $('#mbar').insertAdjacentHTML('beforeend', `<button data-v="__more" ${!MAIN.includes(S.view) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button>`);
+  [$('#nav'), $('#mbar')].forEach(n => n.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === '__more') return openMore(); go(b.dataset.v); });
+}
+function openMore() {
+  const m = S.me;
+  openModal(`<div class="mh"><h2>Menu</h2><button class="x" onclick="closeModal()">✕</button></div>
+   <div class="mb"><div class="morehead">${avatar(m.name, 'lg')}<div><b>${esc(m.name)}</b><span>${m.sysadmin ? 'Super Admin · ' : ''}${esc(ROLE_NAME[m.role] || m.role)}</span></div></div>
+   <div class="moregrid">${navItems().map(([k, l, i]) => `<button class="tile" data-v="${k}">${icon(i)}<span>${l}</span></button>`).join('')}</div></div>
+   <div class="mf"><button class="btn dang" id="mso">Sign out</button></div>`);
+  $('#modal').querySelectorAll('.moregrid [data-v]').forEach(b => b.onclick = () => { closeModal(); go(b.dataset.v); });
+  $('#mso').onclick = () => sb.auth.signOut();
 }
 function go(v, filters) {
   S.view = v; if (filters) { S.filters = filters; S.page = 0; }

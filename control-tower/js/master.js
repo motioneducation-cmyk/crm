@@ -1,6 +1,7 @@
 /* Master data: Study Centers + People, live-linked to the "Study Center Master" Google Sheet */
 'use strict';
-const M = { data: null, at: 0, mode: localStorage.getItem('ct_cmode') || 'tiles', f: { q: '', st: 'active', type: '', poc: '', csm: '', wf: '' }, sel: new Set(), pq: '' };
+const M = { data: null, at: 0, mode: localStorage.getItem('ct_cmode') || 'tiles', f: { q: '', st: 'active', type: '', tag: '', poc: '', csm: '', wf: '' }, showF: false, sel: new Set(), pq: '' };
+const F0 = () => ({ q: '', st: 'active', type: '', tag: '', poc: '', csm: '', wf: '' });
 const CORE = { code: 'Study Center Code', name: 'Study Center Name', type: 'Study Center Type', tag: 'New / Old', session: 'Academic Session', ops: 'Operations POC ID',
   csm: 'CSM ID', roy: 'Royalty Owner ID', kits: 'Kits Settlement Owner ID', sets: 'Set Settlement Owner ID', city: 'City', state: 'State', active: 'Active (Yes/No)', remarks: 'Remarks' };
 const DEPTS = ['Operations', 'Finance', 'Marketing & Sales', 'Management', 'Administration'];
@@ -32,7 +33,8 @@ function centerFilter() {
     if (f.st === 'active' && (!c.active || c.removed)) return false;
     if (f.st === 'inactive' && c.active && !c.removed) return false;
     if (f.type && c.ctype !== f.type) return false;
-    if (f.poc && c.ops !== f.poc) return false;
+    if (f.poc === '__none' ? !!c.ops : (f.poc && c.ops !== f.poc)) return false;
+    if (f.tag && (c.new_old || '') !== f.tag) return false;
     if (f.csm === '__none' ? (c.csm || c.ctype === 'SIP') : (f.csm && c.csm !== f.csm)) return false;
     if (f.wf && (c.wf || 'not_started') !== f.wf) return false;
     if (q) { const hay = [c.name, c.code, c.city, c.state, c.info?.['Unidesk Name'], c.info?.['Coupon Code'], c.info?.['Director 1 Name']].join(' ').toLowerCase(); if (!hay.includes(q)) return false; }
@@ -48,35 +50,54 @@ async function viewCenters(v) {
   const kp = (n, l, sub, set, cls = '') => `<button class="tile kpi ${cls}" data-set='${esc(JSON.stringify(set))}'><div class="v">${n}</div><div class="l">${l}</div>${sub ? `<div class="s">${sub}</div>` : ''}</button>`;
   const noCsm = act.filter(c => c.ctype !== 'SIP' && !c.csm).length, noPoc = act.filter(c => !c.ops).length;
   const started = all.filter(c => c.wf && c.wf !== 'not_started').length;
+  const wfL = { not_started: 'Not started', in_progress: 'In progress', completed: 'Complete' };
+  const chips = [];
+  if (f.q) chips.push(['q', `“${f.q}”`]);
+  if (f.st !== 'active') chips.push(['st', f.st === 'inactive' ? 'Inactive only' : 'Active + inactive']);
+  if (f.type) chips.push(['type', f.type]);
+  if (f.tag) chips.push(['tag', f.tag + ' centers']);
+  if (f.poc) chips.push(['poc', 'Ops POC: ' + (f.poc === '__none' ? 'not mapped' : personName(f.poc))]);
+  if (f.csm) chips.push(['csm', 'CSM: ' + (f.csm === '__none' ? 'not mapped' : personName(f.csm))]);
+  if (f.wf) chips.push(['wf', 'Workflow: ' + wfL[f.wf]]);
+  const nF = ['type', 'tag', 'poc', 'csm', 'wf'].filter(k => f[k]).length;
   v.innerHTML = `
    <div class="kpis">
-    ${kp(act.length, 'Active centers', `${act.filter(c => c.ctype === 'SIP').length} SIP · ${act.filter(c => c.ctype !== 'SIP').length} Study Center`, { st: 'active', type: '', poc: '', csm: '', wf: '' })}
-    ${kp(all.length - act.length, 'Inactive', 'Red in Ops sheet or Active = No', { st: 'inactive' }, 'mute')}
-    ${kp(act.filter(c => c.new_old === 'New').length, 'New this session', '2027-28 openings', { st: 'active' })}
-    ${kp(started, 'Workflow started', `${act.length - started > 0 ? act.length - started + ' not started' : 'all started'}`, { st: 'active', wf: 'in_progress' })}
-    ${kp(noCsm, 'No CSM mapped', 'Study Centers only', { st: 'active', csm: '__none' }, noCsm ? 'amb' : 'grn')}
-    ${kp(noPoc, 'No Ops POC', '', { st: 'active', poc: '' }, noPoc ? 'red' : 'grn')}
+    ${kp(act.length, 'Active centers', `${act.filter(c => c.ctype === 'SIP').length} SIP · ${act.filter(c => c.ctype !== 'SIP').length} Study Center`, F0())}
+    ${kp(all.length - act.length, 'Inactive', 'Red in Ops sheet or Active = No', { ...F0(), st: 'inactive' }, 'mute')}
+    ${kp(act.filter(c => c.new_old === 'New').length, 'New this session', '2027-28 openings', { ...F0(), tag: 'New' })}
+    ${kp(started, 'Workflow started', `${act.length - started > 0 ? act.length - started + ' not started' : 'all started'}`, { ...F0(), wf: 'in_progress' })}
+    ${kp(noCsm, 'No CSM mapped', 'Study Centers only', { ...F0(), type: 'Study Center', csm: '__none' }, noCsm ? 'amb' : 'grn')}
+    ${kp(noPoc, 'No Ops POC', 'Needs mapping', { ...F0(), poc: '__none' }, noPoc ? 'red' : 'grn')}
    </div>
    <div class="toolbar">
-    <input class="inp search" type="search" id="cq" placeholder="Search name, code, city, coupon, director…" value="${esc(f.q)}">
+    <input class="inp search" type="search" id="cq" placeholder="Search center, code, city, director…" value="${esc(f.q)}">
     <div class="seg" id="cst">${[['active', 'Active'], ['inactive', 'Inactive'], ['all', 'All']].map(([k, l]) => `<button data-k="${k}" aria-pressed="${f.st === k}">${l}</button>`).join('')}</div>
-    <select class="inp" id="ctype"><option value="">All types</option><option ${f.type === 'Study Center' ? 'selected' : ''}>Study Center</option><option ${f.type === 'SIP' ? 'selected' : ''}>SIP</option></select>
-    <select class="inp" id="cpoc"><option value="">All Ops POCs</option>${pocs.map(p => `<option value="${esc(p.id)}" ${f.poc === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
-    <select class="inp" id="ccsm"><option value="">All CSMs</option><option value="__none" ${f.csm === '__none' ? 'selected' : ''}>No CSM mapped</option>${csms.map(p => `<option value="${esc(p.id)}" ${f.csm === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+    <button class="btn ${M.showF ? 'on' : ''}" id="cfb"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters${nF ? `<span class="nb">${nF}</span>` : ''}</button>
     <span class="sp"></span>
     <div class="seg" id="cmode"><button data-m="tiles" aria-pressed="${M.mode === 'tiles'}" title="Tiles">▦</button><button data-m="table" aria-pressed="${M.mode === 'table'}" title="Table">☰</button></div>
-    ${D.can_edit ? '<button class="btn pri" id="cadd">＋ Add Study Center</button>' : ''}
-    <a class="btn" href="${esc(D.sheet_url || C.templateUrl)}" target="_blank" rel="noopener">Open Master Sheet ↗</a>
+    ${D.can_edit ? '<button class="btn pri" id="cadd">＋ Add</button>' : ''}
+    <a class="btn" href="${esc(D.sheet_url || C.templateUrl)}" target="_blank" rel="noopener" title="Open the Study Center Master sheet">Sheet ↗</a>
    </div>
-   <div class="mut small" style="margin:-2px 2px 10px">${list.length} of ${all.length} centers${M.sel.size ? ` · <b>${M.sel.size} selected</b> <button class="btn sm" id="cstart">Start workflow</button> <button class="btn sm" id="cclr">Clear</button>` : ''}</div>
+   ${M.showF ? `<div class="fpanel">
+     <label>Type<select class="inp" data-f="type"><option value="">Any</option>${['Study Center', 'SIP'].map(x => `<option ${f.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+     <label>New / Old<select class="inp" data-f="tag"><option value="">Any</option>${['New', 'Old'].map(x => `<option ${f.tag === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+     <label>Ops POC<select class="inp" data-f="poc"><option value="">Anyone</option><option value="__none" ${f.poc === '__none' ? 'selected' : ''}>Not mapped</option>${pocs.map(p => `<option value="${esc(p.id)}" ${f.poc === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+     <label>CSM<select class="inp" data-f="csm"><option value="">Anyone</option><option value="__none" ${f.csm === '__none' ? 'selected' : ''}>Not mapped</option>${csms.map(p => `<option value="${esc(p.id)}" ${f.csm === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+     <label>Workflow<select class="inp" data-f="wf"><option value="">Any</option>${[['not_started', 'Not started'], ['in_progress', 'In progress'], ['completed', 'Complete']].map(([k, l]) => `<option value="${k}" ${f.wf === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+     <button class="btn sm" id="cfclose">Done</button></div>` : ''}
+   <div class="fchips">${chips.map(([k, l]) => `<span class="chip">${l}<button data-rm="${k}" aria-label="Remove ${esc(l)}">✕</button></span>`).join('')}
+     ${chips.length ? '<button class="btn sm" id="cclear">Clear all filters</button>' : ''}<span class="mut small">${list.length} of ${all.length} centers</span>
+     ${M.sel.size ? `<span class="small"><b>${M.sel.size} selected</b></span><button class="btn sm pri" id="cstart">Start workflow</button><button class="btn sm" id="cclr">Unselect</button>` : ''}</div>
    <div id="clist"></div>`;
   drawCenterList(list);
-  v.querySelectorAll('.kpi[data-set]').forEach(b => b.onclick = () => { Object.assign(M.f, JSON.parse(b.dataset.set)); viewCenters(v); });
-  let t; $('#cq').oninput = e => { clearTimeout(t); t = setTimeout(() => { M.f.q = e.target.value; drawCenterList(centerFilter()); }, 160); };
+  v.querySelectorAll('.kpi[data-set]').forEach(b => b.onclick = () => { M.f = Object.assign(F0(), JSON.parse(b.dataset.set)); viewCenters(v); });
+  let t; $('#cq').oninput = e => { clearTimeout(t); t = setTimeout(() => { M.f.q = e.target.value; viewCenters(v); const q = $('#cq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); };
   $('#cst').onclick = e => { const b = e.target.closest('button'); if (b) { M.f.st = b.dataset.k; viewCenters(v); } };
-  $('#ctype').onchange = e => { M.f.type = e.target.value; viewCenters(v); };
-  $('#cpoc').onchange = e => { M.f.poc = e.target.value; viewCenters(v); };
-  $('#ccsm').onchange = e => { M.f.csm = e.target.value; viewCenters(v); };
+  $('#cfb').onclick = () => { M.showF = !M.showF; viewCenters(v); };
+  if ($('#cfclose')) $('#cfclose').onclick = () => { M.showF = false; viewCenters(v); };
+  v.querySelectorAll('[data-f]').forEach(el => el.onchange = () => { M.f[el.dataset.f] = el.value; viewCenters(v); });
+  v.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { M.f[b.dataset.rm] = F0()[b.dataset.rm]; viewCenters(v); });
+  if ($('#cclear')) $('#cclear').onclick = () => { M.f = F0(); viewCenters(v); };
   $('#cmode').onclick = e => { const b = e.target.closest('button'); if (b) { M.mode = b.dataset.m; localStorage.setItem('ct_cmode', M.mode); viewCenters(v); } };
   if ($('#cadd')) $('#cadd').onclick = () => editCenter(null);
   if ($('#cstart')) $('#cstart').onclick = () => startWorkflows([...M.sel]);
@@ -229,7 +250,7 @@ async function viewPeople(v) {
      const n = cnt[p.id] || {}, load = [n.ops ? n.ops + ' as Ops POC' : '', n.csm ? n.csm + ' as CSM' : '', n.roy ? n.roy + ' finance' : ''].filter(Boolean).join(' · ');
      return `<button class="tile ptile ${p.active ? '' : 'off'}" data-id="${esc(p.id)}">${avatar(p.name, 'lg')}<div class="pt"><b>${esc(p.name)}</b><span>${esc(p.title || ROLE_NAME[p.role] || '')}</span>
        <span class="mut small">${p.manager ? 'Reports to ' + esc(personName(p.manager)) : '&nbsp;'}</span>${load ? `<span class="load">${load} centers</span>` : ''}</div>
-       <div class="pchips">${p.has_login ? '<span class="cap done" title="Can sign in to the portal">Login</span>' : ''}${p.escalate ? '<span class="cap rev">Escalation</span>' : ''}${!p.email ? '<span class="cap ovd">No email</span>' : ''}${!p.active ? '<span class="cap crit">Inactive</span>' : ''}${p.pending ? '<span class="cap info">Saving…</span>' : ''}</div></button>`;
+       <div class="pchips">${p.has_login ? '<span class="cap done" title="Can sign in to the portal">Login</span>' : ''}${p.editor ? '<span class="cap info">Editor</span>' : ''}${p.escalate ? '<span class="cap rev">Escalation</span>' : ''}${!p.email ? '<span class="cap ovd">No email</span>' : ''}${!p.active ? '<span class="cap crit">Inactive</span>' : ''}${p.pending ? '<span class="cap info">Saving…</span>' : ''}</div></button>`;
    }).join('')}</div>`).join('')}`;
   let t; $('#pq').oninput = e => { clearTimeout(t); t = setTimeout(() => { M.pq = e.target.value; viewPeople(v); $('#pq').focus(); $('#pq').setSelectionRange(M.pq.length, M.pq.length); }, 200); };
   v.querySelectorAll('.ptile').forEach(b => b.onclick = () => openPerson(b.dataset.id));
@@ -253,8 +274,14 @@ function openPerson(id) {
      <dt>Portal role</dt><dd>${esc(ROLE_NAME[p.role] || p.role)}${p.escalate ? ' · can escalate' : ''}${p.view_all ? ' · sees all centers' : ''}</dd>
      <dt>Portal login</dt><dd>${p.has_login ? '<span class="cap done">Approved</span>' : '<span class="mut">Not signed up yet — they can use “Request access” with this email</span>'}</dd></dl>
      ${D.can_edit ? '<div class="acts"><button class="btn" id="pedit">Edit</button></div>' : ''}</div></div>
+   ${D.sysadmin && p.email ? `<div class="group"><div class="gh">Portal access · Super Admin only</div><div class="gb">
+     <label class="sw"><input type="checkbox" id="ax1" ${p.escalate ? 'checked' : ''}><i></i><span><b>Can escalate</b><small>Send escalations to Study Centers</small></span></label>
+     <label class="sw"><input type="checkbox" id="ax2" ${p.view_all ? 'checked' : ''}><i></i><span><b>Sees all centers</b><small>Otherwise only their own centers</small></span></label>
+     <label class="sw"><input type="checkbox" id="ax3" ${p.editor ? 'checked' : ''}><i></i><span><b>Can edit master data</b><small>Add / edit centers and people (writes to the Master Sheet)</small></span></label>
+     <div class="acts"><button class="btn pri" id="axsave">Save access</button></div></div></div>` : ''}
    <div class="group"><div class="gh">Study Centers (${mine.length})</div><div class="gb">${mine.length ? `<div class="list">${mine.slice(0, 200).map(c => `<div class="li click" data-rk="${esc(c.row_key)}"><div class="t"><b>${esc(cleanName(c.name))}</b><span>${esc(c.code)} · ${[c.ops === p.id ? 'Ops POC' : '', c.csm === p.id ? 'CSM' : '', c.roy === p.id ? 'Royalty' : '', c.kits === p.id ? 'Kits' : '', c.sets === p.id ? 'Set' : ''].filter(Boolean).join(', ')}</span></div>›</div>`).join('')}</div>` : '<p class="mut small">No active centers mapped.</p>'}</div></div>`;
   if ($('#pedit')) $('#pedit').onclick = () => editPerson(p);
+  if ($('#axsave')) $('#axsave').onclick = async () => { try { await rpc('ct_admin_set_access', { p_email: p.email, p_escalate: $('#ax1').checked, p_view_all: $('#ax2').checked, p_editor: $('#ax3').checked }); toast('Access saved for ' + p.name); await loadMaster(); openPerson(p.id); } catch (e) { errToast(e); } };
   $('#db').querySelectorAll('[data-rk]').forEach(x => x.onclick = () => openMasterCenter(x.dataset.rk));
 }
 function editPerson(p) {

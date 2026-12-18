@@ -301,6 +301,7 @@ begin
   select id into sess from academic_sessions where dataset='live' and status='active' order by is_default desc, created_at desc limit 1;
   return jsonb_build_object(
     'can_edit', ct_is_editor(),
+    'sysadmin', exists(select 1 from app_users u where u.auth_uid=auth.uid() and u.approved and u.is_sysadmin),
     'sheet_url', ct_setting('master_sheet_url'), 'poke_url', ct_setting('sheet_poke_url'),
     'sync', ct_setting('sheet_sync'),
     'pending', (select count(*) from sheet_changes where applied_at is null),
@@ -316,7 +317,7 @@ begin
       where c.dataset='live' and (all_ or cs.ops_poc_id = ctx->>'pid' or cs.csm_id = ctx->>'pid')),
     'people', (select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',p.full_name,'dept',p.department,'role',p.role,'title',p.sheet_role,'email',p.email,
         'whatsapp',case when all_ or p.id = ctx->>'pid' then p.whatsapp end,'manager',p.manager_id,'active',p.active,'removed',p.removed_at is not null,
-        'escalate',p.can_escalate,'view_all',p.can_view_all,'admin_master',p.can_admin_master,
+        'escalate',p.can_escalate,'view_all',p.can_view_all,'admin_master',p.can_admin_master,'editor',ct_is_master_editor(p.email),
         'has_login', exists(select 1 from app_users u where lower(u.email)=lower(p.email) and u.approved),
         'pending', exists(select 1 from sheet_changes s where s.entity='person' and s.applied_at is null and s.row_key=p.id)) order by p.department, p.full_name),'[]')
       from people p where p.dataset='live'));
