@@ -43,7 +43,7 @@ button,input,select,textarea{font:inherit;color:inherit}a{color:var(--b);text-de
 .tile:hover{transform:translateY(-3px) scale(1.012);box-shadow:var(--sh2);border-color:transparent}
 .tile:active{transform:scale(.985);transition-duration:.08s}
 .grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;margin-bottom:16px}
 .kpi{background:var(--card);border-radius:var(--rad);padding:14px 15px;box-shadow:var(--sh);border:1px solid var(--line2);cursor:pointer;text-align:left;transition:transform .22s var(--ease),box-shadow .22s var(--ease)}
 .kpi:hover{transform:translateY(-3px) scale(1.015);box-shadow:var(--sh2)}
 .kpi .v{font-size:28px;font-weight:750;letter-spacing:-.8px;line-height:1.1}.kpi .l{font-size:12.5px;color:var(--ink2);margin-top:4px;font-weight:600}

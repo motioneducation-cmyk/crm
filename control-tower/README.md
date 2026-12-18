@@ -7,10 +7,15 @@ Live link: https://motioneducation-cmyk.github.io/crm/control-tower/
 - **Back end**: Supabase project `motion-control-tower` (ref `namzpdkocxmgoxkqjizf`, Mumbai, free tier).
   All tables are locked (RLS on, no policies, no grants). The browser can only call the `ct_*` functions listed in `sql/07_seed_grants.sql`; each one checks the signed-in user and role on the server.
 - **Scheduler**: `pg_cron` job `ct_tick` every 5 minutes → reminders, 11 AM digest (with catch-up), escalation resolution. Runs with every browser closed.
-- **Datasets**: `demo` (120 fictional centers), `test` (import rehearsal), `live` (real data). Never mixed. Demo/test messages are always `simulated`.
+- **Data**: live only (demo and test data were removed on 18 Dec 2026, v2.0).
+- **Master Sheet link (v2.0)**: the Google Sheet "Study Center Master" (tabs *Study Center Master* and *Stakeholder Directory*) is the source of truth.
+  The sheet's Apps Script (`sheet/portal_link.gs`, appended to the sync script inside the sheet) sends a full snapshot to `ct_sheet_push` after every edit (installable onEdit trigger), every 5 minutes (`portalAuto`) and after each 10-minute source sync.
+  Portal edits (Study Centers / People pages, editors listed in `app_settings.master_editors`) are queued in `sheet_changes`; the script pulls them (`ct_sheet_pull`), writes the cells and confirms (`ct_sheet_ack`) within 5 minutes.
+  Rows are matched by the permanent **Portal Row ID** column (last column of the master), so repeated codes are safe. Removing a center in the portal sets Active = No; nothing is deleted.
+  The script authenticates with a shared key kept in its Script Properties; only the SHA-256 is stored in `app_settings.sync_secret_sha`.
 
 ## SQL files (run in order on a fresh project)
-`01_schema` tables + settings · `02_sla` working-hour engine · `03_engine` identity, workflow, outbox · `04_api` browser RPCs · `05_escalation_scheduler` escalation, reminders, digest, tick · `06_admin_import` admin, sessions, import · `07_seed_grants` demo generator, grants, cron · `08_sender_claim` claim function for the sender.
+`01_schema` tables + settings · `09_live_sync` master-sheet link, live data, edit functions · `02_sla` working-hour engine · `03_engine` identity, workflow, outbox · `04_api` browser RPCs · `05_escalation_scheduler` escalation, reminders, digest, tick · `06_admin_import` admin, sessions, import · `07_seed_grants` demo generator, grants, cron · `08_sender_claim` claim function for the sender.
 After running, set `app_settings.sysadmin_emails` to the admin login emails.
 
 ## Messaging (not live yet)

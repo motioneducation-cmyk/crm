@@ -134,7 +134,7 @@ function openMasterCenter(rk) {
      <dt>Operations POC</dt><dd>${owner(c.ops)}</dd><dt>CSM</dt><dd>${c.ctype === 'SIP' ? '<span class="mut">Not needed for SIP</span>' : owner(c.csm)}</dd>
      <dt>Royalty</dt><dd>${owner(c.roy)}</dd><dt>Kits settlement</dt><dd>${owner(c.kits)}</dd><dt>Set settlement</dt><dd>${owner(c.sets)}</dd></dl></div></div>
    <div class="group"><div class="gh">Directors</div><div class="gb"><dl class="dl">
-     ${row(I['Director 1 Name'] || 'Director 1', telLinks(I['Director 1 Contact']))}${row(I['Director 2 Name'] || (I['Director 2 Contact'] ? 'Director 2' : ''), telLinks(I['Director 2 Contact']))}${row('Other directors', esc(I['Other Directors'] || ''))}
+     ${[1, 2].map(n => I['Director ' + n + ' Name'] || I['Director ' + n + ' Contact'] ? row(I['Director ' + n + ' Name'] || 'Director ' + n, telLinks(I['Director ' + n + ' Contact'])) : '').join('')}${row('Other directors', esc(I['Other Directors'] || ''))}
      ${!I['Director 1 Name'] && !I['Director 1 Contact'] ? '<dd class="mut">No director details in the source sheets.</dd>' : ''}</dl></div></div>
    <div class="group"><div class="gh">Center details</div><div class="gb"><dl class="dl">
      ${row('Unidesk name', esc(I['Unidesk Name'] || ''))}${row('Coupon code', esc(I['Coupon Code'] || ''))}${row('Opening session', esc(I['Opening Session'] || ''))}
