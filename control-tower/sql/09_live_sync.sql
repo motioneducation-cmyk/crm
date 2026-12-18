@@ -83,7 +83,7 @@ end $$;
 create or replace function ct_sync_auth(p_secret text) returns void language plpgsql security definer set search_path=public as $$
 begin
   if p_secret is null or length(p_secret) < 32
-     or encode(digest(p_secret,'sha256'),'hex') is distinct from (ct_setting('sync_secret_sha')#>>'{}') then
+     or encode(extensions.digest(p_secret,'sha256'),'hex') is distinct from (ct_setting('sync_secret_sha')#>>'{}') then
     raise exception 'DENIED: bad sync key';
   end if;
 end $$;

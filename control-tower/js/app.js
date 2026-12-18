@@ -64,6 +64,8 @@ const icon = n => ({
   report: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6M9 9h3"/></svg>',
   act: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3 7 4-14 3 7h4"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  building: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3"/></svg>',
+  people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5.5 5.5 0 0 1 3.5 6"/></svg>',
   bell: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>'
 }[n] || '');
 
@@ -93,16 +95,13 @@ async function boot() {
     let me = await rpc('ct_me', {});
     if (!me.registered) { await rpc('ct_register', { p_full_name: session.user.user_metadata?.full_name || null }); me = await rpc('ct_me', {}); }
     if (!me.approved) return renderPending(me);
-    S.ds = S.ds || me.dataset;
-    if (S.ds !== me.dataset) me = await rpc('ct_me', { p_ds: S.ds });
-    if (me.admin_login && S.ds === 'demo' && !me.pid && !sessionStorage.getItem('ct_no_persona')) {
-      me = await rpc('ct_set_persona', { p_person: 'DEMO-MG-02' });
-    }
+    S.ds = 'live';
+    if (me.dataset !== 'live') me = await rpc('ct_me', { p_ds: 'live' });
     S.me = me;
     const sess = me.sessions || [];
     if (!S.session || !sess.find(x => x.id === S.session)) S.session = (sess.find(x => x.is_default) || sess.find(x => x.status === 'active') || sess[0] || {}).id || null;
     renderShell();
-    await loadBoard();
+    await Promise.all([loadBoard(), loadMaster().catch(e => console.warn(e))]);
     routeFromHash();
   } catch (e) { renderFatal(e); }
 }
@@ -146,41 +145,38 @@ function renderFatal(e) { $('#root').innerHTML = `<div class="login"><div class=
 
 /* ---------- shell ---------- */
 const NAV = [
-  ['dashboard', 'Dashboard', 'dash'], ['tracker', 'Master Tracker', 'table'], ['mytasks', 'My Tasks', 'check'],
+  ['dashboard', 'Dashboard', 'dash'], ['tracker', 'Task Tracker', 'table'], ['mytasks', 'My Tasks', 'check'],
+  ['centers', 'Study Centers', 'building'], ['people', 'People', 'people'],
   ['escalations', 'Escalations', 'flag', m => m.escalate || m.admin_login], ['reports', 'Reports', 'report'],
   ['activity', 'Activity & Audit', 'act', m => m.admin_login || m.view_all], ['admin', 'Administration', 'gear', m => m.admin_login || m.admin_master]
 ];
 function navItems() { return NAV.filter(n => !n[3] || n[3](S.me)); }
 function renderShell() {
-  const m = S.me, dsCls = S.ds === 'live' ? 'live' : S.ds === 'test' ? 'test' : '';
-  const dsTxt = S.ds === 'demo' ? 'Demo Data' : S.ds === 'test' ? 'Test Sandbox' : 'Live';
+  const m = S.me;
   $('#root').innerHTML = `<div class="app">
    <aside class="side"><div class="brand"><img src="${C.logo}" alt="Motion"><div><b>Control Tower</b><span>Study Center Operations</span></div></div>
     <nav class="nav" id="nav"></nav>
-    <div class="sidefoot"><div><b>${esc(m.name)}</b></div><div>${esc(ROLE_NAME[m.role] || m.role)}${m.escalate ? ' · Escalation' : ''}${m.admin_login ? ' · Admin login' : ''}</div>
-     <div class="small" style="margin-top:2px">${esc(m.login)}</div><button class="btn sm" id="so">Sign out</button></div></aside>
-   <div class="main"><header class="top"><h1 id="ttl"></h1><span class="demo ${dsCls}" title="${S.ds === 'demo' ? 'Fictional sample records. No real email or WhatsApp is ever sent from demo data.' : ''}">${dsTxt}</span>
+    <div class="sidefoot">${avatar(m.name, 'lg')}<div class="who"><b>${esc(m.name)}</b><span>${esc(ROLE_NAME[m.role] || m.role)}${m.escalate ? ' · Escalation' : ''}</span></div>
+     <button class="iconbtn" id="so" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg></button></div></aside>
+   <div class="main"><header class="top"><h1 id="ttl"></h1>
+     <span class="sync" id="syncpill" title="Linked to the Study Center Master sheet"><i></i><span>Master Sheet</span></span>
      <span class="sp"></span>
-     ${m.admin_login ? `<select class="inp" id="dssel" title="Dataset (admin only)"><option value="demo">Demo data</option><option value="live">Live data</option><option value="test">Test sandbox</option></select>` : ''}
-     ${m.personas ? `<select class="inp" id="persona" title="Demo persona — permissions are enforced on the server for the chosen persona"><option value="">Admin view (no persona)</option>${m.personas.map(p => `<option value="${p.id}" ${p.id === m.pid ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : ''}
-     <select class="inp" id="sesssel" title="Academic session">${(m.sessions || []).map(s => `<option value="${s.id}" ${s.id === S.session ? 'selected' : ''}>${esc(s.name)}${s.status === 'closed' ? ' (archived)' : ''}</option>`).join('') || '<option>No session</option>'}</select>
-     <button class="bell" id="bell" title="Notifications">${icon('bell')}${m.unread ? `<i>${m.unread > 99 ? '99+' : m.unread}</i>` : ''}</button>
-     <button class="btn sm" id="rf" title="Refresh">↻</button></header>
+     <select class="inp pill" id="sesssel" title="Academic session">${(m.sessions || []).map(s => `<option value="${s.id}" ${s.id === S.session ? 'selected' : ''}>${esc(s.name)}${s.status === 'closed' ? ' (archived)' : ''}</option>`).join('') || '<option>No session</option>'}</select>
+     <button class="iconbtn bell" id="bell" title="Notifications">${icon('bell')}${m.unread ? `<i>${m.unread > 99 ? '99+' : m.unread}</i>` : ''}</button>
+     <button class="iconbtn" id="rf" title="Refresh"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button></header>
     <main class="content" id="view"></main></div></div>
    <nav class="mbar" id="mbar"></nav>`;
-  if ($('#dssel')) { $('#dssel').value = S.ds; $('#dssel').onchange = e => { S.ds = e.target.value; S.session = null; S.filters = {}; S.sel.clear(); boot(); }; }
-  if ($('#persona')) $('#persona').onchange = async e => { try { if (!e.target.value) sessionStorage.setItem('ct_no_persona', '1'); else sessionStorage.removeItem('ct_no_persona'); S.me = await rpc('ct_set_persona', { p_person: e.target.value || null }); S.sel.clear(); renderShell(); await loadBoard(); toast('Now acting as ' + S.me.name); } catch (er) { errToast(er); } };
   $('#sesssel').onchange = e => { S.session = e.target.value; S.sel.clear(); loadBoard(); };
   $('#so').onclick = () => sb.auth.signOut();
-  $('#rf').onclick = () => loadBoard(true);
+  $('#rf').onclick = async () => { await Promise.all([loadBoard(true), loadMaster().catch(errToast)]); if (['centers', 'people'].includes(S.view)) render(); };
   $('#bell').onclick = openInbox;
-  drawNav();
+  drawNav(); paintSync();
 }
 function drawNav() {
   const overdueMine = S.board ? allTasks().filter(t => t.status === 'active' && t.owner === S.me.pid && t.elapsed > t.sla).length : 0;
   const html = navItems().map(([k, l, i]) => `<button data-v="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span>${k === 'mytasks' && overdueMine ? `<span class="cnt">${overdueMine}</span>` : ''}</button>`).join('');
   $('#nav').innerHTML = html;
-  $('#mbar').innerHTML = navItems().filter(n => ['dashboard', 'tracker', 'mytasks', 'escalations', 'admin'].includes(n[0])).map(([k, l, i]) => `<button data-v="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l.split(' ').pop()}</span></button>`).join('');
+  $('#mbar').innerHTML = navItems().filter(n => ['dashboard', 'tracker', 'mytasks', 'centers', 'people'].includes(n[0])).map(([k, l, i]) => `<button data-v="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l.split(' ').pop()}</span></button>`).join('');
   [$('#nav'), $('#mbar')].forEach(n => n.onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); });
 }
 function go(v, filters) {
@@ -192,7 +188,8 @@ function routeFromHash() {
   const h = location.hash.slice(1);
   if (h.startsWith('cs=')) { go('tracker'); openCenter(h.slice(3)); return; }
   if (navItems().find(n => n[0] === h)) return go(h);
-  go(S.me.role === 'ops_poc' || S.me.role === 'csm' || S.me.role === 'finance' ? 'mytasks' : 'dashboard');
+  const started = rows().some(r => r.wf && r.wf !== 'not_started');
+  go(!started ? 'centers' : S.me.role === 'ops_poc' || S.me.role === 'csm' || S.me.role === 'finance' ? 'mytasks' : 'dashboard');
 }
 window.addEventListener('hashchange', () => { if (S.me) routeFromHash(); });
 
@@ -212,10 +209,10 @@ setInterval(() => { if (S.me && !document.hidden && !$('#modal').classList.conta
 
 function render() {
   const v = $('#view'); if (!v) return;
-  const titles = { dashboard: 'Management Dashboard', tracker: 'Master Tracker', mytasks: 'My Tasks', escalations: 'Escalations', reports: 'Reports & Export', activity: 'Activity & Audit', admin: 'Administration' };
+  const titles = { centers: 'Study Centers', people: 'People', dashboard: 'Dashboard', tracker: 'Task Tracker', mytasks: 'My Tasks', escalations: 'Escalations', reports: 'Reports & Export', activity: 'Activity & Audit', admin: 'Administration' };
   $('#ttl').textContent = titles[S.view] || '';
   if (!S.board) { v.innerHTML = '<p class="mut">Loading…</p>'; return; }
-  const fn = { dashboard: viewDashboard, tracker: viewTracker, mytasks: viewMyTasks, escalations: viewEscalations, reports: viewReports, activity: viewActivity, admin: viewAdmin }[S.view];
+  const fn = { centers: viewCenters, people: viewPeople, dashboard: viewDashboard, tracker: viewTracker, mytasks: viewMyTasks, escalations: viewEscalations, reports: viewReports, activity: viewActivity, admin: viewAdmin }[S.view];
   try { fn ? fn(v) : (v.innerHTML = ''); } catch (e) { console.error(e); v.innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
 }
 
@@ -230,8 +227,8 @@ $('#shade').onclick = closeDrawer;
 async function openInbox() {
   try {
     const items = await rpc('ct_inbox', { p_ds: S.ds });
-    openModal(`<div class="mh"><h2>Notifications</h2><span class="mut small">${S.ds !== 'live' ? 'Demo/Test — in-app copies of simulated messages' : 'In-app inbox'}</span><button class="x" onclick="closeModal()">✕</button></div>
-     <div class="mb">${S.me.pid ? '' : '<div class="note">You are not acting as a stakeholder in this dataset, so you have no personal inbox. Pick a demo persona at the top.</div>'}
+    openModal(`<div class="mh"><h2>Notifications</h2><span class="mut small">In-app inbox</span><button class="x" onclick="closeModal()">✕</button></div>
+     <div class="mb">${S.me.pid ? '' : '<div class="note">Your login email is not in the Stakeholder Directory yet, so you have no personal inbox.</div>'}
      ${items.length ? items.map(i => `<div class="stg"><div class="hd"><span class="cap ${i.kind === 'escalation' ? 'crit' : i.kind === 'reminder' ? 'ovd' : 'info'}">${esc(i.kind)}</span><b>${esc(i.subject || '')}</b>${i.read ? '' : '<span class="cap done">New</span>'}<span class="mut small" style="margin-left:auto">${fmt(i.at)}</span></div><div class="msgbody" style="margin-top:6px">${linkify(i.body)}</div></div>`).join('') : '<p class="mut">No notifications yet.</p>'}</div>`);
     if (S.me.unread) { await rpc('ct_inbox_read', { p_ds: S.ds }); S.me.unread = 0; const b = $('#bell i'); if (b) b.remove(); }
   } catch (e) { errToast(e); }
@@ -401,4 +398,4 @@ function exportRows(list, kind) {
   XLSX.writeFile(wb, name, { bookType: kind });
 }
 
-boot();
+// boot() is called at the end of master.js (last script)

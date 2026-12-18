@@ -11,14 +11,14 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 async function viewAdmin(v) {
   const m = S.me;
-  const tabs = [['overview', 'Overview'], ['sessions', 'Sessions & activation'], ['import', 'Import Study Center Data'], ['people', 'People & roles'], ['users', 'Logins'], ['notify', 'Notifications'], ['calendar', 'Working calendar'], ['demo', 'Demo & test data']]
+  const tabs = [['overview', 'Overview'], ['sessions', 'Sessions & activation'], ['users', 'Logins'], ['notify', 'Notifications'], ['calendar', 'Working calendar']]
     .filter(t => m.admin_login || t[0] === 'sessions');
   if (!tabs.find(t => t[0] === ADM.tab)) ADM.tab = tabs[0][0];
   v.innerHTML = `<div class="tabs">${tabs.map(t => `<button data-t="${t[0]}" aria-pressed="${ADM.tab === t[0]}">${t[1]}</button>`).join('')}</div><div id="adm"><p class="mut">Loading…</p></div>`;
   v.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) { ADM.tab = b.dataset.t; viewAdmin(v); } };
   const a = $('#adm');
   try {
-    if (m.admin_login && ['overview', 'users', 'notify', 'calendar', 'demo'].includes(ADM.tab)) ADM.data = await rpc('ct_admin_overview');
+    if (m.admin_login && ['overview', 'users', 'notify', 'calendar'].includes(ADM.tab)) ADM.data = await rpc('ct_admin_overview');
     ({ overview: admOverview, sessions: admSessions, import: admImport, people: admPeople, users: admUsers, notify: admNotify, calendar: admCalendar, demo: admDemo })[ADM.tab](a);
   } catch (e) { a.innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
 }
@@ -26,16 +26,17 @@ async function viewAdmin(v) {
 function admOverview(a) {
   const d = ADM.data, st = d.settings, last = d.scheduler[0];
   const cnt = k => d.counts[k] || {};
-  a.innerHTML = `<div class="grid g2"><div class="card"><h3>Portal dataset</h3>
-   <p>Everyone (except the system admin, who can switch views at the top) works in: <b>${esc(st.active_dataset)}</b></p>
-   <div class="seg" id="dsw"><button data-d="demo" aria-pressed="${st.active_dataset === 'demo'}">Demo data</button><button data-d="live" aria-pressed="${st.active_dataset === 'live'}" ${cnt('live').center_sessions ? '' : 'disabled title="Import real master data first"'}>Live data</button></div>
-   <p class="small mut" style="margin-top:8px">Demo, Test and Live records are stored separately and never merged. Demo/Test never send real messages.</p>
-   <h3 style="margin-top:14px">Master data status</h3><div class="note">${esc(st.master_data_status)}</div></div>
-   <div class="card"><h3>Records</h3><table class="tbl"><tr><th></th><th>Demo</th><th>Live</th><th>Test</th></tr>
-   ${['people', 'centers', 'center_sessions', 'activated', 'sessions'].map(k => `<tr><td>${{ people: 'Stakeholders', centers: 'Study Centers', center_sessions: 'Center × session', activated: 'Workflows activated', sessions: 'Academic sessions' }[k]}</td><td>${cnt('demo')[k] ?? 0}</td><td>${cnt('live')[k] ?? 0}</td><td>${cnt('test')[k] ?? 0}</td></tr>`).join('')}</table>
+  const sy = M.data?.sync || {};
+  a.innerHTML = `<div class="grid g2"><div class="card"><h3>Master Sheet link</h3>
+   <p>The portal is linked to the <a href="${esc(M.data?.sheet_url || C.templateUrl)}" target="_blank" rel="noopener">Study Center Master</a> sheet. Edits in the sheet arrive here within seconds; edits made here are written into the sheet within 5 minutes.</p>
+   <table class="tbl"><tr><td>Last sheet → portal</td><td><b>${sy.last_push_at ? fmtFull(sy.last_push_at) : 'never'}</b></td></tr><tr><td>Last portal → sheet check</td><td><b>${sy.last_pull_at ? fmtFull(sy.last_pull_at) : 'never'}</b></td></tr>
+   <tr><td>Rows in last snapshot</td><td>${sy.centers ?? '—'} centers · ${sy.people ?? '—'} people</td></tr><tr><td>Portal edits waiting</td><td>${M.data?.pending ?? 0}</td></tr></table>
+   <h3 style="margin-top:14px">Recent portal edits</h3><div class="scroll" style="max-height:220px"><table class="tbl"><tr><th>When</th><th>By</th><th>What</th><th>Sheet</th></tr>
+   ${(M.data?.recent_changes || []).map(x => `<tr><td class="nowrap">${fmt(x.at)}</td><td>${esc(x.by || '')}</td><td>${esc(x.entity)} · ${esc(Object.keys(x.fields || {}).filter(k => k !== '_key').join(', '))}</td><td>${x.applied_at ? `<span class="cap done" title="${esc(x.result || '')}">Written</span>` : '<span class="cap ovd">Waiting</span>'}</td></tr>`).join('') || '<tr><td colspan="4" class="mut">No portal edits yet.</td></tr>'}</table></div></div>
+   <div class="card"><h3>Records</h3><table class="tbl">
+   ${['people', 'centers', 'center_sessions', 'activated', 'sessions'].map(k => `<tr><td>${{ people: 'Stakeholders', centers: 'Study Centers', center_sessions: 'Centers in this session', activated: 'Workflows started', sessions: 'Academic sessions' }[k]}</td><td><b>${cnt('live')[k] ?? 0}</b></td></tr>`).join('')}</table>
    <h3 style="margin-top:14px">Server scheduler</h3><p class="small">${d.cron.map(c => `<span class="cap ${c.active ? 'done' : 'crit'}">${esc(c.job)} · ${esc(c.schedule)}</span>`).join(' ') || '<span class="cap crit">No job</span>'} Last run: <b>${last ? fmtFull(last.started_at) : 'never'}</b> ${last ? (last.ok ? '<span class="cap done">OK</span>' : '<span class="cap crit">Error</span>') : ''}</p>
    <p class="small mut">Runs every 5 minutes on the database server (pg_cron) — independent of any browser. Missed runs catch up on the next tick (reminders and the daily digest are de-duplicated).</p></div></div>`;
-  $('#dsw').onclick = async e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.d === 'live' && !confirm('Switch every user to the Live dataset?')) return; try { await rpc('ct_admin_setting', { p_key: 'active_dataset', p_value: b.dataset.d }); toast('Portal dataset: ' + b.dataset.d); viewAdmin($('#view')); } catch (er) { errToast(er); } };
 }
 
 /* ---------- sessions & activation ---------- */
