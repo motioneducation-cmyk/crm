@@ -27,6 +27,7 @@ function cleanName(n) { return String(n || '').replace(/\s*\((franchisee?|sip)\)
 function telLinks(v) { if (!v) return '—'; return esc(v).split(/\s*[,/]\s*/).map(p => { const d = p.replace(/[^\d+]/g, ''); return d.length >= 10 ? `<a href="tel:${d}">${p}</a> <a class="wa" href="https://wa.me/${d.replace(/^\+/, '')}" target="_blank" rel="noopener" title="WhatsApp">WA</a>` : p; }).join(', '); }
 
 /* ---------------- Study Centers ---------------- */
+function missingOwners(c) { const m = []; if (!c.ops) m.push('Ops POC'); if (c.ctype !== 'SIP' && !c.csm) m.push('CSM'); if (!c.roy) m.push('Royalty'); if (!c.kits) m.push('Kits'); if (!c.sets) m.push('Set'); return m; }
 function centerFilter() {
   const f = M.f, q = f.q.toLowerCase().trim();
   return (M.data?.centers || []).filter(c => {
@@ -36,7 +37,8 @@ function centerFilter() {
     if (f.poc === '__none' ? !!c.ops : (f.poc && c.ops !== f.poc)) return false;
     if (f.tag && (c.new_old || '') !== f.tag) return false;
     if (f.csm === '__none' ? (c.csm || c.ctype === 'SIP') : (f.csm && c.csm !== f.csm)) return false;
-    if (f.wf && (c.wf || 'not_started') !== f.wf) return false;
+    if (f.wf === 'ready' || f.wf === 'not_ready') { if (c.wf && c.wf !== 'not_started') return false; if ((f.wf === 'ready') !== !missingOwners(c).length) return false; }
+    else if (f.wf && (c.wf || 'not_started') !== f.wf) return false;
     if (q) { const hay = [c.name, c.code, c.city, c.state, c.info?.['Unidesk Name'], c.info?.['Coupon Code'], c.info?.['Director 1 Name']].join(' ').toLowerCase(); if (!hay.includes(q)) return false; }
     return true;
   });
@@ -50,7 +52,7 @@ async function viewCenters(v) {
   const kp = (n, l, sub, set, cls = '') => `<button class="tile kpi ${cls}" data-set='${esc(JSON.stringify(set))}'><div class="v">${n}</div><div class="l">${l}</div>${sub ? `<div class="s">${sub}</div>` : ''}</button>`;
   const noCsm = act.filter(c => c.ctype !== 'SIP' && !c.csm).length, noPoc = act.filter(c => !c.ops).length;
   const started = all.filter(c => c.wf && c.wf !== 'not_started').length;
-  const wfL = { not_started: 'Not started', in_progress: 'In progress', completed: 'Complete' };
+  const wfL = { ready: 'Ready to start', not_ready: 'Owner missing', not_started: 'Not started', in_progress: 'In progress', completed: 'Complete' };
   const chips = [];
   if (f.q) chips.push(['q', `“${f.q}”`]);
   if (f.st !== 'active') chips.push(['st', f.st === 'inactive' ? 'Inactive only' : 'Active + inactive']);
@@ -65,7 +67,8 @@ async function viewCenters(v) {
     ${kp(act.length, 'Active centers', `${act.filter(c => c.ctype === 'SIP').length} SIP · ${act.filter(c => c.ctype !== 'SIP').length} Study Center`, F0())}
     ${kp(all.length - act.length, 'Inactive', 'Red in Ops sheet or Active = No', { ...F0(), st: 'inactive' }, 'mute')}
     ${kp(act.filter(c => c.new_old === 'New').length, 'New this session', '2027-28 openings', { ...F0(), tag: 'New' })}
-    ${kp(started, 'Workflow started', `${act.length - started > 0 ? act.length - started + ' not started' : 'all started'}`, { ...F0(), wf: 'in_progress' })}
+    ${kp(started, 'Workflow started', 'Tasks open in Task Tracker', { ...F0(), wf: 'in_progress' }, 'grn')}
+    ${kp(act.filter(c => (!c.wf || c.wf === 'not_started') && missingOwners(c).length).length, 'Can’t start yet', 'An owner is missing', { ...F0(), wf: 'not_ready' }, 'amb')}
     ${kp(noCsm, 'No CSM mapped', 'Study Centers only', { ...F0(), type: 'Study Center', csm: '__none' }, noCsm ? 'amb' : 'grn')}
     ${kp(noPoc, 'No Ops POC', 'Needs mapping', { ...F0(), poc: '__none' }, noPoc ? 'red' : 'grn')}
    </div>
@@ -83,7 +86,7 @@ async function viewCenters(v) {
      <label>New / Old<select class="inp" data-f="tag"><option value="">Any</option>${['New', 'Old'].map(x => `<option ${f.tag === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
      <label>Ops POC<select class="inp" data-f="poc"><option value="">Anyone</option><option value="__none" ${f.poc === '__none' ? 'selected' : ''}>Not mapped</option>${pocs.map(p => `<option value="${esc(p.id)}" ${f.poc === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
      <label>CSM<select class="inp" data-f="csm"><option value="">Anyone</option><option value="__none" ${f.csm === '__none' ? 'selected' : ''}>Not mapped</option>${csms.map(p => `<option value="${esc(p.id)}" ${f.csm === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
-     <label>Workflow<select class="inp" data-f="wf"><option value="">Any</option>${[['not_started', 'Not started'], ['in_progress', 'In progress'], ['completed', 'Complete']].map(([k, l]) => `<option value="${k}" ${f.wf === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+     <label>Workflow<select class="inp" data-f="wf"><option value="">Any</option>${[['ready', 'Ready to start'], ['not_ready', 'Can’t start – owner missing'], ['not_started', 'Not started (all)'], ['in_progress', 'In progress'], ['completed', 'Complete']].map(([k, l]) => `<option value="${k}" ${f.wf === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
      <button class="btn sm" id="cfclose">Done</button></div>` : ''}
    <div class="fchips">${chips.map(([k, l]) => `<span class="chip">${l}<button data-rm="${k}" aria-label="Remove ${esc(l)}">✕</button></span>`).join('')}
      ${chips.length ? '<button class="btn sm" id="cclear">Clear all filters</button>' : ''}<span class="mut small">${list.length} of ${all.length} centers</span>
@@ -146,7 +149,8 @@ function openMasterCenter(rk) {
   const owner = id => id ? `${avatar(personName(id))} ${esc(personName(id))}` : '<span class="cap ovd">Not mapped</span>';
   $('#dh').innerHTML = `<div style="min-width:0"><div class="eyebrow">${esc(c.code || 'No code yet')} · ${esc(c.ctype)}${c.new_old ? ' · ' + esc(c.new_old) : ''}</div><h2>${esc(cleanName(c.name))}</h2>
     <div class="mut small">${esc([c.city, c.state, I['Region']].filter(Boolean).join(' · '))}</div></div><button class="x" onclick="closeDrawer()" aria-label="Close">✕</button>`;
-  const wfBtn = c.cs_id && c.active && (!c.wf || c.wf === 'not_started') && S.me.admin_master ? `<button class="btn pri" id="mstart">Start 2027-28 workflow</button>` : (c.wf && c.wf !== 'not_started' ? `<button class="btn" id="mtasks">Open task tracker</button>` : '');
+  const miss = missingOwners(c);
+  const wfBtn = c.cs_id && c.active && (!c.wf || c.wf === 'not_started') && S.me.admin_master ? (miss.length ? `<span class="cap ovd">Map ${esc(miss.join(', '))} to start the workflow</span>` : `<button class="btn pri" id="mstart">Start 2027-28 workflow</button>`) : (c.wf && c.wf !== 'not_started' ? `<button class="btn" id="mtasks">Open task tracker</button>` : '');
   $('#db').innerHTML = `
    <div class="group"><div class="gh">Status</div><div class="gb"><div class="row2">${wfChip(c)} ${c.active ? '<span class="cap done">Active</span>' : '<span class="cap crit">Inactive</span>'} ${I['Ops Team Status'] ? `<span class="cap crit">${esc(I['Ops Team Status'])}</span>` : ''} ${I['Current Status (source)'] ? `<span class="cap info">Unidesk: ${esc(I['Current Status (source)'])}</span>` : ''}</div>
      ${wfBtn || can ? `<div class="acts">${wfBtn}${can ? `<button class="btn" id="medit">Edit</button>${c.active ? '<button class="btn dang" id="moff">Mark inactive</button>' : '<button class="btn" id="mon">Mark active</button>'}` : ''}</div>` : ''}
