@@ -252,10 +252,11 @@ begin
     seen_c := seen_c || (x->>'row_key');
     if exists (select 1 from sheet_changes c where c.entity='center' and c.applied_at is null and c.row_key=x->>'row_key') then skipped := skipped+1; continue; end if;
     perform ct_center_upsert(x, true); nc := nc+1;
+    update centers set upcoming=false where dataset='live' and row_key=x->>'row_key' and upcoming;
   end loop;
   if coalesce((p->>'full')::boolean,false) then
     update centers set active=false, removed_at=now(), updated_at=now()
-      where dataset='live' and removed_at is null and not (row_key = any(seen_c)) and row_key not like 'imp:%'
+      where dataset='live' and removed_at is null and not upcoming and not (row_key = any(seen_c)) and row_key not like 'imp:%'
         and not exists (select 1 from sheet_changes c where c.entity='center' and c.applied_at is null and c.row_key=centers.row_key);
     get diagnostics removed_c = row_count;
     if jsonb_array_length(coalesce(p->'people','[]')) > 0 then

@@ -36,7 +36,7 @@ begin
         from (select * from sheet_changes order by id desc limit 40) z),
     'centers', (select coalesce(jsonb_agg(jsonb_build_object('row_key',c.row_key,'id',c.id,'code',c.code,'name',c.name,'ctype',c.ctype,'new_old',c.new_old,
         'session',c.session_label,'city',c.city,'state',c.state,'active',c.active,'removed',c.removed_at is not null,'remarks',c.remarks,'info',c.info,
-        'sheet_row',c.sheet_row,'updated_at',c.updated_at,
+        'sheet_row',c.sheet_row,'updated_at',c.updated_at,'upcoming',c.upcoming,
         'cs_id',cs.id,'ops',cs.ops_poc_id,'csm',cs.csm_id,'roy',cs.roy_owner_id,'kits',cs.kits_owner_id,'sets',cs.sets_owner_id,
         'wf',cs.workflow_status,'activated_at',cs.activated_at,
         'pending', exists(select 1 from sheet_changes s where s.entity='center' and s.applied_at is null and s.row_key=c.row_key)) order by c.sheet_row nulls last, c.name),'[]')

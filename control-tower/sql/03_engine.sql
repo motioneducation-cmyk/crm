@@ -177,9 +177,7 @@ begin
     applies := case when cs.ctype='SIP' then s.applies_sip else s.applies_std end;
     if applies and ct_owner_for(cs, s.code) is null then missing := missing || s.name; end if;
   end loop;
-  if array_length(missing,1) > 0 then
-    return jsonb_build_object('ok',false,'reason','Missing owner for: '||array_to_string(missing,', '));
-  end if;
+  -- owners that are not mapped yet do not block the start: those steps show "Not mapped" until someone is assigned
   for s in select * from stages order by ord loop
     applies := case when cs.ctype='SIP' then s.applies_sip else s.applies_std end;
     insert into tasks(dataset, cs_id, stage, status, owner_id)
@@ -187,9 +185,9 @@ begin
       on conflict (cs_id, stage) do nothing;
   end loop;
   update center_sessions set activated_at=p_at, workflow_status='in_progress', updated_at=now() where id=p_cs;
-  insert into task_events(dataset, cs_id, event, detail, at) values (cs.dataset, cs.id, 'workflow_activated', jsonb_build_object('type',cs.ctype), p_at);
+  insert into task_events(dataset, cs_id, event, detail, at) values (cs.dataset, cs.id, 'workflow_activated', jsonb_build_object('type',cs.ctype,'not_mapped',missing), p_at);
   perform ct_activate_ready(p_cs, p_at, p_notify, true);
-  return jsonb_build_object('ok',true);
+  return jsonb_build_object('ok',true,'not_mapped',missing);
 end $$;
 
 -- Internal completion (also used by the demo seeder with historical timestamps)

@@ -59,7 +59,7 @@ declare ctx jsonb := ct_ctx(p_ds); now_ts timestamptz := now(); rows jsonb; ppl 
 begin
   select coalesce(jsonb_agg(x order by x->>'code'),'[]'::jsonb) into rows from (
     select jsonb_build_object(
-      'cs_id', cs.id, 'center_id', c.id, 'code', c.code, 'name', c.name, 'ctype', cs.ctype, 'tag', cs.tag, 'active', c.active,
+      'cs_id', cs.id, 'center_id', c.id, 'code', c.code, 'name', c.name, 'ctype', cs.ctype, 'tag', cs.tag, 'active', c.active, 'upcoming', c.upcoming, 'row_key', c.row_key,
       'city', c.city, 'state', c.state, 'session', s.name, 'session_status', s.status,
       'ops', cs.ops_poc_id, 'csm', cs.csm_id, 'roy', cs.roy_owner_id, 'kits', cs.kits_owner_id, 'sets', cs.sets_owner_id,
       'wf', cs.workflow_status, 'activated_at', cs.activated_at, 'completed_at', cs.completed_at,
