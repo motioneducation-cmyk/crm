@@ -43,7 +43,7 @@ function capHtml(t, compact) {
   const st = tstate(t);
   if (st === 'na') return '<span class="cap na">N/A</span>';
   if (st === 'wait') return '<span class="cap wait">Waiting</span>';
-  if (st === 'done') return `<span class="cap done" title="Completed ${esc(fmtFull(t.completed_at))} by ${esc(pname(t.completed_by))}">✓ Done${compact ? '' : ' · ' + fmt(t.completed_at)}</span>`;
+  if (st === 'done') return `<span class="cap done" title="Completed ${esc(fmtFull(t.completed_at))} by ${esc(pname(t.completed_by))}">✓ Done${compact ? '' : ' · ' + fmt(t.completed_at)}</span>` + (t.early ? ' <span class="cap info" title="Ticked before the previous step was done">Before previous step</span>' : '');
   const lbl = st === 'ok' ? 'Action required' : agingLabel(t.elapsed, t.sla);
   const tip = `${dur(t.elapsed)} working time elapsed of ${dur(t.sla)} SLA` + (t.elapsed > t.sla ? ` · ${dur(t.elapsed - t.sla)} beyond SLA` : '') + ` · due ${fmtFull(t.due_at)}`;
   return `<span class="cap ${st}" title="${esc(tip)}">${st === 'ok' ? '● ' : '▲ '}${esc(lbl)}</span>` + (t.blocked ? ' <span class="cap blk" title="' + esc(t.block_reason || '') + '">Blocked</span>' : '') + (t.needs_review ? ' <span class="cap rev">Review</span>' : '');
@@ -162,7 +162,7 @@ function renderFatal(e) { $('#root').innerHTML = `<div class="login"><div class=
 const NAV = [
   ['dashboard', 'Dashboard', 'dash'], ['tracker', 'Task Tracker', 'table'], ['mytasks', 'My Tasks', 'check'],
   ['centers', 'Study Centers', 'building'], ['people', 'People', 'people'],
-  ['escalations', 'Escalations', 'flag', m => m.escalate || m.admin_login], ['reports', 'Reports', 'report'],
+  ['escalations', 'Follow-ups', 'flag', m => m.escalate || m.admin_login], ['reports', 'Reports', 'report'],
   ['activity', 'Activity & Audit', 'act', m => m.admin_login || m.view_all], ['admin', 'Administration', 'gear', m => m.admin_login || m.admin_master]
 ];
 function navItems() { return NAV.filter(n => !n[3] || n[3](S.me)); }
@@ -235,7 +235,7 @@ setInterval(() => { if (S.me && !document.hidden && !$('#modal').classList.conta
 
 function render() {
   const v = $('#view'); if (!v) return;
-  const titles = { centers: 'Study Centers', people: 'People', dashboard: 'Dashboard', tracker: 'Task Tracker', mytasks: 'My Tasks', escalations: 'Escalations', reports: 'Reports & Export', activity: 'Activity & Audit', admin: 'Administration' };
+  const titles = { centers: 'Study Centers', people: 'People', dashboard: 'Dashboard', tracker: 'Task Tracker', mytasks: 'My Tasks', escalations: 'Follow-ups', reports: 'Reports & Export', activity: 'Activity & Audit', admin: 'Administration' };
   $('#ttl').textContent = titles[S.view] || '';
   if (!S.board) { v.innerHTML = '<p class="mut">Loading…</p>'; return; }
   const fn = { centers: viewCenters, people: viewPeople, dashboard: viewDashboard, tracker: viewTracker, mytasks: viewMyTasks, escalations: viewEscalations, reports: viewReports, activity: viewActivity, admin: viewAdmin }[S.view];
@@ -255,18 +255,23 @@ async function openInbox() {
     const items = await rpc('ct_inbox', { p_ds: S.ds });
     openModal(`<div class="mh"><h2>Notifications</h2><span class="mut small">In-app inbox</span><button class="x" onclick="closeModal()">✕</button></div>
      <div class="mb">${S.me.pid ? '' : '<div class="note">Your login email is not in the Stakeholder Directory yet, so you have no personal inbox.</div>'}
-     ${items.length ? items.map(i => `<div class="stg"><div class="hd"><span class="cap ${i.kind === 'escalation' ? 'crit' : i.kind === 'reminder' ? 'ovd' : 'info'}">${esc(i.kind)}</span><b>${esc(i.subject || '')}</b>${i.read ? '' : '<span class="cap done">New</span>'}<span class="mut small" style="margin-left:auto">${fmt(i.at)}</span></div><div class="msgbody" style="margin-top:6px">${linkify(i.body)}</div></div>`).join('') : '<p class="mut">No notifications yet.</p>'}</div>`);
+     ${items.length ? items.map(i => `<div class="stg"><div class="hd"><span class="cap ${i.kind === 'escalation' ? 'info' : i.kind === 'reminder' ? 'ovd' : 'info'}">${esc(i.kind)}</span><b>${esc(i.subject || '')}</b>${i.read ? '' : '<span class="cap done">New</span>'}<span class="mut small" style="margin-left:auto">${fmt(i.at)}</span></div><div class="msgbody" style="margin-top:6px">${linkify(i.body)}</div></div>`).join('') : '<p class="mut">No notifications yet.</p>'}</div>`);
     if (S.me.unread) { await rpc('ct_inbox_read', { p_ds: S.ds }); S.me.unread = 0; const b = $('#bell i'); if (b) b.remove(); }
   } catch (e) { errToast(e); }
 }
 function linkify(s) { return esc(s).replace(/(https:\/\/[^\s]+)/g, u => `<a href="${u}" onclick="closeModal()">${u.includes('#') ? 'Open in Control Tower' : u}</a>`); }
 
 /* ---------- task actions ---------- */
+async function undoDone(taskId) {
+  try { const r = await rpc('ct_undo_done', { p_ds: S.ds, p_task: taskId }); toast('Tick removed' + (r.next_steps_back_to_waiting ? ' · next step back to waiting' : ''), 3500); await loadBoard(); if (S.openCs) openCenter(S.openCs); }
+  catch (e) { errToast(e); }
+}
 async function markDone(taskId, version, btn) {
   const t = allTasks().find(x => x.id === taskId); if (!t) return;
   openModal(`<div class="mh"><h2>Mark Done — ${esc(SN[t.stage])}</h2><button class="x" onclick="closeModal()">✕</button></div>
    <div class="mb form"><p><b>${esc(t.row.name)}</b> · ${esc(t.row.ctype)} · ${esc(t.row.session)}</p>
-   <p class="mut small">Your name and the exact server time are recorded. The next stage owner is notified automatically${S.ds !== 'live' ? ' (simulated in ' + (S.ds === 'demo' ? 'demo' : 'test') + ' data — nothing is sent)' : ''}.</p>
+   ${t.status === 'waiting' ? `<div class="note info">The previous step is not done yet. You can still tick yours — it will show as done before the previous step, and the previous step stays pending with its owner.</div>` : ''}
+   <p class="mut small">If you tick by mistake you can undo it for 10 minutes. Your name and the exact server time are recorded. The next stage owner is notified automatically${S.ds !== 'live' ? ' (simulated in ' + (S.ds === 'demo' ? 'demo' : 'test') + ' data — nothing is sent)' : ''}.</p>
    <label>Remarks (optional)</label><textarea class="inp" id="rmk" style="min-height:60px"></textarea>
    <label>Evidence link (optional)</label><input class="inp" id="evd" placeholder="https://…"></div>
    <div class="mf"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="cdone">✓ Confirm Done</button></div>`, () => { if (btn) btn.checked = false; });
@@ -316,7 +321,7 @@ async function refreshDrawer() {
   const ri = rowInfo(r), m = S.me;
   $('#dh').innerHTML = `<div style="min-width:0"><h2>${esc(r.name)}</h2><div class="mut small">${esc(r.code)} · ${esc(r.ctype)} · ${esc(r.tag)} · ${esc(r.session)}${r.session_status === 'closed' ? ' (archived, read-only)' : ''}</div>
     <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><div class="prog" style="width:140px"><i style="width:${ri.pct}%"></i></div><span class="small">${ri.done}/${ri.applicable} stages · ${ri.pct}%</span>
-    ${(m.escalate) && ri.active.length ? `<button class="btn sm" id="escthis">Escalate actionable</button>` : ''}</div></div><button class="x" onclick="closeDrawer()" aria-label="Close">✕</button>`;
+    ${(m.escalate) && ri.active.length ? `<button class="btn sm" id="escthis">Send a follow-up</button>` : ''}</div></div><button class="x" onclick="closeDrawer()" aria-label="Close">✕</button>`;
   const ownersLine = `<div class="small mut" style="margin-bottom:10px">Ops POC: <b>${esc(pname(r.ops))}</b> · CSM: <b>${r.ctype === 'SIP' ? 'N/A (SIP)' : esc(pname(r.csm))}</b> · Finance: Royalty <b>${esc(pname(r.roy))}</b>, Kits <b>${esc(pname(r.kits))}</b>, Set <b>${esc(pname(r.sets))}</b></div>`;
   const stg = STAGES.map(s => {
     const t = r.tasks[s]; if (!t) return `<div class="stg"><div class="hd"><b>${SN[s]}</b><span class="cap wait">Workflow not activated</span></div></div>`;
@@ -338,8 +343,9 @@ async function refreshDrawer() {
       can ? `<button class="btn sm pri" onclick="markDone('${t.id}',${t.version})">✓ Mark Done</button>` : '',
       canBlock ? `<button class="btn sm" onclick="blockTask('${t.id}',${!t.blocked})">${t.blocked ? 'Clear blocker' : 'Mark blocked'}</button>` : '',
       canReassign ? `<button class="btn sm" onclick="reassignTask('${t.id}','${s}')">Reassign</button>` : '',
-      t.status === 'completed' && isMgr ? `<button class="btn sm dang" onclick="reopenTask('${t.id}','${s}')">Reopen</button>` : '',
-      t.status === 'active' && m.escalate ? `<button class="btn sm" onclick="escalate(['${t.id}'])">Escalate</button>` : ''
+      t.can_undo ? `<button class="btn sm" onclick="undoDone('${t.id}')">↶ Undo tick</button>` : '',
+      t.status === 'completed' && isMgr ? `<button class="btn sm" onclick="reopenTask('${t.id}','${s}')">Reopen</button>` : '',
+      t.status === 'active' && m.escalate ? `<button class="btn sm" onclick="escalate(['${t.id}'])">Follow up</button>` : ''
     ].join('');
     return `<div class="stg"><div class="hd"><b>${SN[s]}</b>${capHtml(t)}</div>${dl ? `<dl>${dl}</dl>` : ''}${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
   }).join('');
@@ -379,11 +385,11 @@ async function escalate(taskIds) {
   let chan = emailOk && waOk ? 'both' : emailOk ? 'email' : waOk ? 'whatsapp' : null;
   const edits = {};
   const body = () => pv.messages.map((m, i) => `<div class="stg" data-r="${esc(m.recipient_id)}"><div class="hd"><b>To: ${esc(m.recipient_name)}</b><span class="cap info">${m.count} task${m.count > 1 ? 's' : ''}</span>
-     ${m.recent_escalations ? '<span class="cap ovd">Escalated in last 24h</span>' : ''}<span class="mut small" style="margin-left:auto">${esc(m.email || 'no email on file')} · ${esc(m.whatsapp || 'no WhatsApp on file')}</span></div>
+     ${m.recent_escalations ? '<span class="cap ok">Followed up in last 24h</span>' : ''}<span class="mut small" style="margin-left:auto">${esc(m.email || 'no email on file')} · ${esc(m.whatsapp || 'no WhatsApp on file')}</span></div>
      <div class="form"><label>Email subject (no CC)</label><input class="inp" data-f="subject" value="${esc(m.subject)}">
      <label>Email body</label><textarea class="inp" data-f="email_body" style="min-height:150px">${esc(m.email_body)}</textarea>
      <label>WhatsApp message</label><textarea class="inp" data-f="wa_body" style="min-height:90px">${esc(m.wa_body)}</textarea></div></div>`).join('');
-  openModal(`<div class="mh"><h2>Escalation preview</h2><span class="mut small">${pv.actionable} actionable task(s) · ${pv.messages.length} private message(s), one per owner${pv.omitted ? ` · ${pv.omitted} completed task(s) omitted` : ''}</span><button class="x" onclick="closeModal()">✕</button></div>
+  openModal(`<div class="mh"><h2>Follow-up preview</h2><span class="mut small">${pv.actionable} actionable task(s) · ${pv.messages.length} private message(s), one per owner${pv.omitted ? ` · ${pv.omitted} completed task(s) omitted` : ''}</span><button class="x" onclick="closeModal()">✕</button></div>
    <div class="mb">${!isLive ? `<div class="note info"><b>${S.ds === 'demo' ? 'Demo data' : 'Test sandbox'} — Test mode.</b> Clicking Send records the escalation and shows simulated delivery. No real email or WhatsApp message is sent from sample records.</div>` : ''}
    ${isLive && (!emailOk || !waOk) ? `<div class="note err">${!emailOk ? 'Zoho Mail sending is not set up yet. ' : ''}${!waOk ? 'WhatsApp Business API sending is not set up yet. ' : ''}Unavailable channels are disabled. Setup: Administration › Notifications.</div>` : ''}
    ${body()}</div>
@@ -402,7 +408,7 @@ async function escalate(taskIds) {
         $('#escst').innerHTML = `<span style="color:var(--r)">${esc(r.message)}</span>`; b.disabled = false; setCh(chan); return;
       }
       const lbl = { simulated: 'Simulated ✓', test_hold: 'Held (channel not live)', queued: 'Queued for sending', sent: 'Sent', delivered: 'Delivered', failed: 'Failed', no_contact: 'No contact on file' };
-      $('#mbox .mb').innerHTML = `<div class="note ${r.deliveries.some(d => ['failed', 'no_contact', 'test_hold'].includes(d.status)) ? '' : 'ok'}"><b>Escalation #${r.escalation_id} recorded.</b> ${r.omitted ? r.omitted + ' task(s) were already completed and left out.' : ''}</div>
+      $('#mbox .mb').innerHTML = `<div class="note ${r.deliveries.some(d => ['failed', 'no_contact', 'test_hold'].includes(d.status)) ? '' : 'ok'}"><b>Follow-up #${r.escalation_id} recorded.</b> ${r.omitted ? r.omitted + ' task(s) were already completed and left out.' : ''}</div>
         <table class="tbl"><tr><th>Recipient</th><th>Channel</th><th>Status</th></tr>${r.deliveries.map(d => `<tr><td>${esc(pname(d.recipient))}</td><td>${esc(d.channel)}</td><td><span class="cap ${d.status === 'simulated' ? 'info' : ['failed', 'no_contact'].includes(d.status) ? 'crit' : d.status === 'test_hold' ? 'ovd' : 'done'}">${lbl[d.status] || d.status}</span></td></tr>`).join('')}</table>`;
       $('#mbox .mf').innerHTML = `<button class="btn pri" onclick="closeModal()">Done</button>`;
       S.sel.clear(); loadBoard();

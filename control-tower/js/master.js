@@ -254,7 +254,7 @@ async function viewPeople(v) {
      const n = cnt[p.id] || {}, load = [n.ops ? n.ops + ' as Ops POC' : '', n.csm ? n.csm + ' as CSM' : '', n.roy ? n.roy + ' finance' : ''].filter(Boolean).join(' · ');
      return `<button class="tile ptile ${p.active ? '' : 'off'}" data-id="${esc(p.id)}">${avatar(p.name, 'lg')}<div class="pt"><b>${esc(p.name)}</b><span>${esc(p.title || ROLE_NAME[p.role] || '')}</span>
        <span class="mut small">${p.manager ? 'Reports to ' + esc(personName(p.manager)) : '&nbsp;'}</span>${load ? `<span class="load">${load} centers</span>` : ''}</div>
-       <div class="pchips">${p.has_login ? '<span class="cap done" title="Can sign in to the portal">Login</span>' : ''}${p.editor ? '<span class="cap info">Editor</span>' : ''}${p.escalate ? '<span class="cap rev">Escalation</span>' : ''}${!p.email ? '<span class="cap ovd">No email</span>' : ''}${!p.active ? '<span class="cap crit">Inactive</span>' : ''}${p.pending ? '<span class="cap info">Saving…</span>' : ''}</div></button>`;
+       <div class="pchips">${p.has_login ? '<span class="cap done" title="Can sign in to the portal">Login</span>' : ''}${p.editor ? '<span class="cap info">Editor</span>' : ''}${p.escalate ? '<span class="cap ok">Follow-ups</span>' : ''}${!p.email ? '<span class="cap ovd">No email</span>' : ''}${!p.active ? '<span class="cap crit">Inactive</span>' : ''}${p.pending ? '<span class="cap info">Saving…</span>' : ''}</div></button>`;
    }).join('')}</div>`).join('')}`;
   let t; $('#pq').oninput = e => { clearTimeout(t); t = setTimeout(() => { M.pq = e.target.value; viewPeople(v); $('#pq').focus(); $('#pq').setSelectionRange(M.pq.length, M.pq.length); }, 200); };
   v.querySelectorAll('.ptile').forEach(b => b.onclick = () => openPerson(b.dataset.id));
@@ -275,11 +275,11 @@ function openPerson(id) {
   $('#db').innerHTML = `<div class="group"><div class="gh">Contact</div><div class="gb"><dl class="dl">
      <dt>Zoho email</dt><dd>${p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '<span class="cap ovd">Not given</span>'}</dd>
      <dt>WhatsApp</dt><dd>${p.whatsapp ? telLinks(p.whatsapp) : '—'}</dd><dt>Reports to</dt><dd>${p.manager ? esc(personName(p.manager)) : '—'}</dd>
-     <dt>Portal role</dt><dd>${esc(ROLE_NAME[p.role] || p.role)}${p.escalate ? ' · can escalate' : ''}${p.view_all ? ' · sees all centers' : ''}</dd>
+     <dt>Portal role</dt><dd>${esc(ROLE_NAME[p.role] || p.role)}${p.escalate ? ' · can send follow-ups' : ''}${p.view_all ? ' · sees all centers' : ''}</dd>
      <dt>Portal login</dt><dd>${p.has_login ? '<span class="cap done">Approved</span>' : '<span class="mut">Not signed up yet — they can use “Request access” with this email</span>'}</dd></dl>
      ${D.can_edit ? '<div class="acts"><button class="btn" id="pedit">Edit</button></div>' : ''}</div></div>
    ${D.sysadmin && p.email ? `<div class="group"><div class="gh">Portal access · Super Admin only</div><div class="gb">
-     <label class="sw"><input type="checkbox" id="ax1" ${p.escalate ? 'checked' : ''}><i></i><span><b>Can escalate</b><small>Send escalations to Study Centers</small></span></label>
+     <label class="sw"><input type="checkbox" id="ax1" ${p.escalate ? 'checked' : ''}><i></i><span><b>Can send follow-ups</b><small>Private reminders to task owners</small></span></label>
      <label class="sw"><input type="checkbox" id="ax2" ${p.view_all ? 'checked' : ''}><i></i><span><b>Sees all centers</b><small>Otherwise only their own centers</small></span></label>
      <label class="sw"><input type="checkbox" id="ax3" ${p.editor ? 'checked' : ''}><i></i><span><b>Can edit master data</b><small>Add / edit centers and people (writes to the Master Sheet)</small></span></label>
      <div class="acts"><button class="btn pri" id="axsave">Save access</button></div></div></div>` : ''}

@@ -41,7 +41,7 @@ function filterRows(f = S.filters) {
 }
 function riskSort(a, b) { const ia = rowInfo(a), ib = rowInfo(b); return (ib.worst.rank - ia.worst.rank) || (ib.maxEl - ia.maxEl) || a.code.localeCompare(b.code); }
 function drill(f) { go('tracker', f); }
-const FLABEL = { q: 'Search', ctype: 'Type', tag: 'Tag', wf: 'Workflow', stage: 'Stage', owner: 'Owner', dept: 'Department', sla: 'SLA', aging: 'Aging', blocked: 'Blocked', esc: 'Escalated', order: 'Order', anyowner: 'Mapped to' };
+const FLABEL = { q: 'Search', ctype: 'Type', tag: 'Tag', wf: 'Workflow', stage: 'Stage', owner: 'Owner', dept: 'Department', sla: 'SLA', aging: 'Aging', blocked: 'Blocked', esc: 'Followed up', order: 'Order', anyowner: 'Mapped to' };
 function fval(k, v) { if (k === 'stage') return SN[v]; if (k === 'owner' || k === 'anyowner') return pname(v); if (k === 'sla') return { ok: 'Within SLA', overdue_any: 'Overdue (all)', ovd: 'Overdue < 1 day', crit: '≥ 1 working day' }[v]; if (k === 'aging') return AGING.find(a => a.k === v)?.l; if (k === 'wf') return { not_started: 'Not started', in_progress: 'In progress', completed: 'Complete' }[v]; if (v === true) return 'Yes'; return v; }
 
 /* ---------------- Dashboard ---------------- */
@@ -67,7 +67,7 @@ function viewDashboard(v) {
     ${k(crit.length, '≥ 1 working day', 'critical task count', { sla: 'crit' }, 'red')}
     ${k(withinPct + '%', 'Completed within SLA', `${within} of ${doneT.length} completed tasks`, {})}
     ${k(act.filter(t => t.blocked).length, 'Blocked', 'task count (SLA keeps running)', { blocked: true })}
-    ${k(unresolvedEsc, 'Centers with open escalation', 'still actionable', { esc: true }, unresolvedEsc ? 'amb' : '')}
+    ${k(unresolvedEsc, 'Centers with open follow-up', 'still actionable', { esc: true }, '')}
   </div>`;
   // funnel
   const fun = STAGES.map(s => { const ts = T.filter(t => t.stage === s); return { s, done: ts.filter(t => t.status === 'completed').length, act: ts.filter(t => t.status === 'active').length, ov: ts.filter(t => t.status === 'active' && t.elapsed > t.sla).length, wait: ts.filter(t => t.status === 'waiting').length, na: ts.filter(t => t.status === 'na').length, appl: ts.filter(t => t.status !== 'na').length }; });
@@ -91,11 +91,11 @@ function viewDashboard(v) {
    ${owners.map(o => { const a = act.filter(t => t.owner === o), od = a.filter(t => t.elapsed > t.sla), oldest = a.reduce((m, t) => Math.max(m, t.elapsed), 0);
      return `<tr><td><b>${esc(pname(o))}</b></td><td class="small mut">${esc(ROLE_NAME[S.board.people[o]?.role] || '')}</td>${STAGES.map(s => { const n = a.filter(t => t.stage === s), no = n.filter(t => t.elapsed > t.sla).length; return `<td class="c" data-f='${JSON.stringify({ owner: o, stage: s })}'>${n.length ? `${n.length}${no ? ` <span class="o">(${no})</span>` : ''}` : '<span class="mut">·</span>'}</td>`; }).join('')}
      <td class="c" data-f='${JSON.stringify({ owner: o })}'><b>${a.length}</b></td><td class="c ${od.length ? 'o' : ''}" data-f='${JSON.stringify({ owner: o, sla: 'overdue_any' })}'>${od.length}</td><td class="small">${oldest > 240 ? agingLabel(oldest, 240) : dur(oldest)}</td>
-     ${S.me.escalate ? `<td>${od.length ? `<button class="btn sm" data-esc="${o}">Escalate overdue</button>` : ''}</td>` : ''}</tr>`; }).join('') || `<tr><td colspan="12" class="mut">No pending tasks.</td></tr>`}</table></div></div>`;
+     ${S.me.escalate ? `<td>${od.length ? `<button class="btn sm" data-esc="${o}">Follow up</button>` : ''}</td>` : ''}</tr>`; }).join('') || `<tr><td colspan="12" class="mut">No pending tasks.</td></tr>`}</table></div></div>`;
   // oldest tasks + escalations
   const oldest = act.filter(t => t.elapsed > t.sla).sort((a, b) => b.elapsed - a.elapsed).slice(0, 10);
   html += `<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Oldest overdue tasks</h3><div class="list">${oldest.map(t => `<div class="li" data-cs="${t.row.cs_id}" style="cursor:pointer"><div class="t"><b>${esc(t.row.name)}</b><span>${SN[t.stage]} · ${esc(pname(t.owner))} · due ${fmt(t.due_at)}</span></div>${capHtml(t)}</div>`).join('') || '<p class="mut">Nothing overdue. 🎉</p>'}</div></div>
-    <div class="card"><h3>Centers with unresolved escalations</h3><div class="list">${R.filter(r => r.open_escalations).slice(0, 10).map(r => { const ri = rowInfo(r); return `<div class="li" data-cs="${r.cs_id}" style="cursor:pointer"><div class="t"><b>${esc(r.name)}</b><span>${ri.active.map(s => SN[s]).join(', ')} · ${ri.owners.map(pname).join(', ')}</span></div>${ri.worst.t ? capHtml(ri.worst.t, true) : ''}</div>`; }).join('') || '<p class="mut">No open escalations.</p>'}</div></div></div>
+    <div class="card"><h3>Centers with open follow-ups</h3><div class="list">${R.filter(r => r.open_escalations).slice(0, 10).map(r => { const ri = rowInfo(r); return `<div class="li" data-cs="${r.cs_id}" style="cursor:pointer"><div class="t"><b>${esc(r.name)}</b><span>${ri.active.map(s => SN[s]).join(', ')} · ${ri.owners.map(pname).join(', ')}</span></div>${ri.worst.t ? capHtml(ri.worst.t, true) : ''}</div>`; }).join('') || '<p class="mut">No open escalations.</p>'}</div></div></div>
     <p class="small mut" style="margin-top:10px">Figures are calculated live from task records (${esc(S.ds)} data, session ${esc((S.me.sessions || []).find(s => s.id === S.session)?.name || '')}). Center counts and task counts are labelled separately — parallel settlement tasks are never double-counted as centers. Working hours: Mon–Sat 11:00–18:00 IST.</p>`;
   v.innerHTML = html;
   v.querySelectorAll('[data-f]').forEach(el => el.onclick = () => drill(JSON.parse(el.dataset.f)));
@@ -104,7 +104,7 @@ function viewDashboard(v) {
 }
 
 /* ---------------- Tracker ---------------- */
-const OPT = [['session', 'Session'], ['ops', 'Ops POC'], ['csm', 'CSM'], ['fin', 'Finance owners'], ['stage', 'Active stage'], ['owner', 'Current owner'], ['progress', 'Progress'], ['sla', 'SLA'], ['pending', 'Pending duration'], ['upd', 'Last update'], ['esc', 'Escalations']];
+const OPT = [['session', 'Session'], ['ops', 'Ops POC'], ['csm', 'CSM'], ['fin', 'Finance owners'], ['stage', 'Active stage'], ['owner', 'Current owner'], ['progress', 'Progress'], ['sla', 'SLA'], ['pending', 'Pending duration'], ['upd', 'Last update'], ['esc', 'Follow-ups']];
 function viewTracker(v) {
   if (!S.optCols) { try { S.optCols = new Set(JSON.parse(localStorage.getItem('ct_cols') || 'null') || ['progress', 'owner', 'pending']); } catch { S.optCols = new Set(['progress', 'owner', 'pending']); } }
   const f = S.filters;
@@ -123,12 +123,12 @@ function viewTracker(v) {
    ${sel('dept', [['Marketing & Sales', 'Marketing & Sales'], ['Operations', 'Operations'], ['Finance', 'Finance']], 'Department')}
    ${sel('sla', [['ok', 'Within SLA'], ['overdue_any', 'Overdue (all)'], ['ovd', 'Overdue < 1 day'], ['crit', '≥ 1 working day']], 'SLA')}
    ${sel('aging', AGING.map(a => [a.k, a.l]), 'Aging')}${sel('wf', [['not_started', 'Not started'], ['in_progress', 'In progress'], ['completed', 'Complete']], 'Workflow')}
-   <label class="chip"><input type="checkbox" data-k="blocked" ${f.blocked ? 'checked' : ''}> Blocked</label><label class="chip"><input type="checkbox" data-k="esc" ${f.esc ? 'checked' : ''}> Escalated</label>
+   <label class="chip"><input type="checkbox" data-k="blocked" ${f.blocked ? 'checked' : ''}> Blocked</label><label class="chip"><input type="checkbox" data-k="esc" ${f.esc ? 'checked' : ''}> Followed up</label>
    <span style="flex:1"></span><select class="inp" id="srt"><option value="risk">Sort: risk first</option><option value="code" ${S.sort === 'code' ? 'selected' : ''}>Sort: code</option></select>
    <button class="btn sm" id="cols">Columns</button><button class="btn sm" id="xls">Export</button></div>
    ${chips ? `<div class="fbar">${chips}<button class="btn sm" id="clr">Clear all</button></div>` : ''}
    <div class="fbar small mut"><span><b>${list.length}</b> Study Centers shown (center count)</span>
-   ${canEsc ? `<span style="flex:1"></span><span>${S.sel.size} selected</span><button class="btn sm" id="selall">Select all shown</button><button class="btn sm pri" id="escsel" ${S.sel.size ? '' : 'disabled'}>Escalate selected</button>` : ''}</div>
+   ${canEsc ? `<span style="flex:1"></span><span>${S.sel.size} selected</span><button class="btn sm" id="selall">Select all shown</button><button class="btn sm" id="escsel" ${S.sel.size ? '' : 'disabled'}>Follow up selected</button>` : ''}</div>
    <div class="twrap"><table class="tk"><thead><tr>
     <th class="f0" rowspan="2">${canEsc ? '<input type="checkbox" id="pgall" title="Select page">' : ''}</th><th class="f1" rowspan="2">Study Center Type</th><th class="f2" rowspan="2">Tag<br>(New/Old)</th><th class="f3" rowspan="2">Study Center Name</th>
     <th rowspan="2">Fees Finalization</th><th rowspan="2">Website Push</th><th rowspan="2">Program Creation</th><th rowspan="2">Royalty Updation</th><th colspan="2" style="text-align:center;border-bottom:1px solid var(--line)">Settlement</th><th rowspan="2">Study Material Order Status</th>
@@ -165,7 +165,7 @@ function viewTracker(v) {
 function trRow(r) {
   const ri = rowInfo(r), oc = S.optCols;
   const cell = s => { const t = r.tasks[s]; if (!t) return `<td><span class="cap wait">Not activated</span></td>`;
-    return `<td><div class="cell">${capHtml(t, true)}${t.status === 'active' || t.status === 'completed' ? `<span class="ow">${t.status === 'completed' ? 'by ' + esc(pname(t.completed_by)) + ' · ' + fmt(t.completed_at) : esc(pname(t.owner))}</span>` : ''}${t.can_done ? `<label class="chk" title="Mark Done"><input type="checkbox" data-id="${t.id}" data-v="${t.version}"> Done</label>` : ''}</div></td>`; };
+    return `<td><div class="cell">${capHtml(t, true)}${t.status === 'active' || t.status === 'completed' ? `<span class="ow">${t.status === 'completed' ? 'by ' + esc(pname(t.completed_by)) + ' · ' + fmt(t.completed_at) : esc(pname(t.owner))}</span>` : ''}${t.can_done ? `<label class="chk ${t.status === 'waiting' ? 'early' : ''}" title="${t.status === 'waiting' ? 'Previous step not done yet — you can still tick yours' : 'Mark Done'}"><input type="checkbox" data-id="${t.id}" data-v="${t.version}"> Done</label>` : ''}${t.can_undo ? `<button class="undo" onclick="event.stopPropagation();undoDone('${t.id}')" title="Undo is possible for 10 minutes">↶ Undo</button>` : ''}</div></td>`; };
   const opt = { session: () => `<td>${esc(r.session)}</td>`, ops: () => `<td>${esc(pname(r.ops))}</td>`, csm: () => `<td>${r.ctype === 'SIP' ? '<span class="mut">N/A</span>' : esc(pname(r.csm))}</td>`,
     fin: () => `<td class="small">R: ${esc(pname(r.roy))}<br>K: ${esc(pname(r.kits))} · S: ${esc(pname(r.sets))}</td>`,
     stage: () => `<td>${ri.active.map(s => SHORT[s]).join(', ') || (r.wf === 'completed' ? '<span class="cap done">Complete</span>' : '—')}</td>`,
@@ -173,7 +173,7 @@ function trRow(r) {
     progress: () => `<td><div class="prog"><i style="width:${ri.pct}%"></i></div><span class="small">${ri.done}/${ri.applicable}</span></td>`,
     sla: () => `<td>${ri.worst.t ? capHtml(ri.worst.t, true) : '—'}</td>`,
     pending: () => `<td class="nowrap">${ri.active.length ? (ri.maxEl > 240 ? agingLabel(ri.maxEl, 240) : dur(ri.maxEl)) : '—'}</td>`,
-    upd: () => `<td class="small nowrap">${fmt(r.last_update)}</td>`, esc: () => `<td>${r.open_escalations ? `<span class="cap ovd">${r.open_escalations} open</span>` : '—'}</td>` };
+    upd: () => `<td class="small nowrap">${fmt(r.last_update)}</td>`, esc: () => `<td>${r.open_escalations ? `<span class="cap ok">${r.open_escalations} open</span>` : '—'}</td>` };
   return `<tr data-cs="${r.cs_id}" class="${S.sel.has(r.cs_id) ? 'sel' : ''}"><td class="f0">${S.me.escalate ? `<input type="checkbox" class="rsel" data-cs="${r.cs_id}" ${S.sel.has(r.cs_id) ? 'checked' : ''} ${ri.active.length ? '' : 'disabled'} aria-label="Select">` : ''}</td>
    <td class="f1">${esc(r.ctype)}</td><td class="f2">${r.tag === 'New' ? '<span class="cap info">New</span>' : '<span class="cap wait">Old</span>'}</td>
    <td class="f3 cn"><b title="${esc(r.name)}">${esc(r.name)}</b><span>${esc(r.code)}${ri.blocked ? ' · <span style="color:#2C2C2E;font-weight:600">Blocked</span>' : ''}</span></td>
@@ -189,15 +189,17 @@ function viewMyTasks(v) {
   mine.sort((a, b) => { const ra = { crit: 3, ovd: 2, ok: 1 }[tstate(a)], rb = { crit: 3, ovd: 2, ok: 1 }[tstate(b)]; return (rb - ra) || (b.elapsed - a.elapsed); });
   const next = T.filter(t => t.status === 'waiting' && t.owner === me);
   const doneToday = T.filter(t => t.status === 'completed' && t.completed_by === me && new Date(t.completed_at).toDateString() === new Date().toDateString());
+  const undoable = T.filter(t => t.can_undo);
   const ov = mine.filter(t => t.elapsed > t.sla).length;
   v.innerHTML = `<div class="kpis"><div class="kpi"><div class="v">${mine.length}</div><div class="l">Actionable now</div></div><div class="kpi ${ov ? 'amb' : ''}"><div class="v">${ov}</div><div class="l">Overdue</div></div><div class="kpi"><div class="v">${next.length}</div><div class="l">Coming next (waiting)</div></div><div class="kpi grn"><div class="v">${doneToday.length}</div><div class="l">Done today</div></div></div>
    ${isFin ? `<div class="fbar"><label class="chip"><input type="checkbox" id="team" ${S.showTeam ? 'checked' : ''}> Include Finance peer's tasks (backup cover — your name is recorded as the completer)</label></div>` : ''}
+   ${undoable.length ? `<div class="card" style="margin-bottom:12px"><h3>Just ticked <small>you can undo for 10 minutes</small></h3><div class="list">${undoable.map(t => `<div class="li"><div class="t"><b>${SN[t.stage]} — ${esc(t.row.name)}</b><span>Ticked ${fmt(t.completed_at)}</span></div><button class="btn sm" onclick="undoDone('${t.id}')">↶ Undo</button></div>`).join('')}</div></div>` : ''}
    <div class="card"><h3>Checklist <small>highest risk first</small></h3><div class="list">
    ${mine.map(t => { const nx = { FEES: 'WEB', WEB: 'PROG', PROG: 'ROY', ROY: 'KITS', KITS: 'ORDER', SETS: 'ORDER' }[t.stage];
      const pr = t.predecessors;
      return `<div class="li"><input type="checkbox" class="mtd" data-id="${t.id}" data-v="${t.version}" style="width:20px;height:20px;accent-color:var(--tint)" aria-label="Mark Done" ${t.can_done ? '' : 'disabled'}>
       <div class="t" data-cs="${t.row.cs_id}" style="cursor:pointer"><b>${SN[t.stage]} — ${esc(t.row.name)}</b><span>${esc(t.row.ctype)} · ${esc(t.row.tag)} · due ${fmtFull(t.due_at)}${t.owner !== me ? ' · owner ' + esc(pname(t.owner)) : ''}${nx && t.row.tasks[nx] ? ' · next: ' + SN[t.stage === 'ROY' ? 'KITS' : nx] + (t.stage === 'ROY' ? ' + Set Settlement' : '') : ''}</span></div>${capHtml(t)}</div>`; }).join('') || '<p class="mut">Nothing pending with you right now. ✓</p>'}</div></div>
-   ${next.length ? `<div class="card" style="margin-top:12px"><h3>Coming next <small>waiting for an earlier stage — not counted against you</small></h3><div class="list">${next.slice(0, 40).map(t => `<div class="li" data-cs="${t.row.cs_id}" style="cursor:pointer"><div class="t"><b>${SN[t.stage]} — ${esc(t.row.name)}</b><span>Waiting for ${esc(waitingFor(t.row, t.stage))}</span></div><span class="cap wait">Waiting</span></div>`).join('')}</div></div>` : ''}`;
+   ${next.length ? `<div class="card" style="margin-top:12px"><h3>Coming next <small>waiting for an earlier stage — not counted against you</small></h3><div class="list">${next.slice(0, 60).map(t => `<div class="li">${t.can_done ? `<input type="checkbox" class="mtd" data-id="${t.id}" data-v="${t.version}" style="width:20px;height:20px;accent-color:var(--tint)" aria-label="Already done? Tick it" title="Already done? You can tick it now">` : ''}<div class="t" data-cs="${t.row.cs_id}" style="cursor:pointer"><b>${SN[t.stage]} — ${esc(t.row.name)}</b><span>Waiting for ${esc(waitingFor(t.row, t.stage))} · already done? tick it</span></div><span class="cap wait">Waiting</span></div>`).join('')}</div></div>` : ''}`;
   v.querySelectorAll('.mtd').forEach(c => c.onchange = () => { if (c.checked) markDone(c.dataset.id, +c.dataset.v, c); });
   v.querySelectorAll('[data-cs]').forEach(el => el.onclick = () => openCenter(el.dataset.cs));
   if ($('#team')) $('#team').onchange = e => { S.showTeam = e.target.checked; render(); };
@@ -208,11 +210,11 @@ async function viewEscalations(v) {
   const act = allTasks().filter(t => t.status === 'active'), ovd = act.filter(t => t.elapsed > t.sla);
   const byOwner = {}; ovd.forEach(t => (byOwner[t.owner] = byOwner[t.owner] || []).push(t));
   v.innerHTML = `${S.ds !== 'live' ? '<div class="note info">Test mode: escalations from demo/test data show simulated delivery only.</div>' : ''}
-   <div class="grid g2"><div class="card"><h3>Quick escalation <small>all overdue tasks for one person</small></h3><div class="list">
+   <div class="grid g2"><div class="card"><h3>Quick follow-up <small>pending tasks past their time, by person</small></h3><div class="list">
    ${Object.entries(byOwner).sort((a, b) => b[1].length - a[1].length).map(([o, ts]) => `<div class="li"><div class="t"><b>${esc(pname(o))}</b><span>${ts.length} overdue · oldest ${agingLabel(Math.max(...ts.map(t => t.elapsed)), 240)}</span></div>${S.me.escalate ? `<button class="btn sm pri" data-o="${o}">Preview & send</button>` : ''}</div>`).join('') || '<p class="mut">No overdue tasks.</p>'}</div>
-   ${S.me.escalate && ovd.length ? `<button class="btn" id="allov" style="margin-top:10px">Escalate all ${ovd.length} overdue tasks (one private message per owner)</button>` : ''}
-   <p class="small mut">Tip: in the Master Tracker you can filter, tick rows and escalate a selection, or escalate one Study Center from its detail panel.</p></div>
-   <div class="card"><h3>Escalation log</h3><div id="elog" class="mut small">Loading…</div></div></div>`;
+   ${S.me.escalate && ovd.length ? `<button class="btn" id="allov" style="margin-top:10px">Follow up on all ${ovd.length} (one private message per owner)</button>` : ''}
+   <p class="small mut">Tip: in the Task Tracker you can filter, tick rows and send one follow-up, or follow up from a Study Center's detail panel.</p></div>
+   <div class="card"><h3>Follow-up log</h3><div id="elog" class="mut small">Loading…</div></div></div>`;
   v.querySelectorAll('[data-o]').forEach(b => b.onclick = () => escalate(byOwner[b.dataset.o].map(t => t.id)));
   if ($('#allov')) $('#allov').onclick = () => escalate(ovd.map(t => t.id));
   try {
