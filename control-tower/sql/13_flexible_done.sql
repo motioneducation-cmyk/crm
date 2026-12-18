@@ -96,6 +96,7 @@ begin
   update center_sessions set workflow_status='in_progress', completed_at=null where id=t.cs_id and workflow_status='completed';
   insert into task_events(dataset, task_id, cs_id, event, actor_id, actor_login, detail)
     values (p_ds, p_task, t.cs_id, 'undone', ctx->>'pid', ctx->>'login', jsonb_build_object('ticked_at', t.completed_at, 'next_steps_back_to_waiting', n));
+  perform ct_undo_upstream(p_task);
   -- if it was ticked early but its previous steps are done now, its timer starts now
   perform ct_activate_ready(t.cs_id, now(), true, false);
   perform ct_audit(p_ds,'undo_done','task',p_task::text, jsonb_build_object('stage',t.stage));

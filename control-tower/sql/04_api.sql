@@ -126,6 +126,8 @@ begin
   end if;
   -- ticked before the previous step was done: recorded as done early (it never had a running timer)
   update tasks set done_early = (t.status = 'waiting') where id = p_task;
+  -- earlier steps that have not started yet get the same timer from now, so their owners must act too
+  if t.status = 'waiting' then perform ct_activate_upstream(t.id, now()); end if;
   act := ct_complete_internal(p_task, ctx->>'pid', ctx->>'login', now(), p_remarks, p_evidence, true);
   return jsonb_build_object('ok',true,'activated',act);
 end $$;
