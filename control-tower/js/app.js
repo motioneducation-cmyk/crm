@@ -70,7 +70,7 @@ const icon = n => ({
 }[n] || '');
 
 /* ---------- derived data ---------- */
-function rows() { return S.board?.rows || []; }
+function rows() { return (S.board?.rows || []).filter(r => r.active !== false); }  // inactive centers are listed on the Study Centers page only
 function rowInfo(r) {
   const ts = STAGES.map(s => r.tasks[s]).filter(Boolean);
   const appl = ts.filter(t => t.status !== 'na');

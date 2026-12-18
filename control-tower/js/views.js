@@ -162,6 +162,13 @@ function viewTracker(v) {
     escalate(ids);
   };
 }
+// a center whose 2027-28 workflow has not been started yet: one clear line instead of seven "Not activated" cells
+function notStartedCell(r) {
+  if (r.wf && r.wf !== 'not_started') return '';
+  const miss = []; if (!r.ops) miss.push('Ops POC'); if (r.ctype !== 'SIP' && !r.csm) miss.push('CSM'); if (!r.roy) miss.push('Royalty owner'); if (!r.kits) miss.push('Kits owner'); if (!r.sets) miss.push('Set owner');
+  const msg = miss.length ? `Workflow not started yet — <b>${esc(miss.join(', '))}</b> not mapped in the Master Sheet` : 'Ready — workflow not started yet (Super Admin starts it from Study Centers)';
+  return `<td colspan="7"><span class="nstart ${miss.length ? '' : 'ready'}">${msg}</span></td>`;
+}
 function trRow(r) {
   const ri = rowInfo(r), oc = S.optCols;
   const cell = s => { const t = r.tasks[s]; if (!t) return `<td><span class="cap wait">Not activated</span></td>`;
@@ -177,7 +184,7 @@ function trRow(r) {
   return `<tr data-cs="${r.cs_id}" class="${S.sel.has(r.cs_id) ? 'sel' : ''}"><td class="f0">${S.me.escalate ? `<input type="checkbox" class="rsel" data-cs="${r.cs_id}" ${S.sel.has(r.cs_id) ? 'checked' : ''} ${ri.active.length ? '' : 'disabled'} aria-label="Select">` : ''}</td>
    <td class="f1">${esc(r.ctype)}</td><td class="f2">${r.tag === 'New' ? '<span class="cap info">New</span>' : '<span class="cap wait">Old</span>'}</td>
    <td class="f3 cn"><b title="${esc(r.name)}">${esc(r.name)}</b><span>${esc(r.code)}${ri.blocked ? ' · <span style="color:#2C2C2E;font-weight:600">Blocked</span>' : ''}</span></td>
-   ${['FEES', 'WEB', 'PROG', 'ROY', 'KITS', 'SETS', 'ORDER'].map(cell).join('')}${OPT.filter(o => oc.has(o[0])).map(o => opt[o[0]]()).join('')}</tr>`;
+   ${notStartedCell(r) || ['FEES', 'WEB', 'PROG', 'ROY', 'KITS', 'SETS', 'ORDER'].map(cell).join('')}${OPT.filter(o => oc.has(o[0])).map(o => opt[o[0]]()).join('')}</tr>`;
 }
 
 /* ---------------- My Tasks ---------------- */

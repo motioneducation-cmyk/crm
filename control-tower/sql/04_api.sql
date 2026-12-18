@@ -59,7 +59,7 @@ declare ctx jsonb := ct_ctx(p_ds); now_ts timestamptz := now(); rows jsonb; ppl 
 begin
   select coalesce(jsonb_agg(x order by x->>'code'),'[]'::jsonb) into rows from (
     select jsonb_build_object(
-      'cs_id', cs.id, 'center_id', c.id, 'code', c.code, 'name', c.name, 'ctype', cs.ctype, 'tag', cs.tag,
+      'cs_id', cs.id, 'center_id', c.id, 'code', c.code, 'name', c.name, 'ctype', cs.ctype, 'tag', cs.tag, 'active', c.active,
       'city', c.city, 'state', c.state, 'session', s.name, 'session_status', s.status,
       'ops', cs.ops_poc_id, 'csm', cs.csm_id, 'roy', cs.roy_owner_id, 'kits', cs.kits_owner_id, 'sets', cs.sets_owner_id,
       'wf', cs.workflow_status, 'activated_at', cs.activated_at, 'completed_at', cs.completed_at,
@@ -78,7 +78,7 @@ begin
         )), '{}'::jsonb) from tasks t join stages st on st.code=t.stage where t.cs_id=cs.id)
     ) x
     from center_sessions cs join centers c on c.id=cs.center_id join academic_sessions s on s.id=cs.session_id
-    where cs.dataset=p_ds and cs.session_id=p_session and ct_can_see_cs(ctx, cs)
+    where cs.dataset=p_ds and cs.session_id=p_session and c.removed_at is null and ct_can_see_cs(ctx, cs)
   ) q;
   select coalesce(jsonb_object_agg(id, jsonb_build_object('name',full_name,'role',role,'dept',department,'title',role_title,'manager',manager_id,'active',active)),'{}'::jsonb)
     into ppl from people where dataset=p_ds;
