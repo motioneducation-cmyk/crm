@@ -72,7 +72,7 @@ begin
           'needs_review', t.needs_review, 'version', t.version, 'sla', st.sla_minutes,
           'elapsed', case when t.status='active' then wh_between(t.activated_at, now_ts)
                           when t.status='completed' then wh_between(t.activated_at, t.completed_at) end,
-          'can_done', t.status='active' and ((ctx->>'pid') is not null) and (t.owner_id = ctx->>'pid' or (st.owner_kind='finance' and ctx->>'role'='finance')) and s.status='active'
+          'can_done', t.status='active' and ((ctx->>'pid') is not null) and (t.owner_id = ctx->>'pid' or (st.owner_kind='finance' and ctx->>'role'='finance') or coalesce((ctx->>'sysadmin')::boolean,false)) and s.status='active'
         )), '{}'::jsonb) from tasks t join stages st on st.code=t.stage where t.cs_id=cs.id)
     ) x
     from center_sessions cs join centers c on c.id=cs.center_id join academic_sessions s on s.id=cs.session_id
@@ -114,10 +114,13 @@ begin
     return jsonb_build_object('ok',true,'already',true,'message','Already completed by '||ct_pname(p_ds,t.completed_by)||' at '||ct_fmt(t.completed_at)||' IST');
   end if;
   perform ct_require(ctx, t.status='active', 'This task is not actionable yet (waiting for previous stage).');
-  perform ct_require(ctx, (ctx->>'pid') is not null and (t.owner_id = ctx->>'pid' or (st.owner_kind='finance' and ctx->>'role'='finance')),
-     'Only the assigned owner can mark this task Done.');
+  perform ct_require(ctx, (ctx->>'pid') is not null and (t.owner_id = ctx->>'pid' or (st.owner_kind='finance' and ctx->>'role'='finance') or coalesce((ctx->>'sysadmin')::boolean,false)),
+     'Only the assigned owner (or the Super Admin) can mark this task Done.');
   if p_version is not null and p_version <> t.version then
     raise exception 'CONFLICT: This task changed since you opened it. Refresh and try again.';
+  end if;
+  if t.owner_id is distinct from ctx->>'pid' then
+    p_remarks := btrim('[Done by '||coalesce(ctx->>'name','Super Admin')||' on behalf of '||ct_pname(p_ds,t.owner_id)||'] '||coalesce(p_remarks,''));
   end if;
   act := ct_complete_internal(p_task, ctx->>'pid', ctx->>'login', now(), p_remarks, p_evidence, true);
   return jsonb_build_object('ok',true,'activated',act);
