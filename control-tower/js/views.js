@@ -165,14 +165,18 @@ function viewTracker(v) {
 // a center whose 2027-28 workflow has not been started yet: one clear line instead of seven "Not activated" cells
 function notStartedCell(r) {
   if (r.wf && r.wf !== 'not_started') return '';
+  if (r.upcoming) return `<td colspan="7"><span class="nstart">Not started yet — upcoming center (not in the Master Sheet yet)</span>${M.data?.can_edit ? ` <button class="btn sm pri" onclick="event.stopPropagation();activateUpcoming('${r.row_key}','${esc(r.name).replace(/'/g, '')}')">Activate</button>` : ''}</td>`;
   const miss = []; if (!r.ops) miss.push('Ops POC'); if (r.ctype !== 'SIP' && !r.csm) miss.push('CSM'); if (!r.roy) miss.push('Royalty owner'); if (!r.kits) miss.push('Kits owner'); if (!r.sets) miss.push('Set owner');
-  const msg = miss.length ? `Workflow not started yet — <b>${esc(miss.join(', '))}</b> not mapped in the Master Sheet` : 'Ready — workflow not started yet (Super Admin starts it from Study Centers)';
-  return `<td colspan="7"><span class="nstart ${miss.length ? '' : 'ready'}">${msg}</span></td>`;
+  const msg = 'Workflow not started yet' + (miss.length ? ` — <b>${esc(miss.join(', '))}</b> not mapped` : '');
+  return `<td colspan="7"><span class="nstart ${miss.length ? '' : 'ready'}">${msg}</span>${M.data?.can_edit && r.active !== false ? ` <button class="btn sm pri" onclick="event.stopPropagation();startWorkflows(['${r.cs_id}'])">Start workflow</button>` : ''}</td>`;
 }
 function trRow(r) {
   const ri = rowInfo(r), oc = S.optCols;
   const cell = s => { const t = r.tasks[s]; if (!t) return `<td><span class="cap wait">Not activated</span></td>`;
-    return `<td><div class="cell">${capHtml(t, true)}${t.status === 'active' || t.status === 'completed' ? `<span class="ow">${t.status === 'completed' ? 'by ' + esc(pname(t.completed_by)) + ' · ' + fmt(t.completed_at) : esc(pname(t.owner))}</span>` : ''}${t.can_done ? `<label class="chk ${t.status === 'waiting' ? 'early' : ''}" title="${t.status === 'waiting' ? 'Previous step not done yet — you can still tick yours' : 'Mark Done'}"><input type="checkbox" data-id="${t.id}" data-v="${t.version}"> Done</label>` : ''}${t.can_undo ? `<button class="undo" onclick="event.stopPropagation();undoDone('${t.id}')" title="Undo is possible for 10 minutes">↶ Undo</button>` : ''}</div></td>`; };
+    const kind = STAGE_KIND[s], canPick = M.data?.can_edit && t.status !== 'na' && t.status !== 'completed';
+    const who = t.status === 'completed' ? 'by ' + esc(pname(t.completed_by)) + ' · ' + fmt(t.completed_at)
+      : t.status === 'na' ? '' : (t.owner ? esc(pname(t.owner)) : '<span class="nm">Not mapped</span>');
+    return `<td><div class="cell">${capHtml(t, true)}${who ? (canPick ? `<button class="ow pick" title="Choose the person for this step" onclick="event.stopPropagation();pickPerson('${r.cs_id}','${kind}','${t.owner || ''}','${esc(r.name).replace(/'/g, '')}','${SN[s]}')">${who} ✎</button>` : `<span class="ow">${who}</span>`) : ''}${t.can_done ? `<label class="chk ${t.status === 'waiting' ? 'early' : ''}" title="${t.status === 'waiting' ? 'Previous step not done yet — you can still tick yours' : 'Mark Done'}"><input type="checkbox" data-id="${t.id}" data-v="${t.version}"> Done</label>` : ''}${t.can_undo ? `<button class="undo" onclick="event.stopPropagation();undoDone('${t.id}')" title="Undo is possible for 10 minutes">↶ Undo</button>` : ''}</div></td>`; };
   const opt = { session: () => `<td>${esc(r.session)}</td>`, ops: () => `<td>${esc(pname(r.ops))}</td>`, csm: () => `<td>${r.ctype === 'SIP' ? '<span class="mut">N/A</span>' : esc(pname(r.csm))}</td>`,
     fin: () => `<td class="small">R: ${esc(pname(r.roy))}<br>K: ${esc(pname(r.kits))} · S: ${esc(pname(r.sets))}</td>`,
     stage: () => `<td>${ri.active.map(s => SHORT[s]).join(', ') || (r.wf === 'completed' ? '<span class="cap done">Complete</span>' : '—')}</td>`,

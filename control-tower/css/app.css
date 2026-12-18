@@ -209,3 +209,8 @@ table.mx{border-collapse:collapse;width:100%;font-size:12.5px}.mx th,.mx td{padd
 .chk.early{background:var(--bbg);color:var(--b)}.chk.early input{accent-color:var(--b)}
 button.undo{border:0;background:none;color:var(--b);font-size:11px;font-weight:650;cursor:pointer;padding:0;text-align:left;width:max-content}button.undo:hover{text-decoration:underline}
 .nstart{display:inline-block;font-size:12px;color:var(--a);background:var(--abg);border-radius:8px;padding:4px 10px}.nstart b{font-weight:700}.nstart.ready{color:var(--b);background:var(--bbg)}
+.nm{color:var(--a);font-weight:650}
+button.ow.pick{border:0;background:none;padding:0;cursor:pointer;text-align:left;font:inherit;font-size:10.5px;color:var(--mut);max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}button.ow.pick:hover{color:var(--b);text-decoration:underline}
+.pplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.pp{display:flex;gap:10px;align-items:center;border:1px solid var(--line2);background:#fff;border-radius:12px;padding:8px 10px;cursor:pointer;text-align:left;transition:transform .15s var(--ease),box-shadow .15s}
+.pp:hover{transform:translateY(-2px);box-shadow:var(--sh2)}.pp.on{border-color:var(--tint);background:var(--tintbg)}.pp span{display:flex;flex-direction:column}.pp small{color:var(--mut);font-size:11px}

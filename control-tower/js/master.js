@@ -37,7 +37,8 @@ function centerFilter() {
     if (f.poc === '__none' ? !!c.ops : (f.poc && c.ops !== f.poc)) return false;
     if (f.tag && (c.new_old || '') !== f.tag) return false;
     if (f.csm === '__none' ? (c.csm || c.ctype === 'SIP') : (f.csm && c.csm !== f.csm)) return false;
-    if (f.wf === 'ready' || f.wf === 'not_ready') { if (c.wf && c.wf !== 'not_started') return false; if ((f.wf === 'ready') !== !missingOwners(c).length) return false; }
+    if (f.wf === 'upcoming') { if (!c.upcoming) return false; }
+    else if (f.wf === 'ready' || f.wf === 'not_ready') { if (c.wf && c.wf !== 'not_started') return false; if ((f.wf === 'ready') !== !missingOwners(c).length) return false; }
     else if (f.wf && (c.wf || 'not_started') !== f.wf) return false;
     if (q) { const hay = [c.name, c.code, c.city, c.state, c.info?.['Unidesk Name'], c.info?.['Coupon Code'], c.info?.['Director 1 Name']].join(' ').toLowerCase(); if (!hay.includes(q)) return false; }
     return true;
@@ -52,7 +53,7 @@ async function viewCenters(v) {
   const kp = (n, l, sub, set, cls = '') => `<button class="tile kpi ${cls}" data-set='${esc(JSON.stringify(set))}'><div class="v">${n}</div><div class="l">${l}</div>${sub ? `<div class="s">${sub}</div>` : ''}</button>`;
   const noCsm = act.filter(c => c.ctype !== 'SIP' && !c.csm).length, noPoc = act.filter(c => !c.ops).length;
   const started = all.filter(c => c.wf && c.wf !== 'not_started').length;
-  const wfL = { ready: 'Ready to start', not_ready: 'Owner missing', not_started: 'Not started', in_progress: 'In progress', completed: 'Complete' };
+  const wfL = { upcoming: 'Upcoming', ready: 'Ready to start', not_ready: 'Owner missing', not_started: 'Not started', in_progress: 'In progress', completed: 'Complete' };
   const chips = [];
   if (f.q) chips.push(['q', `“${f.q}”`]);
   if (f.st !== 'active') chips.push(['st', f.st === 'inactive' ? 'Inactive only' : 'Active + inactive']);
@@ -68,7 +69,7 @@ async function viewCenters(v) {
     ${kp(all.length - act.length, 'Inactive', 'Red in Ops sheet or Active = No', { ...F0(), st: 'inactive' }, 'mute')}
     ${kp(act.filter(c => c.new_old === 'New').length, 'New this session', '2027-28 openings', { ...F0(), tag: 'New' })}
     ${kp(started, 'Workflow started', 'Tasks open in Task Tracker', { ...F0(), wf: 'in_progress' }, 'grn')}
-    ${kp(act.filter(c => (!c.wf || c.wf === 'not_started') && missingOwners(c).length).length, 'Can’t start yet', 'An owner is missing', { ...F0(), wf: 'not_ready' }, 'amb')}
+    ${kp(act.filter(c => c.upcoming).length, 'Upcoming', 'Not started yet', { ...F0(), wf: 'upcoming' }, '')}
     ${kp(noCsm, 'No CSM mapped', 'Study Centers only', { ...F0(), type: 'Study Center', csm: '__none' }, noCsm ? 'amb' : 'grn')}
     ${kp(noPoc, 'No Ops POC', 'Needs mapping', { ...F0(), poc: '__none' }, noPoc ? 'red' : 'grn')}
    </div>
@@ -86,7 +87,7 @@ async function viewCenters(v) {
      <label>New / Old<select class="inp" data-f="tag"><option value="">Any</option>${['New', 'Old'].map(x => `<option ${f.tag === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
      <label>Ops POC<select class="inp" data-f="poc"><option value="">Anyone</option><option value="__none" ${f.poc === '__none' ? 'selected' : ''}>Not mapped</option>${pocs.map(p => `<option value="${esc(p.id)}" ${f.poc === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
      <label>CSM<select class="inp" data-f="csm"><option value="">Anyone</option><option value="__none" ${f.csm === '__none' ? 'selected' : ''}>Not mapped</option>${csms.map(p => `<option value="${esc(p.id)}" ${f.csm === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
-     <label>Workflow<select class="inp" data-f="wf"><option value="">Any</option>${[['ready', 'Ready to start'], ['not_ready', 'Can’t start – owner missing'], ['not_started', 'Not started (all)'], ['in_progress', 'In progress'], ['completed', 'Complete']].map(([k, l]) => `<option value="${k}" ${f.wf === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+     <label>Workflow<select class="inp" data-f="wf"><option value="">Any</option>${[['upcoming', 'Upcoming (not started yet)'], ['ready', 'Ready to start'], ['not_ready', 'Can’t start – owner missing'], ['not_started', 'Not started (all)'], ['in_progress', 'In progress'], ['completed', 'Complete']].map(([k, l]) => `<option value="${k}" ${f.wf === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
      <button class="btn sm" id="cfclose">Done</button></div>` : ''}
    <div class="fchips">${chips.map(([k, l]) => `<span class="chip">${l}<button data-rm="${k}" aria-label="Remove ${esc(l)}">✕</button></span>`).join('')}
      ${chips.length ? '<button class="btn sm" id="cclear">Clear all filters</button>' : ''}<span class="mut small">${list.length} of ${all.length} centers</span>
@@ -108,6 +109,7 @@ async function viewCenters(v) {
 }
 function wfChip(c) {
   if (c.removed) return '<span class="cap wait">Removed from sheet</span>';
+  if (c.upcoming) return '<span class="cap info">Not started yet · upcoming</span>';
   if (!c.active) return '<span class="cap crit">Inactive</span>';
   const r = rows().find(x => x.cs_id === c.cs_id);
   if (!c.wf || c.wf === 'not_started') return '<span class="cap wait">Workflow not started</span>';
@@ -150,7 +152,7 @@ function openMasterCenter(rk) {
   $('#dh').innerHTML = `<div style="min-width:0"><div class="eyebrow">${esc(c.code || 'No code yet')} · ${esc(c.ctype)}${c.new_old ? ' · ' + esc(c.new_old) : ''}</div><h2>${esc(cleanName(c.name))}</h2>
     <div class="mut small">${esc([c.city, c.state, I['Region']].filter(Boolean).join(' · '))}</div></div><button class="x" onclick="closeDrawer()" aria-label="Close">✕</button>`;
   const miss = missingOwners(c);
-  const wfBtn = c.cs_id && c.active && (!c.wf || c.wf === 'not_started') && S.me.admin_master ? (miss.length ? `<span class="cap ovd">Map ${esc(miss.join(', '))} to start the workflow</span>` : `<button class="btn pri" id="mstart">Start 2027-28 workflow</button>`) : (c.wf && c.wf !== 'not_started' ? `<button class="btn" id="mtasks">Open task tracker</button>` : '');
+  const wfBtn = c.upcoming ? (D.can_edit ? `<button class="btn pri" id="mup">Activate this center</button>` : '') : c.cs_id && c.active && (!c.wf || c.wf === 'not_started') && S.me.admin_master ? `<button class="btn pri" id="mstart">Start 2027-28 workflow</button>${miss.length ? ` <span class="cap ovd">${esc(miss.join(', '))} not mapped — those steps show “Not mapped”</span>` : ''}` : (c.wf && c.wf !== 'not_started' ? `<button class="btn" id="mtasks">Open task tracker</button>` : '');
   $('#db').innerHTML = `
    <div class="group"><div class="gh">Status</div><div class="gb"><div class="row2">${wfChip(c)} ${c.active ? '<span class="cap done">Active</span>' : '<span class="cap crit">Inactive</span>'} ${I['Ops Team Status'] ? `<span class="cap crit">${esc(I['Ops Team Status'])}</span>` : ''} ${I['Current Status (source)'] ? `<span class="cap info">Unidesk: ${esc(I['Current Status (source)'])}</span>` : ''}</div>
      ${wfBtn || can ? `<div class="acts">${wfBtn}${can ? `<button class="btn" id="medit">Edit</button>${c.active ? '<button class="btn dang" id="moff">Mark inactive</button>' : '<button class="btn" id="mon">Mark active</button>'}` : ''}</div>` : ''}
@@ -174,6 +176,7 @@ function openMasterCenter(rk) {
   if ($('#moff')) $('#moff').onclick = () => setCenterActive(c, false);
   if ($('#mon')) $('#mon').onclick = () => setCenterActive(c, true);
   if ($('#mstart')) $('#mstart').onclick = () => startWorkflows([c.cs_id]);
+  if ($('#mup')) $('#mup').onclick = () => activateUpcoming(c.row_key, cleanName(c.name));
   if ($('#mtasks')) $('#mtasks').onclick = () => { go('tracker'); openCenter(c.cs_id); };
 }
 
@@ -351,5 +354,34 @@ async function checkAppVersion() {
 setInterval(checkAppVersion, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppVersion(); });
 setTimeout(checkAppVersion, 5000);
+
+/* ---------------- pick a person for one step (Ravindra / Tejendra Sir) ---------------- */
+const STAGE_KIND = { FEES: 'csm', WEB: 'ops', PROG: 'ops', ORDER: 'ops', ROY: 'roy', KITS: 'kits', SETS: 'sets' };
+const KIND_ROLES = { ops: ['ops_poc', 'ops_manager'], csm: ['csm', 'csm_manager'], roy: ['finance'], kits: ['finance'], sets: ['finance'] };
+const KIND_LABEL = { ops: 'Operations POC', csm: 'CSM', roy: 'Royalty owner', kits: 'Kits settlement owner', sets: 'Set settlement owner' };
+async function pickPerson(csId, kind, current, centerName, stageName) {
+  if (!M.data) await loadMaster();
+  const all = (M.data.people || []).filter(p => p.active && /@/.test(p.id));
+  const draw = showAll => {
+    const list = showAll ? all : all.filter(p => KIND_ROLES[kind].includes(p.role));
+    return list.map(p => `<button class="pp ${p.id === current ? 'on' : ''}" data-id="${esc(p.id)}">${avatar(p.name)}<span><b>${esc(p.name)}</b><small>${esc(p.title || ROLE_NAME[p.role] || '')}</small></span></button>`).join('') || '<p class="mut">Nobody found.</p>';
+  };
+  openModal(`<div class="mh"><h2>${esc(KIND_LABEL[kind])} — ${esc(centerName)}</h2><button class="x" onclick="closeModal()">✕</button></div>
+   <div class="mb"><p class="mut small" style="margin-top:0">For <b>${esc(stageName)}</b>${kind === 'ops' ? ' (also Website, Program and Order steps)' : ''}. Saved in the portal and written into the Master Sheet within 5 minutes. If the step is open, the person is notified in the portal.</p>
+   <div class="pplist" id="pplist">${draw(false)}</div>
+   <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="ppall"> Show everyone</label></div>
+   <div class="mf">${current ? '<button class="btn dang" id="ppclear" style="margin-right:auto">Remove person</button>' : ''}<button class="btn" onclick="closeModal()">Cancel</button></div>`);
+  const bind = () => $('#pplist').querySelectorAll('.pp').forEach(b => b.onclick = () => save(b.dataset.id));
+  const save = async id => { try { await rpc('ct_assign_owner', { p_cs: csId, p_kind: kind, p_person: id }); closeModal(); toast(id ? 'Saved · ' + personName(id) : 'Person removed', 3000); await refreshAll(); await loadBoard(); } catch (e) { errToast(e); } };
+  $('#ppall').onchange = e => { $('#pplist').innerHTML = draw(e.target.checked); bind(); };
+  if ($('#ppclear')) $('#ppclear').onclick = () => save('');
+  bind();
+}
+async function activateUpcoming(rk, name) {
+  openModal(`<div class="mh"><h2>Activate ${esc(name)}</h2><button class="x" onclick="closeModal()">✕</button></div>
+   <div class="mb"><p>${esc(name)} becomes a live Study Center and is added as a new row in the Master Sheet (within 5 minutes). Then fill its code and people, and start its workflow.</p></div>
+   <div class="mf"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="upgo">Activate</button></div>`);
+  $('#upgo').onclick = async () => { try { await rpc('ct_activate_upcoming', { p_row_key: rk }); closeModal(); toast(name + ' activated', 3000); await refreshAll(); await loadBoard(); } catch (e) { errToast(e); } };
+}
 
 boot();
