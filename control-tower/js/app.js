@@ -1,4 +1,4 @@
-/* Motion Study Center Operations Control Tower — core (auth, state, helpers, shell) */
+/* Motion Academic Year Readiness Tower — core (auth, state, helpers, shell) */
 'use strict';
 const C = window.CT_CONFIG;
 const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
@@ -41,9 +41,9 @@ function tstate(t) {
 }
 function capHtml(t, compact) {
   const st = tstate(t);
-  if (st === 'na') return '<span class="cap na">N/A</span>';
+  if (st === 'na') return t.na_marked ? `<span class="cap na" title="Not required · marked by ${esc(pname(t.completed_by))} ${esc(fmtFull(t.completed_at))}${t.na_reason ? ' · ' + esc(t.na_reason) : ''}">N/A · not required</span>` : '<span class="cap na">N/A</span>';
   if (st === 'wait') return '<span class="cap wait">Waiting</span>';
-  if (st === 'done') return `<span class="cap done" title="Completed ${esc(fmtFull(t.completed_at))} by ${esc(pname(t.completed_by))}">✓ Done${compact ? '' : ' · ' + fmt(t.completed_at)}</span>` + (t.early ? ' <span class="cap info" title="Ticked before the previous step was done">Before previous step</span>' : '');
+  if (st === 'done') return `<span class="cap done" title="Completed ${esc(fmtFull(t.completed_at))} by ${esc(pname(t.completed_by))}">✓ Done${compact ? '' : ' · ' + fmt(t.completed_at)}</span>`;
   const lbl = st === 'ok' ? 'Action required' : agingLabel(t.elapsed, t.sla);
   const tip = `${dur(t.elapsed)} working time elapsed of ${dur(t.sla)} SLA` + (t.elapsed > t.sla ? ` · ${dur(t.elapsed - t.sla)} beyond SLA` : '') + ` · due ${fmtFull(t.due_at)}`;
   return `<span class="cap ${st}" title="${esc(tip)}">${st === 'ok' ? '● ' : '▲ '}${esc(lbl)}</span>` + (t.blocked ? ' <span class="cap blk" title="' + esc(t.block_reason || '') + '">Blocked</span>' : '') + (t.needs_review ? ' <span class="cap rev">Review</span>' : '');
@@ -73,8 +73,8 @@ const icon = n => ({
 function rows() { return (S.board?.rows || []).filter(r => r.active !== false); }  // inactive centers are listed on the Study Centers page only
 function rowInfo(r) {
   const ts = STAGES.map(s => r.tasks[s]).filter(Boolean);
-  const appl = ts.filter(t => t.status !== 'na');
-  const done = appl.filter(t => t.status === 'completed').length;
+  const appl = ts.filter(t => t.status !== 'na' || t.na_marked);
+  const done = appl.filter(t => t.status === 'completed' || t.na_marked).length;
   const active = STAGES.filter(s => r.tasks[s]?.status === 'active');
   const worst = active.reduce((w, s) => { const t = r.tasks[s]; const st = tstate(t); const rank = { ok: 1, ovd: 2, crit: 3 }[st] || 0; return rank > w.rank ? { rank, st, t, s } : w; }, { rank: 0 });
   const maxEl = active.reduce((m, s) => Math.max(m, r.tasks[s].elapsed || 0), 0);
@@ -111,7 +111,7 @@ function renderLogin(msg) {
   const back = location.origin + location.pathname;
   $('#root').innerHTML = `<div class="login"><div class="card">
    <img src="${C.logo}" alt="Motion" style="width:44px;height:44px;border-radius:10px;border:1px solid var(--line)">
-   <h1>Study Center Control Tower</h1><div class="mut small">Motion Education · Operations</div>
+   <h1>Academic Year Readiness Tower</h1><div class="mut small">Motion Education</div>
    ${msg ? `<div class="note ${msg.type || 'info'}" style="margin-top:12px">${esc(msg.text)}</div>` : ''}
    <div class="seg" style="margin-top:14px;width:100%;display:flex" id="lm"><button style="flex:1" aria-pressed="true" data-m="link">Email link</button><button style="flex:1" aria-pressed="false" data-m="in">Password</button><button style="flex:1" aria-pressed="false" data-m="up">New password</button></div>
    <form id="lf"><label>Your Motion email</label><input class="inp" id="em" type="email" required autocomplete="email" placeholder="name@motion.ac.in">
@@ -153,7 +153,7 @@ function renderLogin(msg) {
 }
 function renderPending(me) {
   $('#root').innerHTML = `<div class="login"><div class="card"><img src="${C.logo}" alt="" style="width:44px;height:44px;border-radius:10px">
-  <h1>Not in the team list yet</h1><p><b>${esc(me.email || '')}</b> is not in Motion's Stakeholder Directory, so the Control Tower cannot open for it. Ask Ravindra to add this email in the Master Sheet (Stakeholder Directory) — access opens automatically within a few minutes, then press “Check again”.</p>
+  <h1>Not in the team list yet</h1><p><b>${esc(me.email || '')}</b> is not in Motion's Stakeholder Directory, so the Readiness Tower cannot open for it. Ask Ravindra to add this email in the Master Sheet (Stakeholder Directory) — access opens automatically within a few minutes, then press “Check again”.</p>
   <button class="btn" onclick="boot()">Check again</button> <button class="btn" onclick="sb.auth.signOut()">Sign out</button></div></div>`;
 }
 function renderFatal(e) { $('#root').innerHTML = `<div class="login"><div class="card"><h1>Something went wrong</h1><div class="note err">${esc(e.message || e)}</div><button class="btn" onclick="location.reload()">Reload</button> <button class="btn" onclick="sb.auth.signOut()">Sign out</button></div></div>`; }
@@ -169,7 +169,7 @@ function navItems() { return NAV.filter(n => !n[3] || n[3](S.me)); }
 function renderShell() {
   const m = S.me;
   $('#root').innerHTML = `<div class="app">
-   <aside class="side"><div class="brand"><img src="${C.logo}" alt="Motion"><div><b>Control Tower</b><span>Study Center Operations</span></div></div>
+   <aside class="side"><div class="brand"><img src="${C.logo}" alt="Motion"><div class="bt"><b>Readiness Tower</b><span>Motion · Academic Year</span></div><button class="iconbtn colbtn" id="colside" title="Collapse menu" aria-label="Collapse menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button></div><div class="sres" id="sres" title="Drag to resize the menu · double-click to collapse"></div>
     <nav class="nav" id="nav"></nav>
     <div class="sidefoot">${avatar(m.name, 'lg')}<div class="who"><b>${esc(m.name)}</b><span>${m.sysadmin ? '<b class="sa">Super Admin</b> · ' : ''}${esc(ROLE_NAME[m.role] || m.role)}</span></div>
      <button class="iconbtn" id="so" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg></button></div></aside>
@@ -185,11 +185,27 @@ function renderShell() {
   $('#so').onclick = () => sb.auth.signOut();
   $('#rf').onclick = async () => { await Promise.all([loadBoard(true), loadMaster().catch(errToast)]); if (['centers', 'people'].includes(S.view)) render(); };
   $('#bell').onclick = openInbox;
-  drawNav(); paintSync();
+  sideSize(); drawNav(); paintSync();
+}
+/* menu width: drag the edge, double-click or the arrow to collapse to icons */
+function sideSize(w) {
+  const app = $('.app'); if (!app) return;
+  if (w === undefined) w = +localStorage.getItem('ct_sw') || 248;
+  w = Math.max(64, Math.min(380, w)); const narrow = w < 150; if (narrow) w = 68;
+  app.style.setProperty('--sw', w + 'px'); app.classList.toggle('narrow', narrow); localStorage.setItem('ct_sw', w);
+  const cb = $('#colside'); if (cb) { cb.title = narrow ? 'Expand menu' : 'Collapse menu'; }
+  if (S.view === 'tracker' && typeof fitTable === 'function') fitTable();
+  if (sideSize._wired) return; sideSize._wired = true;
+  $('#colside').onclick = () => sideSize($('.app').classList.contains('narrow') ? (+localStorage.getItem('ct_sw_open') || 248) : (localStorage.setItem('ct_sw_open', parseInt(getComputedStyle($('.app')).getPropertyValue('--sw')) || 248), 64));
+  const h = $('#sres');
+  h.ondblclick = () => $('#colside').click();
+  h.onmousedown = e => { e.preventDefault(); document.body.classList.add('resizing');
+    const mv = ev => sideSize(ev.clientX); const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); document.body.classList.remove('resizing'); };
+    document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); };
 }
 function drawNav() {
   const overdueMine = S.board ? allTasks().filter(t => t.status === 'active' && t.owner === S.me.pid && t.elapsed > t.sla).length : 0;
-  const html = navItems().map(([k, l, i]) => `<button data-v="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span>${k === 'mytasks' && overdueMine ? `<span class="cnt">${overdueMine}</span>` : ''}</button>`).join('');
+  const html = navItems().map(([k, l, i]) => `<button data-v="${k}" title="${l}" ${S.view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span>${k === 'mytasks' && overdueMine ? `<span class="cnt">${overdueMine}</span>` : ''}</button>`).join('');
   $('#nav').innerHTML = html;
   const MAIN = ['centers', 'tracker', 'mytasks', 'dashboard'];
   $('#mbar').innerHTML = navItems().filter(n => MAIN.includes(n[0])).map(([k, l, i]) => `<button data-v="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l.split(' ').pop()}</span></button>`).join('');
@@ -236,7 +252,7 @@ setInterval(() => { if (S.me && !document.hidden && !$('#modal').classList.conta
 function render() {
   const v = $('#view'); if (!v) return;
   const titles = { centers: 'Study Centers', people: 'People', dashboard: 'Dashboard', tracker: 'Task Tracker', mytasks: 'My Tasks', escalations: 'Follow-ups', reports: 'Reports & Export', activity: 'Activity & Audit', admin: 'Administration' };
-  $('#ttl').textContent = titles[S.view] || '';
+  $('#ttl').textContent = titles[S.view] || ''; v.classList.toggle('wide', S.view === 'tracker'); if (S.view !== 'tracker' && typeof closeColPop === 'function') closeColPop();
   if (!S.board) { v.innerHTML = '<p class="mut">Loading…</p>'; return; }
   const fn = { centers: viewCenters, people: viewPeople, dashboard: viewDashboard, tracker: viewTracker, mytasks: viewMyTasks, escalations: viewEscalations, reports: viewReports, activity: viewActivity, admin: viewAdmin }[S.view];
   try { fn ? fn(v) : (v.innerHTML = ''); } catch (e) { console.error(e); v.innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
@@ -259,7 +275,7 @@ async function openInbox() {
     if (S.me.unread) { await rpc('ct_inbox_read', { p_ds: S.ds }); S.me.unread = 0; const b = $('#bell i'); if (b) b.remove(); }
   } catch (e) { errToast(e); }
 }
-function linkify(s) { return esc(s).replace(/(https:\/\/[^\s]+)/g, u => `<a href="${u}" onclick="closeModal()">${u.includes('#') ? 'Open in Control Tower' : u}</a>`); }
+function linkify(s) { return esc(s).replace(/(https:\/\/[^\s]+)/g, u => `<a href="${u}" onclick="closeModal()">${u.includes('#') ? 'Open in Readiness Tower' : u}</a>`); }
 
 /* ---------- task actions ---------- */
 async function undoDone(taskId) {
@@ -270,7 +286,7 @@ async function markDone(taskId, version, btn) {
   const t = allTasks().find(x => x.id === taskId); if (!t) return;
   openModal(`<div class="mh"><h2>Mark Done — ${esc(SN[t.stage])}</h2><button class="x" onclick="closeModal()">✕</button></div>
    <div class="mb form"><p><b>${esc(t.row.name)}</b> · ${esc(t.row.ctype)} · ${esc(t.row.session)}</p>
-   ${t.status === 'waiting' ? `<div class="note info">The previous step is not done yet. You can still tick yours — it shows as done before the previous step. The earlier step(s) stay pending with their owners and their 4-working-hour timer starts now, so they still have to finish their part.</div>` : ''}
+   ${t.status === 'waiting' ? `<div class="note info">An earlier step is not done yet. You can still tick yours. The earlier step(s) stay with their owners and their 4-working-hour timer starts now.</div>` : ''}
    <p class="mut small">If you tick by mistake you can undo it for 10 minutes. Your name and the exact server time are recorded. The next stage owner is notified automatically${S.ds !== 'live' ? ' (simulated in ' + (S.ds === 'demo' ? 'demo' : 'test') + ' data — nothing is sent)' : ''}.</p>
    <label>Remarks (optional)</label><textarea class="inp" id="rmk" style="min-height:60px"></textarea>
    <label>Evidence link (optional)</label><input class="inp" id="evd" placeholder="https://…"></div>
@@ -320,7 +336,7 @@ async function refreshDrawer() {
   if (!r) { $('#dh').innerHTML = `<h2>Not available</h2><button class="x" onclick="closeDrawer()">✕</button>`; $('#db').innerHTML = '<p class="mut">This Study Center is not in your assigned list for the selected session.</p>'; return; }
   const ri = rowInfo(r), m = S.me;
   $('#dh').innerHTML = `<div style="min-width:0"><h2>${esc(r.name)}</h2><div class="mut small">${esc(r.code)} · ${esc(r.ctype)} · ${esc(r.tag)} · ${esc(r.session)}${r.session_status === 'closed' ? ' (archived, read-only)' : ''}</div>
-    <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><div class="prog" style="width:140px"><i style="width:${ri.pct}%"></i></div><span class="small">${ri.done}/${ri.applicable} stages · ${ri.pct}%</span>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><div class="prog" style="width:140px"><i style="width:${ri.pct}%"></i></div><span class="small">${ri.done}/${ri.applicable} steps done</span>
     ${(m.escalate) && ri.active.length ? `<button class="btn sm" id="escthis">Send a follow-up</button>` : ''}</div></div><button class="x" onclick="closeDrawer()" aria-label="Close">✕</button>`;
   const ownersLine = `<div class="small mut" style="margin-bottom:10px">Ops POC: <b>${esc(pname(r.ops))}</b> · CSM: <b>${r.ctype === 'SIP' ? 'N/A (SIP)' : esc(pname(r.csm))}</b> · Finance: Royalty <b>${esc(pname(r.roy))}</b>, Kits <b>${esc(pname(r.kits))}</b>, Set <b>${esc(pname(r.sets))}</b></div>`;
   const stg = STAGES.map(s => {
@@ -328,6 +344,7 @@ async function refreshDrawer() {
     const st = tstate(t);
     const preds = (S._detail?.preds || {})[s];
     let dl = '';
+    if (t.na_marked) dl += `<dt>Not required</dt><dd>marked by <b>${esc(pname(t.completed_by))}</b> · ${fmtFull(t.completed_at)}${t.na_reason ? ' · “' + esc(t.na_reason) + '”' : ''}</dd>`;
     if (t.status !== 'na') {
       dl += `<dt>Owner</dt><dd>${esc(pname(t.owner))} <span class="mut">(${DEPT[s]})</span></dd>`;
       if (t.activated_at) dl += `<dt>Actionable since</dt><dd>${fmtFull(t.activated_at)}</dd><dt>Deadline</dt><dd>${fmtFull(t.due_at)}</dd>`;
@@ -344,6 +361,7 @@ async function refreshDrawer() {
       canBlock ? `<button class="btn sm" onclick="blockTask('${t.id}',${!t.blocked})">${t.blocked ? 'Clear blocker' : 'Mark blocked'}</button>` : '',
       canReassign ? `<button class="btn sm" onclick="reassignTask('${t.id}','${s}')">Reassign</button>` : '',
       t.can_undo ? `<button class="btn sm" onclick="undoDone('${t.id}')">↶ Undo tick</button>` : '',
+      s === 'WEB' && t.can_na ? `<button class="btn sm" onclick="setNA('${t.id}',${!t.na_marked},'${esc(r.name).replace(/'/g, '')}')">${t.na_marked ? 'Undo N/A' : 'Mark N/A (not required)'}</button>` : '',
       t.status === 'completed' && isMgr ? `<button class="btn sm" onclick="reopenTask('${t.id}','${s}')">Reopen</button>` : '',
       t.status === 'active' && m.escalate ? `<button class="btn sm" onclick="escalate(['${t.id}'])">Follow up</button>` : ''
     ].join('');
@@ -369,8 +387,8 @@ async function refreshDrawer() {
   } catch (e) { $('#tl').textContent = e.message; }
 }
 function waitingFor(r, s) {
-  const deps = { WEB: ['FEES'], PROG: ['WEB'], ROY: r.ctype === 'SIP' ? [] : ['PROG'], KITS: ['ROY'], SETS: ['ROY'], ORDER: ['KITS', 'SETS'], FEES: [] }[s] || [];
-  const open = deps.filter(d => r.tasks[d] && !['completed', 'na'].includes(r.tasks[d].status));
+  const sip = r.ctype === 'SIP', deps = { WEB: ['FEES'], PROG: ['WEB'], ROY: sip ? [] : ['PROG'], KITS: sip ? [] : ['PROG'], SETS: sip ? [] : ['PROG'], ORDER: ['KITS', 'SETS'], FEES: [] }[s] || [];
+  const open = deps.flatMap(d => r.tasks[d]?.na_marked ? ['FEES'] : [d]).filter(d => r.tasks[d] && !['completed', 'na'].includes(r.tasks[d].status));
   return open.length ? open.map(d => SN[d]).join(' and ') : 'Previous stage';
 }
 
@@ -420,13 +438,14 @@ async function escalate(taskIds) {
 /* ---------- export ---------- */
 function exportRows(list, kind) {
   const data = list.map(r => {
-    const ri = rowInfo(r), o = { 'Study Center Type': r.ctype, 'Study Center Tag (New/Old)': r.tag, 'Study Center Code': r.code, 'Study Center Name': r.name, 'Session': r.session };
-    for (const s of STAGES) { const t = r.tasks[s]; o[SN[s]] = !t ? 'Not activated' : t.status === 'na' ? 'N/A' : t.status === 'waiting' ? 'Waiting' : t.status === 'completed' ? 'Done' : agingLabel(t.elapsed, t.sla) === 'Within SLA' ? 'Action required' : agingLabel(t.elapsed, t.sla); o[SN[s] + ' — owner'] = t?.owner ? pname(t.owner) : ''; o[SN[s] + ' — completed (IST)'] = t?.completed_at ? fmtFull(t.completed_at) : ''; o[SN[s] + ' — completed by'] = t?.completed_by ? pname(t.completed_by) : ''; }
-    Object.assign(o, { 'Ops POC': pname(r.ops), 'CSM': r.ctype === 'SIP' ? 'N/A' : pname(r.csm), 'Progress %': ri.pct, 'Active stage(s)': ri.active.map(s => SN[s]).join(', '), 'Current owner(s)': ri.owners.map(pname).join(', '), 'Pending (working)': ri.active.length ? agingLabel(ri.maxEl, 240) : '', 'Last update': r.last_update ? fmtFull(r.last_update) : '', 'Open escalations': r.open_escalations });
+    const ri = rowInfo(r), o = { 'Study Center Type': r.ctype, 'Study Center Tag (New/Old)': r.tag, 'Study Center Code': r.code, 'Study Center Name': r.name, 'State': r.state || '', 'Session': r.session };
+    const st = typeof stepsOf === 'function' ? stepsOf(r) : { done: ri.done, total: ri.applicable }; o['Steps done'] = st.done + '/' + st.total;
+    for (const s of STAGES) { const t = r.tasks[s]; o[SN[s]] = !t ? 'Not activated' : t.na_marked ? 'N/A (not required)' : t.status === 'na' ? 'N/A' : t.status === 'waiting' ? 'Waiting' : t.status === 'completed' ? 'Done' : agingLabel(t.elapsed, t.sla) === 'Within SLA' ? 'Action required' : agingLabel(t.elapsed, t.sla); o[SN[s] + ' — owner'] = t?.owner ? pname(t.owner) : ''; o[SN[s] + ' — completed (IST)'] = t?.completed_at ? fmtFull(t.completed_at) : ''; o[SN[s] + ' — completed by'] = t?.completed_by ? pname(t.completed_by) : ''; }
+    Object.assign(o, { 'Ops POC': pname(r.ops), 'CSM': r.ctype === 'SIP' ? 'N/A' : pname(r.csm), 'Royalty — days after Program Creation': (typeof royDays === 'function' && royDays(r) && !royDays(r).sip) ? royDays(r).days : '', 'Active stage(s)': ri.active.map(s => SN[s]).join(', '), 'Current owner(s)': ri.owners.map(pname).join(', '), 'Pending (working)': ri.active.length ? agingLabel(ri.maxEl, 240) : '', 'Last update': r.last_update ? fmtFull(r.last_update) : '', 'Open escalations': r.open_escalations });
     return o;
   });
   const ws = XLSX.utils.json_to_sheet(data), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Tracker');
-  const name = `Control_Tower_${S.ds}_${new Date().toISOString().slice(0, 10)}.${kind}`;
+  const name = `Readiness_Tower_${S.ds}_${new Date().toISOString().slice(0, 10)}.${kind}`;
   XLSX.writeFile(wb, name, { bookType: kind });
 }
 
