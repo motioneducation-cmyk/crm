@@ -1,4 +1,4 @@
-/* Motion BluePrint portal: sign-in, access requests, roles, team management, notifications, private file links, DXF import */
+/* Motion Infra 360° portal: sign-in, access requests, roles, team management, notifications, private file links, DXF import */
 window.PORTAL = (() => {
   const CFG = window.MBP_CONFIG;
   const SB = window.SB = supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
@@ -7,7 +7,7 @@ window.PORTAL = (() => {
   const P = { profile: null, ROLE_NAMES };
 
   /* ---------- full-page screens ---------- */
-  const gate = html => { let g = document.getElementById('gate'); if (!g) { g = document.createElement('div'); g.id = 'gate'; document.body.append(g); } g.innerHTML = `<div class="gate-card"><div class="brand" style="margin-bottom:18px"><img src="${MBP.LOGO}" alt="Motion"><div><b>Motion BluePrint</b><span>Study centre infrastructure portal</span></div></div>${html}</div>`; g.hidden = false; return g; };
+  const gate = html => { let g = document.getElementById('gate'); if (!g) { g = document.createElement('div'); g.id = 'gate'; document.body.append(g); } g.innerHTML = `<div class="gate-card"><div class="brand" style="margin-bottom:18px"><img src="${MBP.LOGO}" alt="Motion"><div><b>Motion Infra 360°</b><span>Study centre infrastructure portal</span></div></div>${html}</div>`; g.hidden = false; return g; };
   const ungate = () => { const g = document.getElementById('gate'); if (g) g.hidden = true; };
   const msg = (g, t, bad) => { const m = g.querySelector('.gmsg'); m.textContent = t; m.className = 'gmsg banner' + (bad ? ' warn' : ''); m.hidden = !t; };
 
@@ -58,7 +58,7 @@ window.PORTAL = (() => {
     if (error || !prof) { gate(`<h3>Could not load your profile</h3><p class="mut">${esc(error ? error.message : 'Profile missing')}</p><button class="btn" onclick="location.reload()">Try again</button>`); return; }
     P.profile = prof;
     if (prof.role === 'pending' || prof.role === 'disabled') return pendingScreen(prof);
-    gate('<div class="empty"><b>Loading Motion BluePrint…</b>Fetching standards and your centres</div>');
+    gate('<div class="empty"><b>Loading Motion Infra 360°…</b>Fetching standards and your centres</div>');
     const { data: content, error: ce } = await SB.from('content').select('key,data');
     if (ce) { gate(`<h3>Could not load standards</h3><p class="mut">${esc(ce.message)}</p>`); return; }
     content.forEach(r => { if (r.key === 'STD') window.STD = r.data; else MBP[r.key] = r.data; });
@@ -118,7 +118,7 @@ window.PORTAL = (() => {
     v.innerHTML = `<div class="row" style="margin-bottom:14px"><div class="chips" id="tf">${['All', 'Pending', 'HO', 'Centres'].map(x => `<button data-f="${x}" aria-pressed="${f === x}">${x}${x === 'Pending' ? ' · ' + ppl.filter(p => p.role === 'pending').length : ''}</button>`).join('')}</div><span class="sp"></span><button class="btn" id="inv">How to add people</button></div>
       <div class="card scroll"><table class="tbl"><thead><tr><th>Person</th><th>Role</th><th>Centres</th><th>Requested</th></tr></thead><tbody>${l.map(p => `<tr class="click" data-p="${p.id}"><td><b>${esc(p.name || '—')}</b><div class="mut sm">${esc(p.email)}</div></td><td>${UI.cap(p.role === 'pending' ? 'warn' : /ho/.test(p.role) ? 'tint' : p.role === 'disabled' ? 'grey' : 'doc', ROLE_NAMES[p.role])}</td><td class="sm">${/ho/.test(p.role) ? 'All centres' : p.centres.map(cn).map(esc).join(', ') || '<span class="mut">None</span>'}</td><td>${UI.date(new Date(p.created_at).getTime())}</td></tr>`).join('')}</tbody></table></div>`;
     v.querySelector('#tf').onclick = e => { const b = e.target.closest('button'); if (b) { APP.teamF = b.dataset.f; APP.views.team(v); } };
-    v.querySelector('#inv').onclick = () => UI.drawer('Adding people', '', `<ol style="padding-left:18px;display:grid;gap:8px"><li>Send them this link: <b>${esc(location.origin + location.pathname)}</b></li><li>They click <b>Request access</b> and create a password.</li><li>Their request appears here under <b>Pending</b>. Open it, choose the role and their study centre(s), and save. They get in straight away.</li></ol><div class="row"><a class="btn p" href="${esc('https://wa.me/?text=' + encodeURIComponent('Motion BluePrint portal: please open ' + location.origin + location.pathname + ' and click Request access. I will approve it.'))}" target="_blank" rel="noopener">Share on WhatsApp</a></div>`);
+    v.querySelector('#inv').onclick = () => UI.drawer('Adding people', '', `<ol style="padding-left:18px;display:grid;gap:8px"><li>Send them this link: <b>${esc(location.origin + location.pathname)}</b></li><li>They click <b>Request access</b> and create a password.</li><li>Their request appears here under <b>Pending</b>. Open it, choose the role and their study centre(s), and save. They get in straight away.</li></ol><div class="row"><a class="btn p" href="${esc('https://wa.me/?text=' + encodeURIComponent('Motion Infra 360° portal: please open ' + location.origin + location.pathname + ' and click Request access. I will approve it.'))}" target="_blank" rel="noopener">Share on WhatsApp</a></div>`);
     v.querySelectorAll('[data-p]').forEach(r => r.onclick = () => personDrawer(ppl.find(p => p.id === r.dataset.p), v));
   };
   function personDrawer(p, v) {
