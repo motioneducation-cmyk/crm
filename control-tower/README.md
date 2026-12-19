@@ -1,4 +1,6 @@
-# Motion · Study Center Operations Control Tower (P11)
+# Motion · Academic Year Readiness Tower (P11)
+
+Formerly “Study Center Operations Control Tower”. The web address stays `/crm/control-tower/` so existing links keep working.
 
 Live link: https://motioneducation-cmyk.github.io/crm/control-tower/
 
@@ -15,7 +17,7 @@ Live link: https://motioneducation-cmyk.github.io/crm/control-tower/
   The script authenticates with a shared key kept in its Script Properties; only the SHA-256 is stored in `app_settings.sync_secret_sha`.
 
 ## SQL files (run in order on a fresh project)
-`01_schema` tables + settings · `09_live_sync` master-sheet link, live data, edit functions · `02_sla` working-hour engine · `03_engine` identity, workflow, outbox · `04_api` browser RPCs · `05_escalation_scheduler` escalation, reminders, digest, tick · `06_admin_import` admin, sessions, import · `07_seed_grants` demo generator, grants, cron · `08_sender_claim` claim function for the sender.
+`01_schema` tables + settings · `09_live_sync` master-sheet link, live data, edit functions · `02_sla` working-hour engine · `03_engine` identity, workflow, outbox · `04_api` browser RPCs · `05_escalation_scheduler` escalation, reminders, digest, tick · `06_admin_import` admin, sessions, import · `07_seed_grants` demo generator, grants, cron · `08_sender_claim` claim function for the sender · then `09`–`17` in order (`17_readiness`: Royalty, Kits and Set open in parallel after Program Creation; Order waits for both settlements; Website Push can be marked N/A).
 After running, set `app_settings.sysadmin_emails` to the admin login emails.
 
 ## Messaging (not live yet)
