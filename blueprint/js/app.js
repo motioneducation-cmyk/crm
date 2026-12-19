@@ -1,4 +1,4 @@
-/* Motion BluePrint: application shell, shared UI helpers, command centre, explorer, knowledge base. Views continue in views.js */
+/* Motion Infra 360°: application shell, shared UI helpers, command centre, explorer, knowledge base. Views continue in views.js */
 (() => {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -74,7 +74,7 @@ UI.componentHTML = (id, meta) => {
     <div class="sec">Evidence to submit</div>${ul(c.evidence)}
     <div class="sec">Audit criteria</div>${ul(c.audit)}
     <div class="sec">Who to contact · ${esc(team)}</div>
-    ${spocs.length ? spocs.map(s => `<div class="li"><span class="logo" style="width:30px;height:30px;font-size:13px">${esc((s.name || '?')[0])}</span><div><b>${esc(s.name)}</b><p>${esc(s.team)}${s.phone ? ' · ' + esc(s.phone) : ''}</p></div><div class="row">${s.phone ? `<a class="btn sm" href="tel:${esc(s.phone)}">${IC.phone}</a>` : ''}${s.wa || s.phone ? `<a class="btn sm" href="${esc(UI.waLink(s.wa || s.phone, `Motion BluePrint · ${c.name}: `))}" target="_blank" rel="noopener">${IC.wa}</a>` : ''}</div></div>`).join('') : '<p class="mut sm">No SPOC added for this team yet. HO adds SPOCs in Vendors &amp; SPOCs.</p>'}
+    ${spocs.length ? spocs.map(s => `<div class="li"><span class="logo" style="width:30px;height:30px;font-size:13px">${esc((s.name || '?')[0])}</span><div><b>${esc(s.name)}</b><p>${esc(s.team)}${s.phone ? ' · ' + esc(s.phone) : ''}</p></div><div class="row">${s.phone ? `<a class="btn sm" href="tel:${esc(s.phone)}">${IC.phone}</a>` : ''}${s.wa || s.phone ? `<a class="btn sm" href="${esc(UI.waLink(s.wa || s.phone, `Motion Infra 360° · ${c.name}: `))}" target="_blank" rel="noopener">${IC.wa}</a>` : ''}</div></div>`).join('') : '<p class="mut sm">No SPOC added for this team yet. HO adds SPOCs in Vendors &amp; SPOCs.</p>'}
     <div class="sec">Approved vendors</div>
     ${vendors.length ? vendors.map(v => `<div class="li"><span class="logo" style="width:30px;height:30px;font-size:13px;background:#5856D6">${esc((v.company || v.name || '?')[0])}</span><div><b>${esc(v.company || v.name)}</b><p>${esc(v.brands || '')}${v.locations ? ' · ' + esc(v.locations) : ''}</p></div><div class="row">${v.phone ? `<a class="btn sm" href="tel:${esc(v.phone)}">${IC.phone}</a>` : ''}${v.phone || v.wa ? `<a class="btn sm" href="${esc(UI.waLink(v.wa || v.phone, `Quotation request · ${c.name} · Motion study centre`))}" target="_blank" rel="noopener">${IC.wa}</a>` : ''}</div></div>`).join('') : '<p class="mut sm">No approved vendor added yet. Vendor details are never invented: HO adds verified vendors.</p>'}
     <div class="sec">Source</div><p class="sm mut" style="margin:0">${esc(c.src || '—')}</p>
@@ -84,7 +84,7 @@ UI.componentHTML = (id, meta) => {
 UI.specSheet = id => { const c = D.COMPONENTS.find(x => x.id === id); if (!c) return;
   const rows = (c.dims || []).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(ST[r[2]] || '')}</td></tr>`).join('');
   const list = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
-  UI.download(`Motion-spec-${c.id}.html`, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(c.name)} · Motion specification</title><style>body{font:14px/1.5 -apple-system,Segoe UI,Arial;max-width:760px;margin:32px auto;color:#1c1c1e;padding:0 16px}h1{margin:0}.t{color:#1F3A7A;font-weight:700}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left}.n{background:#fff4ef;border-radius:8px;padding:8px 12px}</style></head><body><div class="t">MOTION · STUDY CENTRE STANDARD</div><h1>${esc(c.name)}</h1><p>${esc(c.cat)} · ${esc(c.sub)} · ${c.mandatory ? 'Mandatory' : 'Optional'}</p><p>${esc(c.purpose || '')}</p><h3>Specification</h3><table><tr><th>Item</th><th>Value</th><th>Status</th></tr>${rows}</table>${c.material ? `<p><b>Material:</b> ${esc(c.material)}</p>` : ''}${c.colour ? `<p><b>Colour:</b> ${esc(c.colour)}</p>` : ''}<h3>Rules</h3><ul>${list(c.rules)}</ul><h3>Evidence to submit</h3><ul>${list(c.evidence)}</ul><h3>Audit criteria</h3><ul>${list(c.audit)}</ul><p class="n">Items marked Pending are not final. This sheet is not an execution-ready drawing until validated by Motion HO. Source: ${esc(c.src || '')}. Generated ${date(Date.now())} from Motion BluePrint.</p></body></html>`); };
+  UI.download(`Motion-spec-${c.id}.html`, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(c.name)} · Motion specification</title><style>body{font:14px/1.5 -apple-system,Segoe UI,Arial;max-width:760px;margin:32px auto;color:#1c1c1e;padding:0 16px}h1{margin:0}.t{color:#1F3A7A;font-weight:700}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left}.n{background:#fff4ef;border-radius:8px;padding:8px 12px}</style></head><body><div class="t">MOTION · STUDY CENTRE STANDARD</div><h1>${esc(c.name)}</h1><p>${esc(c.cat)} · ${esc(c.sub)} · ${c.mandatory ? 'Mandatory' : 'Optional'}</p><p>${esc(c.purpose || '')}</p><h3>Specification</h3><table><tr><th>Item</th><th>Value</th><th>Status</th></tr>${rows}</table>${c.material ? `<p><b>Material:</b> ${esc(c.material)}</p>` : ''}${c.colour ? `<p><b>Colour:</b> ${esc(c.colour)}</p>` : ''}<h3>Rules</h3><ul>${list(c.rules)}</ul><h3>Evidence to submit</h3><ul>${list(c.evidence)}</ul><h3>Audit criteria</h3><ul>${list(c.audit)}</ul><p class="n">Items marked Pending are not final. This sheet is not an execution-ready drawing until validated by Motion HO. Source: ${esc(c.src || '')}. Generated ${date(Date.now())} from Motion Infra 360°.</p></body></html>`); };
 document.addEventListener('click', e => { const b = e.target.closest('[data-spec]'); if (b) UI.specSheet(b.dataset.spec); const o = e.target.closest('[data-comp]'); if (o && !o.closest('.explore')) UI.drawer('Component', '', UI.componentHTML(o.dataset.comp)); });
 
 /* one persistent WebGL viewer per key, re-parented into each render */
@@ -170,7 +170,7 @@ function render() {
   const v = $('#view'); const fn = APP.views[APP.route];
   v.className = 'content' + (['explore', 'studio'].includes(APP.route) ? ' full' : '');
   if (APP.route !== lastRoute) { scrollTo(0, 0); if (APP.leave) { APP.leave(); APP.leave = null; } lastRoute = APP.route; }
-  if (!STORE.ready) { v.innerHTML = '<div class="empty"><b>Loading Motion BluePrint…</b>Connecting to the shared database</div>'; return; }
+  if (!STORE.ready) { v.innerHTML = '<div class="empty"><b>Loading Motion Infra 360°…</b>Connecting to the shared database</div>'; return; }
   if (fn) fn(v);
 }
 APP.render = render;
@@ -218,7 +218,7 @@ APP.views.home = v => {
 };
 APP.views.myCentre = v => {
   const c = curCentre();
-  if (!c) { v.innerHTML = `<div class="hero"><div style="flex:1"><h2>Welcome to Motion BluePrint</h2><p>Start by exploring the standard Motion study centre in 3D, then register your centre to begin your infrastructure project.</p></div><div class="row"><a class="btn w" href="#explore">${IC.cube} Explore 3D centre</a><button class="btn" id="newc">${IC.plus} Register my centre</button></div></div>`; $('#newc').onclick = () => APP.views.centreForm(); return; }
+  if (!c) { v.innerHTML = `<div class="hero"><div style="flex:1"><h2>Welcome to Motion Infra 360°</h2><p>Start by exploring the standard Motion study centre in 3D, then register your centre to begin your infrastructure project.</p></div><div class="row"><a class="btn w" href="#explore">${IC.cube} Explore 3D centre</a><button class="btn" id="newc">${IC.plus} Register my centre</button></div></div>`; $('#newc').onclick = () => APP.views.centreForm(); return; }
   const s = APP.stageOf(c), ap = APP.approvedDesign(c.id), lat = APP.latestDesign(c.id), miss = missingFields(c), p = APP.devProgress(c.id);
   const next = c.type === 'existing' ? ['Upload your existing layout and a walkthrough video so Motion HO can run a baseline assessment.', 'centres', 'Open centre'] :
     c.cert ? ['Your centre is certified. Keep up with quarterly audits.', 'audits', 'Open audits'] : ap ? [`Build to the approved design. ${p.done}/${p.total} items verified.`, 'development', 'Open development'] :
