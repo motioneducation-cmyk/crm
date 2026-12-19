@@ -231,7 +231,7 @@ function setCenterActive(c, on) {
 async function startWorkflows(ids) {
   ids = ids.filter(Boolean); if (!ids.length) return;
   openModal(`<div class="mh"><h2>Start 2027-28 workflow</h2><button class="x" onclick="closeModal()">✕</button></div>
-   <div class="mb"><p>Start the task workflow for <b>${ids.length}</b> Study Center${ids.length > 1 ? 's' : ''}. The first stage (Fees Finalization, or Royalty Updation for SIP) becomes actionable and its 4-working-hour SLA starts now.</p>
+   <div class="mb"><p>Start the task workflow for <b>${ids.length}</b> Study Center${ids.length > 1 ? 's' : ''}. The first step (Fees Finalization, or Royalty Updation with Kits and Set Settlement for SIP) becomes actionable and its 4-working-hour SLA starts now.</p>
    <div class="note">Email and WhatsApp are not switched on yet, so owners get the task in their portal inbox only — no real message is sent.</div></div>
    <div class="mf"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="wgo">Start workflow</button></div>`);
   $('#wgo').onclick = async () => {
@@ -346,7 +346,7 @@ async function checkAppVersion() {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const nv = (await r.json()).version;
     if (nv && nv !== C.version && !$('#upd')) {
-      document.body.insertAdjacentHTML('afterbegin', `<div class="upd" id="upd"><span>A new version of the Control Tower is available (${esc(nv)}).</span><button id="updgo">Reload now</button></div>`);
+      document.body.insertAdjacentHTML('afterbegin', `<div class="upd" id="upd"><span>A new version of the Readiness Tower is available (${esc(nv)}).</span><button id="updgo">Reload now</button></div>`);
       $('#updgo').onclick = () => { location.href = location.pathname + '?v=' + encodeURIComponent(nv) + location.hash; };
     }
   } catch (e) { /* offline */ }
