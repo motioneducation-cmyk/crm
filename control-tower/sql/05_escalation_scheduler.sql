@@ -26,7 +26,7 @@ begin
       'task_ids', to_jsonb(r.ids), 'count', r.n, 'recent_escalations', r.dup,
       'subject', subj,
       'email_body', 'Hi '||ct_first(ct_pname(p_ds,r.owner_id))||E',\n\nThe following Study Center task'||case when r.n>1 then 's are' else ' is' end||E' pending with you and need'||case when r.n>1 then '' else 's' end||E' action today:\n\n'||r.lines||
-         E'\n\nPlease complete and mark Done here: '||url||E'#mytasks\n\nRegards,\n'||ct_pname(p_ds,p_initiator)||E'\n(sent via Motion Study Center Control Tower)',
+         E'\n\nPlease complete and mark Done here: '||url||E'#mytasks\n\nRegards,\n'||ct_pname(p_ds,p_initiator)||E'\n(sent via Motion Academic Year Readiness Tower)',
       'wa_body', 'Hi '||ct_first(ct_pname(p_ds,r.owner_id))||', action required on '||r.n||' pending Study Center task'||case when r.n>1 then 's' else '' end||E':\n'||r.walines||E'\nPlease mark Done: '||url||E'#mytasks\n— '||ct_pname(p_ds,p_initiator));
   end loop;
   return out;
