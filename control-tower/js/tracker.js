@@ -25,6 +25,51 @@ function royDays(r) {                                   // whole days, Program C
   const done = t.status === 'completed';
   return { days: dayDiff(base, done ? t.completed_at : new Date()), done, sip };
 }
+const daysWord = n => n === 0 ? 'today' : n === 1 ? '1 day' : n + ' days';
+// which earlier steps a step waits for (Website Push marked N/A is passed through to Fees)
+function depsOf(r, s) {
+  const sip = r.ctype === 'SIP', d = { FEES: [], WEB: ['FEES'], PROG: ['WEB'], ROY: sip ? [] : ['PROG'], KITS: sip ? [] : ['PROG'], SETS: sip ? [] : ['PROG'], ORDER: ['KITS', 'SETS'] }[s] || [];
+  return d.flatMap(x => r.tasks?.[x]?.na_marked ? depsOf(r, x) : [x]).filter(x => r.tasks?.[x] && !(r.tasks[x].status === 'na' && !r.tasks[x].na_marked));
+}
+function pendDays(t) { return t && t.activated_at ? dayDiff(t.activated_at, new Date()) : 0; }
+// hover text: what the day count is measured from
+function stepTip(r, s, t) {
+  const L = [SN[s]], deps = depsOf(r, s), done = deps.map(d => r.tasks[d]).filter(x => x && x.status === 'completed').sort((a, b) => String(b.completed_at).localeCompare(String(a.completed_at)));
+  const start = 'the 2027-28 workflow start' + (r.activated_at ? ' (' + fmt(r.activated_at) + ')' : '');
+  if (t.na_marked) { L.push('Not required · marked by ' + pname(t.completed_by) + ' on ' + fmt(t.completed_at)); if (t.na_reason) L.push('“' + t.na_reason + '”'); return L.join('\n'); }
+  if (t.status === 'na') { L.push('Not part of the ' + r.ctype + ' workflow'); return L.join('\n'); }
+  if (t.status === 'completed') {
+    L.push('Done by ' + pname(t.completed_by) + ' on ' + fmtFull(t.completed_at));
+    if (done[0] && done[0].completed_at <= t.completed_at) L.push(daysWord(dayDiff(done[0].completed_at, t.completed_at)).replace('today', 'Same day') + ' after ' + SN[deps.find(d => r.tasks[d] === done[0])] + ' was done');
+    else if (!deps.length && r.activated_at) L.push(daysWord(dayDiff(r.activated_at, t.completed_at)).replace('today', 'Same day') + ' after the workflow started');
+    if (t.completed_by && t.owner && t.completed_by !== t.owner) L.push('Step owner: ' + pname(t.owner));
+    return L.join('\n');
+  }
+  if (t.status === 'waiting') {
+    const open = deps.filter(d => r.tasks[d].status !== 'completed');
+    L.push('Waiting for ' + (open.map(d => SN[d] + ' (' + (r.tasks[d].owner ? pname(r.tasks[d].owner) : 'not mapped') + ')').join(' and ') || 'an earlier step'));
+    L.push('With ' + (t.owner ? pname(t.owner) : 'nobody yet — person not mapped') + ' once it opens');
+    return L.join('\n');
+  }
+  const n = pendDays(t);
+  L.push('With ' + (t.owner ? pname(t.owner) : 'nobody — person not mapped'));
+  L.push('Pending since ' + fmtFull(t.activated_at) + ' · ' + (n ? n + (n === 1 ? ' day' : ' days') : 'today'));
+  if (done.length) L.push('Counted from: ' + done.map(x => SN[deps.find(d => r.tasks[d] === x)] + ' done by ' + pname(x.completed_by) + ' on ' + fmt(x.completed_at)).join(', '));
+  else if (!deps.length) L.push('Counted from: ' + start);
+  else L.push('Opened early because a later step was ticked first');
+  return L.join('\n');
+}
+function pendCap(t) { const n = pendDays(t); return `<span class="cap ${n >= 3 ? 'crit' : n >= 1 ? 'ovd' : 'ok'}">Pending since ${daysWord(n)}</span>`; }
+// one line beside the name: who it is pending with and for how long
+function withLine(r) {
+  if (!r.wf || r.wf === 'not_started') return '';
+  if (r.wf === 'completed') return '<div class="with done">✓ All steps done</div>';
+  const act = STAGES.filter(s => r.tasks?.[s]?.status === 'active').map(s => ({ s, t: r.tasks[s], n: pendDays(r.tasks[s]) })).sort((a, b) => b.n - a.n);
+  if (!act.length) return '';
+  const who = [...new Set(act.map(a => a.t.owner ? pname(a.t.owner) : 'Not mapped'))], n = act[0].n;
+  const tip = act.map(a => `${SN[a.s]} — ${a.t.owner ? pname(a.t.owner) : 'not mapped'} — pending since ${daysWord(a.n)}`).join('\n');
+  return `<div class="with ${n >= 3 ? 'crit' : n >= 1 ? 'ovd' : ''}" data-tip="${esc(tip)}">Pending with <b>${esc(who[0])}</b>${who.length > 1 ? ` +${who.length - 1}` : ''} · ${daysWord(n)}</div>`;
+}
 function daysTxt(d) { return d.days === 0 ? (d.done ? 'same day' : 'today') : d.days + (d.days === 1 ? ' day' : ' days'); }
 function cellState(r, s) {
   const t = r.tasks?.[s];
@@ -67,9 +112,9 @@ function trackerRows() {
 
 /* ---------- view ---------- */
 function viewTracker(v) {
-  if (!S.optCols) { try { S.optCols = new Set(JSON.parse(localStorage.getItem('ct_cols') || 'null') || ['owner', 'pending']); } catch { S.optCols = new Set(['owner', 'pending']); } S.optCols.delete('progress'); }
+  if (!S.optCols) { try { S.optCols = new Set(JSON.parse(localStorage.getItem('ct_cols2') || '[]')); } catch { S.optCols = new Set(); } }
   const f = S.filters, list = trackerRows();
-  const PG = 100, pages = Math.max(1, Math.ceil(list.length / PG)); if (S.page >= pages) S.page = 0;
+  const PG = 200, pages = Math.max(1, Math.ceil(list.length / PG)); if (S.page >= pages) S.page = 0;
   const pageRows = list.slice(S.page * PG, S.page * PG + PG);
   const states = [...new Set(rows().map(r => r.state || '—'))].sort((a, b) => a === '—' ? 1 : b === '—' ? -1 : a.localeCompare(b));
   const canEsc = S.me.escalate;
@@ -88,26 +133,29 @@ function viewTracker(v) {
     else chipList.push([k, (FLABEL[k] || k) + ': ' + fval(k, val)]);
   }
   const rd = list.map(royDays).filter(d => d && !d.sip), avg = rd.length ? rd.reduce((a, d) => a + d.days, 0) / rd.length : null;
-  const hf = (col, label, extra = '') => { const on = col === 'name' ? !!f.steps : col === 'type' ? !!f.ctype : col === 'tag' ? !!f.tag : !!(f['p_' + col] || f['s_' + col]);
+  const hf = (col, label, extra = '') => { const on = col === 'name' ? !!(f.steps || f.ctype || f.tag) : col === 'type' ? !!f.ctype : col === 'tag' ? !!f.tag : !!(f['p_' + col] || f['s_' + col]);
     return `<div class="th"><span>${label}</span><button class="hf ${on ? 'on' : ''}" data-col="${col}" title="Filter and sort" aria-label="Filter ${esc(label)}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button></div>${extra}`; };
+  const ic = { s: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    cols: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>',
+    xls: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>' };
   v.innerHTML = `<div class="trk">
-   <div class="fbar fb1 ${S.fopen ? 'open' : ''}">
-    <input class="inp" type="search" placeholder="Search center, code, city" data-k="q" value="${esc(f.q || '')}" style="width:220px"><button class="btn sm mfil" type="button">Filters ▾</button>
-    <select class="inp" data-k="state"><option value="">All states</option>${states.map(s => `<option ${f.state === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
-    <select class="inp" data-k="steps"><option value="">Steps done: any</option>${[['all', 'All steps done'], ['ge:6', '6 or more done'], ['ge:5', '5 or more done'], ['ge:3', '3 or more done'], ['lt:3', 'Less than 3 done'], ['lt:2', 'Less than 2 done'], ['eq:0', 'None done yet']].map(([k, l]) => `<option value="${k}" ${f.steps === k ? 'selected' : ''}>${l}</option>`).join('')}${f.steps && !['all', 'ge:6', 'ge:5', 'ge:3', 'lt:3', 'lt:2', 'eq:0'].includes(f.steps) ? `<option value="${esc(f.steps)}" selected>${esc(stepsLabel(f.steps))}</option>` : ''}</select>
-    ${S.me.pid ? `<label class="chip tog"><input type="checkbox" data-k="mine" ${f.mine ? 'checked' : ''}> Only my centers</label>` : ''}
-    <span style="flex:1"></span>
-    <label class="srt">Sort<select class="inp" id="srt">${SORTS.map(([k, l]) => `<option value="${k}" ${(S.sort || 'attention') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <button class="btn sm" id="cols">Columns</button><button class="btn sm" id="xls">Export</button></div>
-   <div class="fbar fb2">${chipList.map(([k, l]) => `<span class="chip fc">${esc(l)}<button data-rm="${k}" aria-label="Remove">✕</button></span>`).join('')}
-    ${chipList.length ? '<button class="btn sm" id="clr">Clear all</button>' : '<span class="small mut">Tip: use the <b>≡</b> button in any column heading to filter by person or status.</span>'}
-    <span style="flex:1"></span><span class="small mut"><b>${list.length}</b> Study Centers</span>
-    ${canEsc ? `<span class="small mut">· ${S.sel.size} selected</span><button class="btn sm" id="selall">Select all shown</button><button class="btn sm" id="escsel" ${S.sel.size ? '' : 'disabled'}>Follow up selected</button>` : ''}</div>
+   <div class="tbar fb1 ${S.fopen ? 'open' : ''}">
+    <label class="srch">${ic.s}<input type="search" placeholder="Search center, code, city" data-k="q" value="${esc(f.q || '')}"></label><button class="btn sm mfil" type="button">Filters ▾</button>
+    <select class="tsel ${f.state ? 'on' : ''}" data-k="state"><option value="">All states</option>${states.map(s => `<option ${f.state === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+    <select class="tsel ${f.steps ? 'on' : ''}" data-k="steps"><option value="">Steps done: any</option>${[['all', 'All steps done'], ['ge:6', '6 or more done'], ['ge:5', '5 or more done'], ['ge:3', '3 or more done'], ['lt:3', 'Less than 3 done'], ['lt:2', 'Less than 2 done'], ['eq:0', 'None done yet']].map(([k, l]) => `<option value="${k}" ${f.steps === k ? 'selected' : ''}>${l}</option>`).join('')}${f.steps && !['all', 'ge:6', 'ge:5', 'ge:3', 'lt:3', 'lt:2', 'eq:0'].includes(f.steps) ? `<option value="${esc(f.steps)}" selected>${esc(stepsLabel(f.steps))}</option>` : ''}</select>
+    ${S.me.pid ? `<label class="tog ${f.mine ? 'on' : ''}"><input type="checkbox" data-k="mine" ${f.mine ? 'checked' : ''}>Only mine</label>` : ''}
+    ${chipList.filter(([k]) => !['q', 'state', 'steps', 'mine'].includes(k)).map(([k, l]) => `<span class="chip fc">${esc(l)}<button data-rm="${k}" aria-label="Remove">✕</button></span>`).join('')}
+    ${chipList.length ? '<button class="lnk" id="clr">Clear all</button>' : ''}
+    <span class="sp"></span>
+    ${canEsc && S.sel.size ? `<button class="btn sm pri" id="escsel">Follow up ${S.sel.size} selected</button><button class="lnk" id="selnone">Unselect</button>` : ''}
+    <span class="cnt"><b>${list.length}</b> centers</span>
+    <select class="tsel" id="srt" title="Sort">${SORTS.map(([k, l]) => `<option value="${k}" ${(S.sort || 'attention') === k ? 'selected' : ''}>↕ ${l}</option>`).join('')}</select>
+    <button class="ibtn" id="cols" title="Extra columns">${ic.cols}</button><button class="ibtn" id="xls" title="Export to Excel">${ic.xls}</button></div>
    <div class="twrap" id="twrap"><table class="tk" id="tk"><thead><tr>
-    <th class="f0" rowspan="2">${canEsc ? '<input type="checkbox" id="pgall" title="Select page">' : ''}</th><th class="f1" rowspan="2">${hf('type', 'Type')}</th><th class="f2" rowspan="2">${hf('tag', 'New/Old')}</th>
-    <th class="f3" rowspan="2">${hf('name', 'Study Center · steps done')}<span class="nres" id="nres" title="Drag to resize the frozen columns · double-click to reset"></span></th>
+    <th class="f0" rowspan="2">${canEsc ? '<input type="checkbox" id="pgall" title="Select page">' : ''}</th>
+    <th class="f3" rowspan="2">${hf('name', 'Study Center')}<span class="nres" id="nres" title="Drag to resize the frozen columns · double-click to reset"></span></th>
     <th rowspan="2">${hf('FEES', 'Fees Finalization')}</th><th rowspan="2">${hf('WEB', 'Website Push')}</th><th rowspan="2">${hf('PROG', 'Program Creation')}</th>
-    <th rowspan="2">${hf('ROY', 'Royalty Updation', avg == null ? '' : `<div class="hsub" title="Average whole days from Program Creation to Royalty Updation, for the ${rd.length} Study Centers shown (finished: days taken · open: days so far)">avg ${avg.toFixed(1)} days after Program Creation</div>`)}</th>
+    <th rowspan="2">${hf('ROY', 'Royalty Updation', avg == null ? '' : `<div class="hsub" data-tip="Average whole days from Program Creation to Royalty Updation for the ${rd.length} Study Centers shown.\nFinished: days taken · still open: days so far">avg ${avg.toFixed(1)} days after Program Creation</div>`)}</th>
     <th colspan="2" class="grp">Settlement</th><th rowspan="2">${hf('ORDER', 'Study Material Order')}</th>
     ${OPT.filter(o => S.optCols.has(o[0])).map(o => `<th rowspan="2">${o[1]}</th>`).join('')}</tr>
     <tr class="r2"><th>${hf('KITS', 'Kits Settlement')}</th><th>${hf('SETS', 'Set Settlement')}</th></tr></thead><tbody>
@@ -123,7 +171,7 @@ function viewTracker(v) {
   $('#xls').onclick = () => exportRows(list, 'xlsx');
   $('#cols').onclick = () => {
     openModal(`<div class="mh"><h2>Extra columns</h2><button class="x" onclick="closeModal()">✕</button></div><div class="mb">${OPT.map(o => `<label class="chip" style="margin:4px"><input type="checkbox" value="${o[0]}" ${S.optCols.has(o[0]) ? 'checked' : ''}> ${o[1]}</label>`).join('')}</div><div class="mf"><button class="btn pri" id="colok">Apply</button></div>`);
-    $('#colok').onclick = () => { S.optCols = new Set([...$('#mbox').querySelectorAll('input:checked')].map(i => i.value)); localStorage.setItem('ct_cols', JSON.stringify([...S.optCols])); closeModal(); render(); };
+    $('#colok').onclick = () => { S.optCols = new Set([...$('#mbox').querySelectorAll('input:checked')].map(i => i.value)); localStorage.setItem('ct_cols2', JSON.stringify([...S.optCols])); closeModal(); render(); };
   };
   if ($('#pp')) $('#pp').onclick = () => { S.page--; render(); }; if ($('#pn')) $('#pn').onclick = () => { S.page++; render(); };
   v.querySelectorAll('.hf').forEach(b => b.onclick = e => { e.stopPropagation(); colPop(b); });
@@ -132,11 +180,11 @@ function viewTracker(v) {
     const chk = e.target.closest('.chk input'); if (chk) { e.stopPropagation(); if (chk.checked) markDone(chk.dataset.id, +chk.dataset.v, chk); return; }
     if (e.target.closest('.chk')) return;
     const na = e.target.closest('[data-na]'); if (na) { e.stopPropagation(); setNA(na.dataset.na, na.dataset.on === '1', na.dataset.cn); return; }
-    const sl = e.target.closest('.rsel'); if (sl) { e.stopPropagation(); const id = sl.dataset.cs; sl.checked ? S.sel.add(id) : S.sel.delete(id); sl.closest('tr').classList.toggle('sel', sl.checked); return; }
+    const sl = e.target.closest('.rsel'); if (sl) { e.stopPropagation(); const id = sl.dataset.cs; sl.checked ? S.sel.add(id) : S.sel.delete(id); sl.closest('tr').classList.toggle('sel', sl.checked); clearTimeout(S._selT); S._selT = setTimeout(render, 400); return; }
     const tr = e.target.closest('tr[data-cs]'); if (tr) openCenter(tr.dataset.cs);
   };
   if ($('#pgall')) $('#pgall').onchange = e => { pageRows.forEach(r => e.target.checked ? S.sel.add(r.cs_id) : S.sel.delete(r.cs_id)); render(); };
-  if ($('#selall')) $('#selall').onclick = () => { list.forEach(r => S.sel.add(r.cs_id)); render(); };
+  if ($('#selnone')) $('#selnone').onclick = () => { S.sel.clear(); render(); };
   if ($('#escsel')) $('#escsel').onclick = () => {
     const f2 = S.filters, taskLevel = f2.stage || f2.owner || f2.dept || f2.sla || f2.aging || f2.blocked;
     const ids = []; rows().filter(r => S.sel.has(r.cs_id)).forEach(r => STAGES.forEach(s => { const t = r.tasks[s]; if (t?.status === 'active' && (!taskLevel || taskMatches(t, s, f2))) ids.push(t.id); }));
@@ -165,6 +213,8 @@ function colPop(btn) {
   } else if (col === 'name') {
     const [op, n] = (f.steps && f.steps !== 'all' ? f.steps : 'ge:').split(':');
     html = `<div class="pt">Study Center</div>
+     <div class="pg"><div class="pl">Type</div><div class="pchips"><button class="pc ${!f.ctype ? 'on' : ''}" data-v="" data-key="ctype">Any</button>${['Study Center', 'SIP'].map(o => `<button class="pc ${f.ctype === o ? 'on' : ''}" data-v="${o}" data-key="ctype">${o}</button>`).join('')}</div></div>
+     <div class="pg"><div class="pl">New / Old</div><div class="pchips"><button class="pc ${!f.tag ? 'on' : ''}" data-v="" data-key="tag">Any</button>${['New', 'Old'].map(o => `<button class="pc ${f.tag === o ? 'on' : ''}" data-v="${o}" data-key="tag">${o}</button>`).join('')}</div></div>
      <div class="pg"><div class="pl">Steps done (out of 7, SIP out of 4)</div><div class="prow"><select class="inp" id="sop">${STEP_OPS.map(([k, l]) => `<option value="${k}" ${op === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <input class="inp" id="sn" type="number" min="0" max="7" value="${esc(n || '')}" placeholder="0–7" style="width:70px"><button class="btn sm pri" id="sapply">Apply</button></div>
       <div class="pchips" style="margin-top:6px"><button class="pc ${f.steps === 'all' ? 'on' : ''}" data-steps="all">All steps done</button><button class="pc" data-steps="">Any</button></div></div>
@@ -215,25 +265,24 @@ function nameResizer() {
 // a center whose 2027-28 workflow has not been started yet: one clear line instead of seven empty cells
 function notStartedCell(r) {
   if (r.wf && r.wf !== 'not_started') return '';
-  if (r.upcoming) return `<td colspan="7"><span class="nstart">Not started yet — upcoming center (not in the Master Sheet yet)</span>${M.data?.can_edit ? ` <button class="btn sm pri" onclick="event.stopPropagation();activateUpcoming('${r.row_key}','${esc(r.name).replace(/'/g, '')}')">Activate</button>` : ''}</td>`;
+  if (r.upcoming) return `<td colspan="7" class="nsc"><span class="nstart">Not started yet — upcoming center (not in the Master Sheet yet)</span>${M.data?.can_edit ? ` <button class="btn sm pri" onclick="event.stopPropagation();activateUpcoming('${r.row_key}','${esc(r.name).replace(/'/g, '')}')">Activate</button>` : ''}</td>`;
   const miss = []; if (!r.ops) miss.push('Ops POC'); if (r.ctype !== 'SIP' && !r.csm) miss.push('CSM'); if (!r.roy) miss.push('Royalty owner'); if (!r.kits) miss.push('Kits owner'); if (!r.sets) miss.push('Set owner');
   const msg = 'Workflow not started yet' + (miss.length ? ` — <b>${esc(miss.join(', '))}</b> not mapped` : '');
-  return `<td colspan="7"><span class="nstart ${miss.length ? '' : 'ready'}">${msg}</span>${M.data?.can_edit && r.active !== false ? ` <button class="btn sm pri" onclick="event.stopPropagation();startWorkflows(['${r.cs_id}'])">Start workflow</button>` : ''}</td>`;
+  return `<td colspan="7" class="nsc"><span class="nstart ${miss.length ? '' : 'ready'}">${msg}</span>${M.data?.can_edit && r.active !== false ? ` <button class="btn sm pri" onclick="event.stopPropagation();startWorkflows(['${r.cs_id}'])">Start workflow</button>` : ''}</td>`;
 }
 function trRow(r) {
   const ri = rowInfo(r), oc = S.optCols, st = stepsOf(r), cn = esc(r.name).replace(/'/g, '');
   const cell = s => {
     const t = r.tasks[s]; if (!t) return `<td><span class="cap wait">Not activated</span></td>`;
     const kind = STAGE_KIND[s], canPick = M.data?.can_edit && t.status !== 'na' && t.status !== 'completed';
-    const who = t.status === 'completed' ? 'by ' + esc(pname(t.completed_by)) + ' · ' + fmt(t.completed_at)
-      : t.na_marked ? 'by ' + esc(pname(t.completed_by)) + ' · ' + fmt(t.completed_at)
+    const tip = esc(stepTip(r, s, t));
+    const cap = t.status === 'active' ? pendCap(t) : t.na_marked ? '<span class="cap na">N/A · not required</span>' : t.status === 'na' ? '<span class="cap na">N/A</span>'
+      : t.status === 'waiting' ? '<span class="cap wait">Waiting</span>' : '<span class="cap done">✓ Done</span>';
+    const who = t.status === 'completed' || t.na_marked ? esc(pname(t.completed_by)) + ' · ' + fmt(t.completed_at).split(',')[0]
       : t.status === 'na' ? '' : (t.owner ? esc(pname(t.owner)) : '<span class="nm">Not mapped</span>');
-    let cap = capHtml(t, true), extra = '';
-    if (s === 'ROY') { const d = royDays(r);
-      if (t.status === 'active') cap = '<span class="cap ok">● Action required</span>';
-      if (d) extra = `<span class="days">${d.done ? (d.sip ? 'took ' : 'done ') + daysTxt(d) + (d.sip ? '' : ' after Program Creation') : (d.sip ? daysTxt(d) + ' since start' : (d.days ? daysTxt(d) + ' since Program Creation' : 'Program Creation done today'))}</span>`; }
     const naBtn = s === 'WEB' && t.can_na && (t.na_marked || ['active', 'waiting'].includes(t.status)) ? (t.na_marked ? `<button class="undo" data-na="${t.id}" data-on="0" data-cn="${cn}">Undo N/A</button>` : `<button class="nabtn" data-na="${t.id}" data-on="1" data-cn="${cn}" title="Website push is not needed for this center">N/A</button>`) : '';
-    return `<td><div class="cell">${cap}${extra}${who ? (canPick ? `<button class="ow pick" title="Choose the person for this step" onclick="event.stopPropagation();pickPerson('${r.cs_id}','${kind}','${t.owner || ''}','${cn}','${SN[s]}')">${who} ✎</button>` : `<span class="ow">${who}</span>`) : ''}<div class="cacts">${t.can_done ? `<label class="chk" title="Mark Done"><input type="checkbox" data-id="${t.id}" data-v="${t.version}"> Done</label>` : ''}${naBtn}${t.can_undo ? `<button class="undo" onclick="event.stopPropagation();undoDone('${t.id}')" title="Undo is possible for 10 minutes">↶ Undo</button>` : ''}</div></div></td>`;
+    const acts = (t.can_done ? `<label class="chk" title="Mark Done"><input type="checkbox" data-id="${t.id}" data-v="${t.version}">Done</label>` : '') + naBtn + (t.can_undo ? `<button class="undo" onclick="event.stopPropagation();undoDone('${t.id}')" title="Undo is possible for 10 minutes">↶ Undo</button>` : '');
+    return `<td><div class="cell" data-tip="${tip}">${cap}<div class="crow">${who ? (canPick ? `<button class="ow pick" title="Choose the person for this step" onclick="event.stopPropagation();pickPerson('${r.cs_id}','${kind}','${t.owner || ''}','${cn}','${SN[s]}')">${who}</button>` : `<span class="ow">${who}</span>`) : '<span></span>'}${acts ? `<span class="cacts">${acts}</span>` : ''}</div></div></td>`;
   };
   const opt = { session: () => `<td>${esc(r.session)}</td>`, ops: () => `<td>${esc(pname(r.ops))}</td>`, csm: () => `<td>${r.ctype === 'SIP' ? '<span class="mut">N/A</span>' : esc(pname(r.csm))}</td>`,
     fin: () => `<td class="small">R: ${esc(pname(r.roy))}<br>K: ${esc(pname(r.kits))} · S: ${esc(pname(r.sets))}</td>`,
@@ -244,8 +293,8 @@ function trRow(r) {
     upd: () => `<td class="small nowrap">${fmt(r.last_update)}</td>`, esc: () => `<td>${r.open_escalations ? `<span class="cap ok">${r.open_escalations} open</span>` : '—'}</td>` };
   const full = st.total && st.done >= st.total;
   return `<tr data-cs="${r.cs_id}" class="${S.sel.has(r.cs_id) ? 'sel' : ''}"><td class="f0">${S.me.escalate ? `<input type="checkbox" class="rsel" data-cs="${r.cs_id}" ${S.sel.has(r.cs_id) ? 'checked' : ''} ${ri.active.length ? '' : 'disabled'} aria-label="Select">` : ''}</td>
-   <td class="f1">${r.ctype === 'SIP' ? '<span class="badge sip">SIP</span>' : '<span class="badge">Study Center</span>'}</td><td class="f2">${r.tag === 'New' ? '<span class="cap info">New</span>' : '<span class="cap wait">Old</span>'}</td>
-   <td class="f3 cn"><div class="nmrow"><b title="${esc(r.name)}">${esc(r.name)}</b><span class="steps ${full ? 'full' : ''}" title="${st.done} of ${st.total} steps done">${st.done}/${st.total}</span></div><span>${esc(r.code)}${r.state ? ' · ' + esc(r.state) : ''}${ri.blocked ? ' · <span style="color:#2C2C2E;font-weight:600">Blocked</span>' : ''}</span></td>
+   <td class="f3 cn"><div class="nmrow"><b title="${esc(r.name)}">${esc(r.name)}</b><span class="steps ${full ? 'full' : ''}" data-tip="${st.done} of ${st.total} steps done">${st.done}/${st.total}</span></div>
+    <div class="meta">${esc(r.code)}${r.state ? ' · ' + esc(r.state) : ''}${r.ctype === 'SIP' ? '<span class="mini sip">SIP</span>' : ''}${r.tag === 'New' ? '<span class="mini new">New</span>' : ''}${ri.blocked ? '<span class="mini">Blocked</span>' : ''}</div>${withLine(r)}</td>
    ${notStartedCell(r) || COLS.map(cell).join('')}${OPT.filter(o => oc.has(o[0])).map(o => opt[o[0]]()).join('')}</tr>`;
 }
 
@@ -262,3 +311,20 @@ function setNA(taskId, on, centerName) {
     catch (e) { errToast(e); b.disabled = false; }
   };
 }
+
+/* ---------- hover tooltip (cells, names, header) ---------- */
+(function () {
+  let tipEl = null, cur = null;
+  const hide = () => { if (tipEl) tipEl.style.opacity = 0; cur = null; };
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (el === cur) return; if (!el) return hide();
+    cur = el; if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tipbox'; document.body.appendChild(tipEl); }
+    const lines = el.dataset.tip.split('\n'); tipEl.innerHTML = '<b>' + esc(lines[0]) + '</b>' + lines.slice(1).map(l => '<div>' + esc(l) + '</div>').join('');
+    const r = el.getBoundingClientRect(); tipEl.style.opacity = 1;
+    const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    let x = Math.min(Math.max(8, r.left), innerWidth - w - 8), y = r.bottom + 6; if (y + h > innerHeight - 8) y = r.top - h - 6;
+    tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+  });
+  document.addEventListener('scroll', hide, true);
+})();
