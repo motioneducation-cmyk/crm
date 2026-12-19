@@ -1,4 +1,4 @@
-/* Motion · Control Tower — iOS-style design (calm glass, tiles that lift on hover) */
+/* Motion · Academic Year Readiness Tower — iOS-style design (calm glass, tiles that lift on hover) */
 :root{--tint:#E8562A;--tint2:#CF4519;--tintbg:rgba(232,86,42,.10);
 --bg:#F2F2F7;--card:#fff;--glass:rgba(255,255,255,.72);--glass2:rgba(248,248,252,.78);--ink:#1C1C1E;--ink2:#3A3A3C;--mut:#8A8A8E;--line:rgba(60,60,67,.12);--line2:rgba(60,60,67,.07);--navy:#16213A;
 --g:#248A3D;--gbg:#E6F6EA;--a:#B25000;--abg:#FFF2E0;--r:#D70015;--rbg:#FFE9EB;--n:#3A3A3C;--nbg:#F4F4F8;--w:#8A8A8E;--wbg:#EFEFF4;--b:#0060DF;--bbg:#E6F0FF;--p:#8944AB;--pbg:#F5EBFA;
@@ -214,3 +214,52 @@ button.ow.pick{border:0;background:none;padding:0;cursor:pointer;text-align:left
 .pplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .pp{display:flex;gap:10px;align-items:center;border:1px solid var(--line2);background:#fff;border-radius:12px;padding:8px 10px;cursor:pointer;text-align:left;transition:transform .15s var(--ease),box-shadow .15s}
 .pp:hover{transform:translateY(-2px);box-shadow:var(--sh2)}.pp.on{border-color:var(--tint);background:var(--tintbg)}.pp span{display:flex;flex-direction:column}.pp small{color:var(--mut);font-size:11px}
+/* v2.7: resizable menu, full-height tracker, column filters, steps done, Royalty days */
+.app{grid-template-columns:var(--sw,248px) 1fr}
+.side{position:sticky;overflow:visible}
+.sres{position:absolute;top:0;right:-5px;width:10px;height:100%;cursor:col-resize;z-index:25}
+.sres:after{content:"";position:absolute;left:4px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
+.sres:hover:after,body.resizing .sres:after{background:var(--tint)}
+.brand{position:relative}.brand .bt{min-width:0;flex:1}.brand .bt b,.brand .bt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.colbtn{width:26px;height:26px;flex:none;opacity:.55}.colbtn:hover{opacity:1}
+.app.narrow .side{padding:16px 8px}.app.narrow .brand{flex-direction:column;padding:4px 0 14px}.app.narrow .brand .bt,.app.narrow .nav span,.app.narrow .sidefoot .who,.app.narrow .sidefoot .iconbtn{display:none}
+.app.narrow .colbtn svg{transform:rotate(180deg)}.app.narrow .nav button{justify-content:center;padding:10px 0}.app.narrow .nav .cnt{position:absolute;top:2px;right:2px;margin:0}
+.app.narrow .sidefoot{justify-content:center;padding:8px 0;background:none;border:0}
+body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
+.content.wide{max-width:none;padding-bottom:12px}
+.trk .fbar{margin-bottom:8px}.fb2{min-height:28px}
+.trk .chip.fc{background:var(--tintbg);box-shadow:none;color:var(--tint2);font-weight:650}.trk .chip.fc button{color:var(--tint2)}
+.chip.tog{cursor:pointer}
+label.srt{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);font-weight:600}
+.trk .twrap{max-height:none;min-height:320px}
+.tk{--nw:240px}
+.tk .f1{width:96px;min-width:96px;max-width:96px}.tk .f2{left:128px;width:72px;min-width:72px;max-width:72px}
+.tk .f3{left:200px;width:var(--nw);min-width:var(--nw);max-width:var(--nw);position:sticky}
+.tk thead .f3{position:sticky;overflow:visible}
+.nres{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:7}
+.nres:after{content:"";position:absolute;left:3px;top:6px;bottom:6px;width:3px;border-radius:2px;background:rgba(60,60,67,.18);transition:background .15s}
+.nres:hover:after,body.resizing .nres:after{background:var(--tint)}
+.tk .th{display:flex;align-items:center;gap:4px;justify-content:space-between}
+.tk th.grp{text-align:center;border-bottom:1px solid var(--line)}
+button.hf{border:0;background:transparent;border-radius:6px;width:20px;height:20px;display:inline-grid;place-items:center;cursor:pointer;color:var(--mut);flex:none;opacity:.7}
+button.hf:hover{background:rgba(118,118,128,.14);opacity:1}button.hf.on{background:var(--tint);color:#fff;opacity:1}
+.hsub{font-size:10.5px;font-weight:550;color:var(--mut);margin-top:2px;white-space:nowrap}
+.nmrow{display:flex;align-items:center;gap:6px;min-width:0}.nmrow b{flex:1;min-width:0}
+.steps{flex:none;font-size:10.5px;font-weight:700;border-radius:7px;padding:1px 6px;background:var(--nbg);color:var(--ink2);font-variant-numeric:tabular-nums}
+.steps.full{background:var(--gbg);color:var(--g)}
+.days{font-size:10.5px;color:var(--ink2);font-weight:550;white-space:nowrap}
+.cacts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button.nabtn{border:0;background:var(--wbg);color:var(--ink2);border-radius:7px;font-size:10.5px;font-weight:650;padding:2px 7px;cursor:pointer}button.nabtn:hover{background:#E3E3E8}
+.colpop{position:fixed;z-index:70;width:290px;max-height:min(480px,80vh);overflow:auto;background:rgba(255,255,255,.97);backdrop-filter:blur(20px);border-radius:14px;box-shadow:var(--sh2);border:1px solid var(--line2);padding:12px;animation:pop .18s var(--ease)}
+.colpop .pt{font-weight:700;font-size:13.5px;margin-bottom:8px}
+.colpop .pg{border-top:1px solid var(--line2);padding-top:8px;margin-top:8px}.colpop .pl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;color:var(--mut);margin-bottom:6px}
+.colpop .ps{width:100%;font-size:12.5px;margin-bottom:6px}
+.colpop .plist{display:flex;flex-direction:column;max-height:200px;overflow:auto}
+.colpop .pi{display:flex;align-items:center;gap:7px;border:0;background:none;text-align:left;padding:5px 6px;border-radius:8px;cursor:pointer;font-size:12.5px}.colpop .pi:hover{background:var(--nbg)}.colpop .pi.on{background:var(--tintbg);color:var(--tint2);font-weight:650}
+.colpop .pchips{display:flex;flex-wrap:wrap;gap:5px}
+.colpop .pc{border:0;background:var(--nbg);border-radius:14px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer}.colpop .pc:hover{background:#E8E8EE}.colpop .pc.on{background:var(--ink);color:#fff}
+.colpop .prow{display:flex;gap:6px;align-items:center}
+@media (max-width:900px){.tk .f3{left:32px;width:auto;min-width:150px;max-width:170px}.nres{display:none}.content.wide{padding-bottom:110px}}
+.colpop .pt{display:block}.colpop .pchips{flex-direction:row;align-items:center;justify-content:flex-start;margin:0}
+.tk .f1 .badge{white-space:nowrap;font-size:10.5px}
+@media (max-width:900px){.app{grid-template-columns:1fr!important}.sres{display:none}.trk .fb2 .small.mut:first-child{display:none}}
