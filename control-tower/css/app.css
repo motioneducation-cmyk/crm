@@ -263,3 +263,6 @@ button.nabtn{border:0;background:var(--wbg);color:var(--ink2);border-radius:7px;
 .colpop .pt{display:block}.colpop .pchips{flex-direction:row;align-items:center;justify-content:flex-start;margin:0}
 .tk .f1 .badge{white-space:nowrap;font-size:10.5px}
 @media (max-width:900px){.app{grid-template-columns:1fr!important}.sres{display:none}.trk .fb2 .small.mut:first-child{display:none}}
+/* v2.7.1: reload strip exactly like the Branding CRM */
+.upd{font-size:15px;font-weight:700;padding:12px 16px;gap:10px;box-shadow:0 4px 14px rgba(232,86,42,.3)}
+.upd a{color:#fff;text-decoration:underline;text-underline-offset:3px;font-weight:700}.upd a:hover{opacity:.9}
