@@ -14,11 +14,13 @@ function ago(ts) {
 }
 function paintSync() {
   const el = $('#syncpill'); if (!el || !M.data) return;
-  const sy = M.data.sync || {}, pend = M.data.pending || 0, last = sy.last_push_at;
-  const stale = !last || (Date.now() - new Date(last)) > 25 * 60 * 1000;
+  // the sheet checks in every 5 minutes (last_pull_at) and only sends data when something in it changed (last_push_at)
+  const sy = M.data.sync || {}, pend = M.data.pending || 0, push = sy.last_push_at, pull = sy.last_pull_at;
+  const seen = [push, pull].filter(Boolean).sort().pop();
+  const stale = !seen || (Date.now() - new Date(seen)) > 25 * 60 * 1000;
   el.className = 'sync ' + (stale ? 'warn' : pend ? 'busy' : 'ok');
-  el.innerHTML = `<i></i><span>${pend ? pend + ' change' + (pend > 1 ? 's' : '') + ' going to sheet' : 'Master Sheet · ' + ago(last)}</span>`;
-  el.title = `Linked to the Study Center Master sheet.\nLast sheet → portal: ${last ? fmtFull(last) : 'never'}\nLast portal → sheet check: ${sy.last_pull_at ? fmtFull(sy.last_pull_at) : 'never'}\nPortal edits are written into the sheet within 5 minutes.`;
+  el.innerHTML = `<i></i><span>${pend ? pend + ' change' + (pend > 1 ? 's' : '') + ' going to sheet' : stale ? 'Master Sheet · not checked since ' + ago(seen) : 'Master Sheet · linked · checked ' + ago(seen)}</span>`;
+  el.title = `Linked to the Study Center Master sheet. The sheet checks in every 5 minutes.\nLast check: ${seen ? fmtFull(seen) : 'never'}\nLast change sent from the sheet: ${push ? fmtFull(push) : 'never'}\nPortal edits are written into the sheet within 5 minutes.`;
 }
 function personName(id) { if (!id) return ''; const p = (M.data?.people || []).find(x => x.id === id); return p ? p.name : (S.board?.people?.[id]?.name || id); }
 function initials(n) { return String(n || '?').replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?'; }
@@ -346,8 +348,8 @@ async function checkAppVersion() {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const nv = (await r.json()).version;
     if (nv && nv !== C.version && !$('#upd')) {
-      document.body.insertAdjacentHTML('afterbegin', `<div class="upd" id="upd"><span>A new version of the Readiness Tower is available (${esc(nv)}).</span><button id="updgo">Reload now</button></div>`);
-      $('#updgo').onclick = () => { location.href = location.pathname + '?v=' + encodeURIComponent(nv) + location.hash; };
+      document.body.insertAdjacentHTML('afterbegin', `<div class="upd" id="upd"><span>A new version of the Readiness Tower is available.</span><a href="#" id="updgo">Click here to reload</a></div>`);
+      $('#updgo').onclick = e => { e.preventDefault(); location.href = location.pathname + '?v=' + encodeURIComponent(nv) + location.hash; };
     }
   } catch (e) { /* offline */ }
 }
