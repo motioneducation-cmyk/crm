@@ -19,6 +19,7 @@ function paintSync() {
   const seen = [push, pull].filter(Boolean).sort().pop();
   const stale = !seen || (Date.now() - new Date(seen)) > 25 * 60 * 1000;
   el.className = 'sync ' + (stale ? 'warn' : pend ? 'busy' : 'ok');
+  el.hidden = !stale && !pend;  // everything is live: show the pill only while a portal edit is on its way to the sheet, or if the link stops
   el.innerHTML = `<i></i><span>${pend ? pend + ' change' + (pend > 1 ? 's' : '') + ' going to sheet' : stale ? 'Master Sheet · not checked since ' + ago(seen) : 'Master Sheet · linked · checked ' + ago(seen)}</span>`;
   el.title = `Linked to the Study Center Master sheet. The sheet checks in every 5 minutes.\nLast check: ${seen ? fmtFull(seen) : 'never'}\nLast change sent from the sheet: ${push ? fmtFull(push) : 'never'}\nPortal edits are written into the sheet within 5 minutes.`;
 }
