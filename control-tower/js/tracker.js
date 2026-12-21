@@ -268,10 +268,10 @@ function nameResizer() {
 // a center whose 2027-28 workflow has not been started yet: one clear line instead of seven empty cells
 function notStartedCell(r) {
   if (r.wf && r.wf !== 'not_started') return '';
-  if (r.upcoming) return `<td colspan="7" class="nsc"><span class="nstart">Not started yet — upcoming center (not in the Master Sheet yet)</span>${M.data?.can_edit ? ` <button class="btn sm pri" onclick="event.stopPropagation();activateUpcoming('${r.row_key}','${esc(r.name).replace(/'/g, '')}')">Activate</button>` : ''}</td>`;
+  if (r.upcoming) return `<td colspan="6" class="nsc"><span class="nstart">Not started yet — upcoming center (not in the Master Sheet yet)</span>${M.data?.can_edit ? ` <button class="btn sm pri" onclick="event.stopPropagation();activateUpcoming('${r.row_key}','${esc(r.name).replace(/'/g, '')}')">Activate</button>` : ''}</td>`;
   const miss = []; if (!r.ops) miss.push('Ops POC'); if (r.ctype !== 'SIP' && !r.csm) miss.push('CSM'); if (!r.roy) miss.push('Royalty owner'); if (!r.kits) miss.push('Kits owner'); if (!r.sets) miss.push('Set owner');
   const msg = 'Workflow not started yet' + (miss.length ? ` — <b>${esc(miss.join(', '))}</b> not mapped` : '');
-  return `<td colspan="7" class="nsc"><span class="nstart ${miss.length ? '' : 'ready'}">${msg}</span>${M.data?.can_edit && r.active !== false ? ` <button class="btn sm pri" onclick="event.stopPropagation();startWorkflows(['${r.cs_id}'])">Start workflow</button>` : ''}</td>`;
+  return `<td colspan="6" class="nsc"><span class="nstart ${miss.length ? '' : 'ready'}">${msg}</span>${M.data?.can_edit && r.active !== false ? ` <button class="btn sm pri" onclick="event.stopPropagation();startWorkflows(['${r.cs_id}'])">Start workflow</button>` : ''}</td>`;
 }
 function trRow(r) {
   const ri = rowInfo(r), oc = S.optCols, st = stepsOf(r), cn = esc(r.name).replace(/'/g, '');
@@ -279,12 +279,13 @@ function trRow(r) {
     const t = r.tasks[s]; if (!t) return `<td><span class="cq">—</span></td>`;
     const kind = STAGE_KIND[s], tip = esc(stepTip(r, s, t)), canPick = M.data?.can_edit && t.status !== 'na' && t.status !== 'completed';
     const pick = (label, cls) => canPick ? `<button class="ow pick ${cls || ''}" title="Choose the person for this step" onclick="event.stopPropagation();pickPerson('${r.cs_id}','${kind}','${t.owner || ''}','${cn}','${SN[s]}')">${label}</button>` : `<span class="ow ${cls || ''}">${label}</span>`;
-    if (t.status === 'completed') return `<td><div class="cell" data-tip="${tip}"><span class="cd">✓ Done</span><span class="cdt">${fmt(t.completed_at).split(',')[0]}${t.can_undo ? ` · <button class="undo" onclick="event.stopPropagation();undoDone('${t.id}')">Undo</button>` : ''}</span></div></td>`;
-    if (t.na_marked) return `<td><div class="cell" data-tip="${tip}"><span class="cq">N/A · not required</span>${t.can_na ? `<button class="undo" data-na="${t.id}" data-on="0" data-cn="${cn}">Undo N/A</button>` : ''}</div></td>`;
-    if (t.status === 'na') return `<td><div class="cell" data-tip="${tip}"><span class="cq">N/A</span></div></td>`;
-    if (t.status === 'waiting') return `<td><div class="cell" data-tip="${tip}"><span class="cq">Waiting</span>${!t.owner ? pick('<span class="nm">Not mapped</span>') : ''}</div></td>`;
-    const acts = (t.can_done ? `<label class="chk" title="Mark Done"><input type="checkbox" data-id="${t.id}" data-v="${t.version}">Done</label>` : '') + (s === 'WEB' && t.can_na ? `<button class="nabtn" data-na="${t.id}" data-on="1" data-cn="${cn}" title="Website push is not needed for this center">N/A</button>` : '');
-    return `<td><div class="cell" data-tip="${tip}">${pendCap(t)}<div class="crow">${pick(t.owner ? esc(pname(t.owner)) : '<span class="nm">Not mapped</span>')}${acts ? `<span class="cacts">${acts}</span>` : ''}</div></div></td>`;
+    if (t.status === 'completed') return `<td class="sc"><div class="cell dn" data-tip="${tip}"><span class="cd">✓ ${fmt(t.completed_at).split(',')[0]}</span>${t.can_undo ? `<span class="cdt"><button class="undo" onclick="event.stopPropagation();undoDone('${t.id}')">Undo</button></span>` : ''}</div></td>`;
+    if (t.na_marked) return `<td class="sc"><div class="cell" data-tip="${tip}"><span class="cq">N/A · not required</span>${t.can_na ? `<button class="undo" data-na="${t.id}" data-on="0" data-cn="${cn}">Undo N/A</button>` : ''}</div></td>`;
+    if (t.status === 'na') return `<td class="sc"><div class="cell" data-tip="${tip}"><span class="cq">N/A</span></div></td>`;
+    if (t.status === 'waiting') return `<td class="sc"><div class="cell" data-tip="${tip}"><span class="cq">Waiting</span>${!t.owner ? pick('<span class="nm">Not mapped</span>') : ''}</div></td>`;
+    const n = pendDays(t), ck = t.can_done ? `<label class="chk ck" title="Tick to mark Done"><input type="checkbox" data-id="${t.id}" data-v="${t.version}"><i></i></label>` : '<span class="ck0"></span>';
+    const na = s === 'WEB' && t.can_na ? `<button class="nalnk" data-na="${t.id}" data-on="1" data-cn="${cn}" title="Website push is not needed for this center">Mark N/A</button>` : '';
+    return `<td class="sc"><div class="oc" data-tip="${tip}">${ck}<div class="ot"><span class="ost ${n >= 3 ? 'warm' : ''}">Open · ${daysWord(n)}</span>${pick(t.owner ? esc(pname(t.owner)) : '<span class="nm">Not mapped</span>')}${na}</div></div></td>`;
   };
   const opt = { session: () => `<td>${esc(r.session)}</td>`, ops: () => `<td>${esc(pname(r.ops))}</td>`, csm: () => `<td>${r.ctype === 'SIP' ? '<span class="mut">N/A</span>' : esc(pname(r.csm))}</td>`,
     fin: () => `<td class="small">R: ${esc(pname(r.roy))}<br>K: ${esc(pname(r.kits))} · S: ${esc(pname(r.sets))}</td>`,
@@ -296,7 +297,7 @@ function trRow(r) {
   const full = st.total && st.done >= st.total;
   return `<tr data-cs="${r.cs_id}" class="${S.sel.has(r.cs_id) ? 'sel' : ''}"><td class="f0">${S.me.escalate ? `<input type="checkbox" class="rsel" data-cs="${r.cs_id}" ${S.sel.has(r.cs_id) ? 'checked' : ''} ${ri.active.length ? '' : 'disabled'} aria-label="Select">` : ''}</td>
    <td class="f3 cn"><div class="nmrow"><b title="${esc(r.name)}">${esc(r.name)}</b><span class="steps ${full ? 'full' : ''}" data-tip="${st.done} of ${st.total} steps done">${st.done}/${st.total}</span></div>
-    <div class="meta">${esc(r.code)}${r.state ? ' · ' + esc(r.state) : ''}${r.ctype === 'SIP' ? '<span class="mini sip">SIP</span>' : ''}${r.tag === 'New' ? '<span class="mini new">New</span>' : ''}${ri.blocked ? '<span class="mini">Blocked</span>' : ''}</div>${withLine(r)}</td>
+    <div class="meta">${[esc(r.code), r.state ? esc(r.state) : '', r.ctype === 'SIP' ? 'SIP' : '', r.tag === 'New' ? 'New' : ''].filter(Boolean).join(' · ')}${ri.blocked ? '<span class="mini">Blocked</span>' : ''}${r.wf === 'completed' ? '<span class="alld">✓ All done</span>' : ''}</div></td>
    ${notStartedCell(r) || COLS.map(cell).join('')}${OPT.filter(o => oc.has(o[0])).map(o => opt[o[0]]()).join('')}</tr>`;
 }
 
