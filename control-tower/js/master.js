@@ -359,7 +359,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setTimeout(checkAppVersion, 5000);
 
 /* ---------------- pick a person for one step (Ravindra / Tejendra Sir) ---------------- */
-const STAGE_KIND = { FEES: 'csm', WEB: 'ops', PROG: 'ops', ORDER: 'ops', ROY: 'roy', KITS: 'kits', SETS: 'sets' };
+const STAGE_KIND = { FEES: 'csm', WEB: 'ops', PROG: 'ops', ORDER: 'sets', ROY: 'roy', KITS: 'kits', SETS: 'sets' };
 const KIND_ROLES = { ops: ['ops_poc', 'ops_manager'], csm: ['csm', 'csm_manager'], roy: ['finance'], kits: ['finance'], sets: ['finance'] };
 const KIND_LABEL = { ops: 'Operations POC', csm: 'CSM', roy: 'Royalty owner', kits: 'Kits settlement owner', sets: 'Set settlement owner' };
 async function pickPerson(csId, kind, current, centerName, stageName) {
@@ -370,7 +370,7 @@ async function pickPerson(csId, kind, current, centerName, stageName) {
     return list.map(p => `<button class="pp ${p.id === current ? 'on' : ''}" data-id="${esc(p.id)}">${avatar(p.name)}<span><b>${esc(p.name)}</b><small>${esc(p.title || ROLE_NAME[p.role] || '')}</small></span></button>`).join('') || '<p class="mut">Nobody found.</p>';
   };
   openModal(`<div class="mh"><h2>${esc(KIND_LABEL[kind])} — ${esc(centerName)}</h2><button class="x" onclick="closeModal()">✕</button></div>
-   <div class="mb"><p class="mut small" style="margin-top:0">For <b>${esc(stageName)}</b>${kind === 'ops' ? ' (also Website, Program and Order steps)' : ''}. Saved in the portal and written into the Master Sheet within 5 minutes. If the step is open, the person is notified in the portal.</p>
+   <div class="mb"><p class="mut small" style="margin-top:0">For <b>${esc(stageName)}</b>${kind === 'ops' ? ' (also the Website and Program steps)' : kind === 'sets' ? ' (also the Study Material Order step)' : ''}. Saved in the portal and written into the Master Sheet within 5 minutes. If the step is open, the person is notified in the portal.</p>
    <div class="pplist" id="pplist">${draw(false)}</div>
    <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="ppall"> Show everyone</label></div>
    <div class="mf">${current ? '<button class="btn dang" id="ppclear" style="margin-right:auto">Remove person</button>' : ''}<button class="btn" onclick="closeModal()">Cancel</button></div>`);
