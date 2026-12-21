@@ -6,7 +6,7 @@ const S = { me: null, ds: null, session: null, board: null, view: 'dashboard', f
 const STAGES = ['WEB', 'PROG', 'ROY', 'KITS', 'SETS', 'ORDER'];
 const SN = { FEES: 'Fees Finalization', WEB: 'Website Push', PROG: 'Program Creation', ROY: 'Royalty Updation', KITS: 'Kits Settlement', SETS: 'Set Settlement', ORDER: 'Study Material Order Status' };
 const SHORT = { FEES: 'Fees', WEB: 'Website', PROG: 'Program', ROY: 'Royalty', KITS: 'Kits', SETS: 'Set', ORDER: 'Order' };
-const DEPT = { FEES: 'Marketing & Sales', WEB: 'Operations', PROG: 'Operations', ROY: 'Finance', KITS: 'Finance', SETS: 'Finance', ORDER: 'Operations' };
+const DEPT = { FEES: 'Marketing & Sales', WEB: 'Operations', PROG: 'Operations', ROY: 'Finance', KITS: 'Finance', SETS: 'Finance', ORDER: 'Finance' };
 const ROLE_NAME = { management: 'Management', ops_manager: 'Ops Manager', ops_poc: 'Operations POC', finance: 'Finance', csm: 'CSM', csm_manager: 'CSM Manager', sysadmin: 'System Admin', other: 'Other', none: 'No role' };
 
 /* ---------- helpers ---------- */
