@@ -3,7 +3,7 @@
 const C = window.CT_CONFIG;
 const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
 const S = { me: null, ds: null, session: null, board: null, view: 'dashboard', filters: {}, sel: new Set(), page: 0, optCols: null, loading: false, lastLoad: 0 };
-const STAGES = ['FEES', 'WEB', 'PROG', 'ROY', 'KITS', 'SETS', 'ORDER'];
+const STAGES = ['WEB', 'PROG', 'ROY', 'KITS', 'SETS', 'ORDER'];
 const SN = { FEES: 'Fees Finalization', WEB: 'Website Push', PROG: 'Program Creation', ROY: 'Royalty Updation', KITS: 'Kits Settlement', SETS: 'Set Settlement', ORDER: 'Study Material Order Status' };
 const SHORT = { FEES: 'Fees', WEB: 'Website', PROG: 'Program', ROY: 'Royalty', KITS: 'Kits', SETS: 'Set', ORDER: 'Order' };
 const DEPT = { FEES: 'Marketing & Sales', WEB: 'Operations', PROG: 'Operations', ROY: 'Finance', KITS: 'Finance', SETS: 'Finance', ORDER: 'Operations' };
@@ -387,8 +387,8 @@ async function refreshDrawer() {
   } catch (e) { $('#tl').textContent = e.message; }
 }
 function waitingFor(r, s) {
-  const sip = r.ctype === 'SIP', deps = { WEB: ['FEES'], PROG: ['WEB'], ROY: sip ? [] : ['PROG'], KITS: sip ? [] : ['PROG'], SETS: sip ? [] : ['PROG'], ORDER: ['KITS', 'SETS'], FEES: [] }[s] || [];
-  const open = deps.flatMap(d => r.tasks[d]?.na_marked ? ['FEES'] : [d]).filter(d => r.tasks[d] && !['completed', 'na'].includes(r.tasks[d].status));
+  const sip = r.ctype === 'SIP', deps = { PROG: ['WEB'], ROY: sip ? [] : ['PROG'], KITS: sip ? [] : ['PROG'], SETS: sip ? [] : ['PROG'], ORDER: ['KITS', 'SETS'] }[s] || [];
+  const open = deps.flatMap(d => r.tasks[d]?.na_marked ? [] : [d]).filter(d => r.tasks[d] && !['completed', 'na'].includes(r.tasks[d].status));
   return open.length ? open.map(d => SN[d]).join(' and ') : 'Previous stage';
 }
 
