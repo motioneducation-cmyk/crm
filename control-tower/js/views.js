@@ -52,18 +52,25 @@ function viewDashboard(v) {
   const openCenters = new Set(act.map(t => t.row.cs_id)).size, long = act.filter(t => pendDays(t) >= 3);
   const avgOpen = act.length ? act.reduce((a, t) => a + pendDays(t), 0) / act.length : 0;
   const pct = (a, b) => b ? Math.round(a * 100 / b) : 0, J = o => esc(JSON.stringify(o));
-  const tile = (val, label, sub, f, bar, cls = '') => `<button class="dk ${cls}" data-f="${J(f)}"><div class="dl">${label}</div><div class="dv">${val}</div>${bar != null ? `<div class="dbar"><i style="width:${bar}%"></i></div>` : ''}<div class="ds">${sub}</div></button>`;
+  const IC = { c: '<path d="M4 20V6l8-3 8 3v14M9 20v-5h6v5M8 9h.01M12 9h.01M16 9h.01M8 12h.01M16 12h.01"/>', ok: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>', o: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', w: '<path d="M12 3 2 21h20L12 3z"/><path d="M12 10v4M12 17.5h.01"/>' };
+  const tile = (val, label, sub, f, ic, cls) => `<button class="dk ${cls}" data-f="${J(f)}" data-tip="${esc(sub + '\nClick to see these centers')}"><span class="dki"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC[ic]}</svg></span><span class="dkt"><b class="dv">${val}</b><span class="dl">${label}</span></span></button>`;
   const viewNote = S.me.view_all ? '' : `<div class="note info">You see the Study Centers assigned to you (${esc(ROLE_NAME[S.me.role] || '')}).</div>`;
-  let html = viewNote + `<div class="dks">
-    ${tile(R.length, 'Study Centers', `${R.filter(r => r.ctype !== 'SIP').length} Study Centers · ${R.filter(r => r.ctype === 'SIP').length} SIP${ns ? ` · ${ns} not started` : ''}`, {})}
-    ${tile(ready, 'Fully ready', `${pct(ready, R.length)}% of centers have every step done`, { wf: 'completed' }, pct(ready, R.length), 'g')}
-    ${tile(`${pct(stepsDone, stepsAll)}%`, 'Steps done', `${stepsDone} of ${stepsAll} steps across all centers`, {}, pct(stepsDone, stepsAll), 'g')}
-    ${tile(act.length, 'Open steps', `at ${openCenters} centers · ${avgOpen < 1 ? 'mostly opened today' : 'open ' + avgOpen.toFixed(1) + ' days on average'}`, { _act: true }, null, 'b')}
-    ${tile(long.length, 'Open 3+ days', long.length ? `at ${new Set(long.map(t => t.row.cs_id)).size} centers · worth a nudge` : 'nothing is waiting long', { aged: true }, null, long.length ? 'w' : '')}
+  const hr = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }) % 24;
+  const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'short' });
+  const mineOpen = S.me.pid ? act.filter(t => t.owner === S.me.pid).length : 0;
+  let html = viewNote + `<div class="hero"><div class="hdt">${today}</div><div class="hh">${hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}, ${esc((S.me.name || '').split(' ')[0])}</div>
+   <div class="hs">${pct(stepsDone, stepsAll)}% of all steps done · ${act.length} open step${act.length === 1 ? '' : 's'}${long.length ? ` · ${long.length} open 3+ days` : ''}</div>
+   <div class="hbs">${S.me.pid ? `<button class="hbtn" id="hmine">My tasks · ${mineOpen} ›</button>` : ''}${long.length ? `<button class="hbtn" data-f="${J({ aged: true })}">Open 3+ days · ${long.length} ›</button>` : ''}</div></div>
+   <div class="dks">
+    ${tile(R.length, 'Study Centers', `${R.filter(r => r.ctype !== 'SIP').length} Study Centers · ${R.filter(r => r.ctype === 'SIP').length} SIP${ns ? ` · ${ns} not started` : ''}`, {}, 'c', 'b')}
+    ${tile(ready, 'Fully ready', `${pct(ready, R.length)}% of centers have every step done`, { wf: 'completed' }, 'ok', 'g')}
+    ${tile(act.length, 'Open steps', `at ${openCenters} centers · ${avgOpen < 1 ? 'mostly opened today' : 'open ' + avgOpen.toFixed(1) + ' days on average'}`, { _act: true }, 'o', 'a')}
+    ${tile(long.length, 'Open 3+ days', long.length ? `at ${new Set(long.map(t => t.row.cs_id)).size} centers · worth a nudge` : 'nothing is waiting long', { aged: true }, 'w', 'r')}
   </div>`;
   // step progress: done / open / waiting per step
   const fun = STAGES.map(s => { const ts = T.filter(t => t.stage === s && (t.status !== 'na' || t.na_marked)); const d = ts.filter(t => t.status === 'completed' || t.na_marked).length, o = ts.filter(t => t.status === 'active'), w = ts.filter(t => t.status === 'waiting').length;
     return { s, n: ts.length, d, o: o.length, w, avg: o.length ? o.reduce((a, t) => a + pendDays(t), 0) / o.length : 0 }; });
+  html += `<div class="slab">Where open steps are</div><div class="wstrip">${fun.map((f, i) => `<button class="wsc" style="--c:${['#8E44D6', '#2BA4DA', '#E0453A', '#1F6FD8', '#EE5A2A', '#13A38B', '#B4530F'][i]}" data-f="${J({ ['s_' + f.s]: 'action' })}" data-tip="${esc(SN[f.s] + ': ' + f.o + ' open' + (f.o ? ' · avg ' + f.avg.toFixed(1) + ' days' : '') + '\nClick to see these centers')}"><b>${f.o}</b><span>${SN[f.s]}</span></button>`).join('')}</div>`;
   const seg = (f, k, n, cls, label) => n ? `<i class="${cls}" style="flex:${n}" data-f="${J({ ['s_' + f.s]: k })}" data-tip="${esc(SN[f.s] + '\n' + n + ' ' + label + ' (' + pct(n, f.n) + '%)\nClick to see these centers')}"></i>` : '';
   html += `<div class="card dc"><div class="dh"><h3>Step progress</h3><div class="lg"><span><i class="sw g"></i>Done</span><span><i class="sw b"></i>Open now</span><span><i class="sw w"></i>Waiting for an earlier step</span></div></div>
    <div class="sp7">${fun.map(f => `<div class="spr"><div class="spn"><b>${SN[f.s]}</b><span>${f.o ? `${f.o} open · ${f.avg < 1 ? 'opened today' : 'avg ' + f.avg.toFixed(1) + ' days'}` : f.d === f.n && f.n ? 'all done' : '&nbsp;'}</span></div>
@@ -94,6 +101,7 @@ function viewDashboard(v) {
   v.innerHTML = html;
   v.querySelectorAll('[data-f]').forEach(el => el.onclick = e => { e.stopPropagation(); drill(JSON.parse(el.dataset.f)); });
   v.querySelectorAll('[data-cs]').forEach(el => el.onclick = () => openCenter(el.dataset.cs));
+  if ($('#hmine')) $('#hmine').onclick = () => go('mytasks');
   v.querySelectorAll('[data-esc]').forEach(el => el.onclick = e => { e.stopPropagation(); escalate(act.filter(t => t.owner === el.dataset.esc && pendDays(t) >= 3).map(t => t.id)); });
 }
 
