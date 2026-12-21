@@ -417,3 +417,41 @@ body{background:var(--bg)}
 /* v2.10: Fees Finalization removed - 6 steps */
 .cols{grid-template-columns:repeat(7,1fr)}.wstrip{grid-template-columns:repeat(6,1fr)}
 @media (max-width:900px){.wstrip{grid-template-columns:repeat(3,1fr)}}
+
+/* v2.12: minimal, repetition-free tracker (reference design 21 Dec) */
+.tk thead th{font-size:13.5px;font-weight:650;color:var(--ink);padding:12px 10px}
+.tk thead th:not(.f0):not(.f3) .th{justify-content:center}
+.tk thead th.grp{font-size:13.5px}
+.tk .hsub{text-align:center;font-weight:500;color:#6B7280;font-size:11.5px}
+.tk .hf{opacity:0;transition:opacity .12s}
+.tk th:hover .hf,.tk .hf.on,.tk .hf:focus-visible{opacity:1}
+@media (hover:none){.tk .hf{opacity:.6}}
+.tk td{padding:12px 10px;vertical-align:middle}
+.tk td.f3{vertical-align:middle;padding-top:12px}
+.tk .cn .nmrow{display:flex;align-items:center;gap:8px}
+.tk .cn b{font-size:14.5px;font-weight:650;flex:1;min-width:0}
+.tk .cn .steps{background:none;border:0;padding:0;font-size:13px;font-weight:600;color:#6B7280;font-variant-numeric:tabular-nums}
+.tk .cn .steps.full{color:#16A34A}
+.tk .cn .meta{margin-top:3px;color:#6B7280;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk .cn .meta .alld{margin-left:6px;color:#16A34A;font-weight:600;font-size:12px}
+.tk .cn .meta .mini{margin-left:6px}
+.tk td.sc{text-align:center}
+.tk td.sc .cell{align-items:center;text-align:center}
+.tk td.sc .cq{color:#8A93A3;font-size:13px}
+.tk td.sc .cell.dn .cd{background:none;padding:0;color:#16A34A;font-weight:650;font-size:13px}
+.tk td.sc .cell.dn .cdt{color:#8A93A3;font-size:12px}
+.tk .oc{display:inline-flex;align-items:center;gap:10px;text-align:left}
+.tk .ot{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tk .ost{color:#1D4ED8;font-weight:650;font-size:13.5px;white-space:nowrap}
+.tk .ost.warm::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#F59E0B;margin-left:6px;vertical-align:middle}
+.tk .ot .ow{font-size:12.5px;color:#4B5563;background:none;border:0;padding:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+.tk .ot .ow.pick:hover{color:var(--navy2);text-decoration:underline}
+.tk .chk.ck{display:inline-flex;margin:0;padding:0;border:0;background:none;cursor:pointer}
+.tk .chk.ck input{position:absolute;opacity:0;width:1px;height:1px}
+.tk .chk.ck i{width:20px;height:20px;border:2px solid #2563EB;border-radius:5px;display:block;transition:background .12s}
+.tk .chk.ck:hover i{background:#EFF4FF}
+.tk .chk.ck input:checked+i{background:#2563EB}
+.tk .chk.ck input:focus-visible+i{outline:2px solid #93C5FD;outline-offset:2px}
+.tk .ck0{width:20px;flex:none}
+.tk .nalnk{background:none;border:0;padding:0;color:#6B7280;font-size:11.5px;text-decoration:underline;cursor:pointer;text-align:left}
+.tk .nalnk:hover{color:var(--navy2)}
