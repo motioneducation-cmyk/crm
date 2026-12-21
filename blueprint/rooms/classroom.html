@@ -19,6 +19,8 @@ button{font:inherit;cursor:pointer}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../js/config.js"></script>
 </head>
+<style>.embed header{display:none}.embed .app{grid-template-rows:minmax(0,1fr)}.embed .main{grid-template-columns:minmax(0,1fr)}.embed aside{display:none;position:absolute;right:12px;bottom:12px;width:min(340px,46%);max-height:58%;z-index:6;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25)}.embed aside.on{display:block}#xinfo{display:none}.embed #xinfo{display:block;position:absolute;top:8px;right:10px;border:0;background:none;font-size:20px;color:var(--mut)}</style>
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add('embed')</script>
 <body>
 <div id="gatebox" style="position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#eef1f6;color:#14234b;font:600 15px Inter,system-ui,sans-serif;text-align:center;padding:24px"><div id="gatemsg">Checking your sign-in…</div></div>
 <script>
@@ -71,20 +73,17 @@ aside .sub{color:var(--mut);font-size:13px;margin:0 0 14px}
   <div id="stage">
     <div id="load">Loading the 3D classroom… <span id="loadpct"></span></div>
     <div class="bar">
-      <button data-v="photo" aria-pressed="true">Photo view</button>
+      <button data-v="photo" aria-pressed="true">Room view</button>
       <button data-v="orbit" aria-pressed="false">Orbit</button>
       <button data-v="seat" aria-pressed="false">Student's seat</button>
       <button data-v="walk" aria-pressed="false">Walk</button>
       <button id="colours" aria-pressed="false">Bench heights</button>
       <button id="podium" aria-pressed="false">Podium: right</button>
-      <button id="real" aria-pressed="true">Photo-real: on</button>
-      <select id="quality" aria-label="Rendering quality"><option value="1">Performance</option><option value="2" selected>Balanced</option><option value="3">High quality</option></select>
     </div>
-    <div class="hint" id="ptinfo" style="left:auto;right:12px;bottom:12px;display:none"></div>
     <div class="hint" id="hint">Drag to look around · click anything to inspect it</div>
     <div id="pad" aria-label="Walk controls"><span></span><button data-k="f" aria-label="Forward">▲</button><span></span><button data-k="l" aria-label="Turn left">◀</button><button data-k="b" aria-label="Back">▼</button><button data-k="r" aria-label="Turn right">▶</button></div>
   </div>
-  <aside id="info">
+  <aside id="info"><button id="xinfo" aria-label="Close">×</button>
     <h2 id="iname">Classroom, 20 × 25 ft</h2>
     <p class="sub" id="isub">Built to the expert's 20 × 25 ft example: 8 rows of benches, 54″ + 66″ + 54″ across, 2′9″ aisles. Click any object to see its sizes.</p>
     <div class="legend"><span class="chip c-ok">Confirmed</span><span class="chip c-doc">Document</span><span class="chip c-est">Estimated</span><span class="chip c-pend">Pending</span><span class="chip c-photo">Seen in photo</span></div>
@@ -99,8 +98,6 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { WebGLPathTracer, DenoiseMaterial } from 'three-gpu-pathtracer';
-import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 {
 const $ = s => document.querySelector(s);
 
@@ -350,7 +347,6 @@ $('#colours').onclick = () => { const on = $('#colours').getAttribute('aria-pres
 function applyQuality(q) { renderer.setPixelRatio(Math.min(devicePixelRatio, q === 3 ? 2 : q === 2 ? 1.5 : 1)); renderer.shadowMap.enabled = q > 1;
   shadowLights.forEach((s, i) => { s.castShadow = q > 1 && (q === 3 || i < 2); s.shadow.mapSize.set(q === 3 ? 2048 : 1024, q === 3 ? 2048 : 1024); if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; } });
   scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); resize(); }
-$('#quality').onchange = e => applyQuality(+e.target.value);
 
 /* input: drag to look / orbit, wheel zoom, keys, pad */
 let drag = null, moved = 0; const keys = {};
@@ -381,24 +377,10 @@ function walkStep(dt) { const sp = 6 * dt, tr = 1.8 * dt; if (keys.arrowleft || 
 
 function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); stir(true); }
 
-/* ---------- photo-real mode: path tracing while the view is still ---------- */
-let dnRT, dnQuad, outQuad, real = true, pt = null, ptScene = true, ptCam = true, lastMove = 0, quality = 2;
-function stir(sceneChanged) { lastMove = performance.now(); ptCam = true; if (sceneChanged) ptScene = true; }
-function ensurePT() {
-  if (pt) return pt;
-  try { pt = new WebGLPathTracer(renderer); pt.bounces = 4; pt.tiles.set(2, 2); pt.minSamples = 1; pt.fadeDuration = 300; pt.renderDelay = 0; pt.dynamicLowRes = false; pt.filteredGlossyFactor = 1; pt.renderToCanvas = false;
-    // grain smoothing at the render's own resolution, then a smooth scale-up to the screen
-    dnRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-    dnQuad = new FullScreenQuad(new DenoiseMaterial({ map: null, sigma: 4, threshold: .045, kSigma: 1.4 }));
-    outQuad = new FullScreenQuad(new THREE.MeshBasicMaterial({ map: dnRT.texture })); }
-  catch (e) { console.error(e); real = false; $('#real').textContent = 'Photo-real: not supported'; $('#real').disabled = true; }
-  return pt;
-}
-$('#real').onclick = () => { real = !real; $('#real').setAttribute('aria-pressed', real); $('#real').textContent = 'Photo-real: ' + (real ? 'on' : 'off'); stir(true); };
+function stir() {}
 const ro = new ResizeObserver(resize); ro.observe(stage);
 for (const ev of ['pointermove', 'wheel']) stage.addEventListener(ev, () => { if (drag || ev === 'wheel') stir(); });
 document.querySelectorAll('.bar button, .bar select').forEach(b => b.addEventListener('click', () => stir(true)));
-$('#quality').addEventListener('change', e => { quality = +e.target.value; stir(true); });
 applyQuality(2); setMode('photo');
 const clock = new THREE.Clock(); let first = true;
 renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), .05);
@@ -408,22 +390,13 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), .05);
   if (mode === 'orbit') { camera.position.set(orbit.tx + orbit.r * Math.sin(orbit.ph) * Math.sin(orbit.th), orbit.ty + orbit.r * Math.cos(orbit.ph), orbit.tz + orbit.r * Math.sin(orbit.ph) * Math.cos(orbit.th)); camera.lookAt(orbit.tx, orbit.ty, orbit.tz); }
   else { camera.position.copy(eye); camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
   camera.updateMatrixWorld();
-  const still = performance.now() - lastMove > 450;
-  if (real && still && ensurePT()) {
-    contacts.forEach(c => c.visible = false);                        // real light makes its own contact shadows
-    if (ptScene) { pt.renderScale = quality === 3 ? 1 : quality === 2 ? .75 : .5; const env = scene.environment, glow = mat.tube.emissiveIntensity; scene.environment = null; mat.tube.emissiveIntensity = 0;
-      pt.setScene(scene, camera); scene.environment = env; mat.tube.emissiveIntensity = glow; ptScene = false; ptCam = false; }
-    else if (ptCam) { pt.updateCamera(); ptCam = false; }
-    pt.renderSample();
-    const tgt = pt.target; if (dnRT.width !== tgt.width || dnRT.height !== tgt.height) dnRT.setSize(tgt.width, tgt.height);
-    dnQuad.material.map = tgt.texture; dnQuad.material.sigma = pt.samples > 400 ? 2 : 4;
-    renderer.setRenderTarget(dnRT); dnQuad.render(renderer); renderer.setRenderTarget(null); outQuad.render(renderer);
-    $('#ptinfo').style.display = ''; $('#ptinfo').textContent = pt.samples < 60 ? `Photo-real render · ${Math.floor(pt.samples)} passes · sharpening, hold still` : `Photo-real render · ${Math.floor(pt.samples)} passes`;
-  } else {
+  {
     contacts.forEach(c => c.visible = true); fans.forEach(f => f.rotation.y += dt * 4);
-    renderer.render(scene, camera); $('#ptinfo').style.display = 'none';
+    renderer.render(scene, camera);
   }
   if (first) { first = false; $('#load').remove(); } });
+document.getElementById('xinfo').onclick=()=>document.getElementById('info').classList.remove('on');
+new MutationObserver(()=>document.getElementById('info').classList.add('on')).observe(document.getElementById('ispecs'),{childList:true});
 window.__ready = true;
 }
 </script>
