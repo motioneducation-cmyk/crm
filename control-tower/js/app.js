@@ -173,7 +173,7 @@ function renderShell() {
     <nav class="nav" id="nav"></nav>
     <div class="sidefoot">${avatar(m.name, 'lg')}<div class="who"><b>${esc(m.name)}</b><span>${m.sysadmin ? '<b class="sa">Super Admin</b> · ' : ''}${esc(ROLE_NAME[m.role] || m.role)}</span></div>
      <button class="iconbtn" id="so" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg></button></div></aside>
-   <div class="main"><header class="top"><h1 id="ttl"></h1>
+   <div class="main"><header class="top"><h1 id="ttl"></h1><div class="hslot" id="hslot"></div>
      <span class="sync" id="syncpill" title="Linked to the Study Center Master sheet"><i></i><span>Master Sheet</span></span>
      <span class="sp"></span>
      <select class="inp pill" id="sesssel" title="Academic session">${(m.sessions || []).map(s => `<option value="${s.id}" ${s.id === S.session ? 'selected' : ''}>${esc(s.name)}${s.status === 'closed' ? ' (archived)' : ''}</option>`).join('') || '<option>No session</option>'}</select>
@@ -252,7 +252,7 @@ setInterval(() => { if (S.me && !document.hidden && !$('#modal').classList.conta
 function render() {
   const v = $('#view'); if (!v) return;
   const titles = { centers: 'Study Centers', people: 'People', dashboard: 'Dashboard', tracker: 'Task Tracker', mytasks: 'My Tasks', escalations: 'Follow-ups', reports: 'Reports & Export', activity: 'Activity & Audit', admin: 'Administration' };
-  $('#ttl').textContent = titles[S.view] || ''; v.classList.toggle('wide', S.view === 'tracker'); if (S.view !== 'tracker' && typeof closeColPop === 'function') closeColPop();
+  $('#ttl').textContent = titles[S.view] || ''; const hs = $('#hslot'); if (hs) hs.innerHTML = ''; $('.top').classList.toggle('tkm', S.view === 'tracker'); v.classList.toggle('wide', S.view === 'tracker'); if (S.view !== 'tracker' && typeof closeColPop === 'function') closeColPop();
   if (!S.board) { v.innerHTML = '<p class="mut">Loading…</p>'; return; }
   const fn = { centers: viewCenters, people: viewPeople, dashboard: viewDashboard, tracker: viewTracker, mytasks: viewMyTasks, escalations: viewEscalations, reports: viewReports, activity: viewActivity, admin: viewAdmin }[S.view];
   try { fn ? fn(v) : (v.innerHTML = ''); } catch (e) { console.error(e); v.innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
