@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Infra 360° realistic reception</title>
+<meta name="claude:search" content="A walkable 3D model of a Motion study centre front office: reception counter facing the entrance, golden logo backdrop, L-shaped waiting sofa, LED screen, ACPS kiosk and two counselling cabins, built to the infrastructure standards and matched to reference photos. Orbit, take the student's seat or walk through in first person, click any bench, board or fitting to see its size and whether that size is confirmed or estimated, and compare the view with the reference photo. A photo-real mode traces real light bounces whenever the view is still. A digital twin and architectural walkthrough benchmark.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#0d1220);--card:light-dark(#fff,#151b2d);--ink:light-dark(#121826,#eef1f7);--mut:light-dark(#5d6577,#9aa3b8);--navy:#14234b;--line:light-dark(rgba(20,35,75,.12),rgba(255,255,255,.12));--tint:#1d3a8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../js/config.js"></script>
+</head>
+<body>
+<div id="gatebox" style="position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#eef1f6;color:#14234b;font:600 15px Inter,system-ui,sans-serif;text-align:center;padding:24px"><div id="gatemsg">Checking your sign-in…</div></div>
+<script>
+{ /* same sign-in as the portal: only signed-in users can open the realistic rooms */
+  const sb = window.supabase.createClient(MBP_CONFIG.url, MBP_CONFIG.key, { auth: { persistSession: true, autoRefreshToken: true } });
+  sb.auth.getUser().then(({ data }) => { if (data && data.user) document.getElementById('gatebox').remove();
+    else document.getElementById('gatemsg').innerHTML = 'Please sign in to Motion Infra 360° first.<br><br><a href="../" style="color:#1d3a8a">Open the portal to sign in</a>'; })
+    .catch(() => { document.getElementById('gatemsg').innerHTML = 'Could not check your sign-in. <a href="../" style="color:#1d3a8a">Open the portal</a>'; });
+}
+</script>
+<style>
+.app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--navy);color:#fff;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em}
+header p{margin:0;color:#c8d1ea;font-size:13px}
+header .tag{margin-left:auto;background:rgba(255,255,255,.14);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.main{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+#stage{position:relative;min-height:0;background:#cfd4dc;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+.bar{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.bar button,.bar select{pointer-events:auto;border:0;border-radius:999px;padding:8px 14px;min-height:38px;background:rgba(255,255,255,.86);color:#14234b;font-weight:600;font-size:13px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.bar button[aria-pressed=true]{background:#14234b;color:#fff}
+.bar button:focus-visible,.bar select:focus-visible{outline:3px solid #6f8dff}
+.hint{position:absolute;left:12px;bottom:12px;background:rgba(20,35,75,.82);color:#fff;font-size:12.5px;padding:7px 12px;border-radius:10px;max-width:calc(100% - 24px)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#14234b;font-weight:600;background:#dfe3ea}
+#pad{position:absolute;right:14px;bottom:14px;display:none;grid-template-columns:repeat(3,52px);gap:6px}
+#pad button{height:52px;border:0;border-radius:14px;background:rgba(255,255,255,.88);font-size:18px;color:#14234b;font-weight:700;touch-action:none}
+@media (pointer:coarse){.walk #pad{display:grid}}
+aside{background:var(--card);border-left:1px solid var(--line);overflow:auto;padding:18px}
+aside h2{font-size:17px;margin:0 0 4px}
+aside .sub{color:var(--mut);font-size:13px;margin:0 0 14px}
+.spec{border-top:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:13.5px}
+.spec b{font-weight:600}.spec span:not(.chip){color:var(--mut);grid-column:1/-1;font-size:12.5px}
+.chip{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap;align-self:start}
+.c-ok{background:rgba(52,199,89,.16);color:#1f7a37}.c-doc{background:rgba(0,122,255,.13);color:#0058b8}.c-est{background:rgba(255,149,0,.18);color:#a44a00}.c-pend{background:rgba(255,59,48,.13);color:#c4001a}.c-photo{background:rgba(120,120,135,.16);color:light-dark(#4a4a57,#c9c9d6)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+.ref{margin-top:18px}
+.ref img{width:100%;border-radius:12px;display:block}
+.ref figcaption{font-size:12.5px;color:var(--mut);margin:6px 0 0}
+.ref button{margin-top:8px;border:0;border-radius:999px;padding:8px 14px;background:var(--tint);color:#fff;font-weight:600;font-size:13px}
+.note{font-size:12.5px;color:var(--mut);border-top:1px solid var(--line);margin-top:18px;padding-top:12px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 42%}aside{border-left:0;border-top:1px solid var(--line)}header .tag{display:none}}
+</style>
+<div class="app">
+<header>
+  <div><h1>Motion Infra 360° · realistic reception</h1><p>Reception, waiting and 2 counselling cabins · realistic rooms (beta) · <a href="classroom.html" style="color:#fff">Classroom</a> · <a href="../#explore" style="color:#fff">‹ Back to portal</a></p></div>
+  <span class="tag">Beta · 21 Dec 2026</span>
+</header>
+<div class="main">
+  <div id="stage">
+    <div id="load">Loading the 3D classroom… <span id="loadpct"></span></div>
+    <div class="bar">
+      <button data-v="photo" aria-pressed="true">Photo view</button>
+      <button data-v="orbit" aria-pressed="false">Orbit</button>
+      <button data-v="seat" aria-pressed="false">Waiting sofa</button>
+      <button data-v="walk" aria-pressed="false">Walk</button>
+      <button id="real" aria-pressed="true">Photo-real: on</button>
+      <select id="quality" aria-label="Rendering quality"><option value="1">Performance</option><option value="2" selected>Balanced</option><option value="3">High quality</option></select>
+    </div>
+    <div class="hint" id="ptinfo" style="left:auto;right:12px;bottom:12px;display:none"></div>
+    <div class="hint" id="hint">Drag to look around · click anything to inspect it</div>
+    <div id="pad" aria-label="Walk controls"><span></span><button data-k="f" aria-label="Forward">▲</button><span></span><button data-k="l" aria-label="Turn left">◀</button><button data-k="b" aria-label="Back">▼</button><button data-k="r" aria-label="Turn right">▶</button></div>
+  </div>
+  <aside id="info">
+    <h2 id="iname">Reception, waiting and counselling</h2>
+    <p class="sub" id="isub">Built to the reception standards. The counter style follows the Daksh 2 photo until Drona 2 photos arrive. Click any object to see its sizes.</p>
+    <div class="legend"><span class="chip c-ok">Confirmed</span><span class="chip c-doc">Document</span><span class="chip c-est">Estimated</span><span class="chip c-pend">Pending</span><span class="chip c-photo">Seen in photo</span></div>
+    <div id="ispecs"></div>
+    <p class="note">Reference photos stay private and are not shown here. Sizes marked Estimated are read from photos or chosen to look right; they are not Motion standards. Pending items still need Tejendra Sir's answer. People never appear in the model.</p>
+  </aside>
+</div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js","three-gpu-pathtracer":"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { WebGLPathTracer, DenoiseMaterial } from 'three-gpu-pathtracer';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+{
+const $ = s => document.querySelector(s);
+
+/* ---------- sizes (feet); every value cites its status ---------- */
+const IN = 1 / 12;
+const R = { W: 25, L: 20, H: 10 };                          // reception + waiting + 2 cabins; layout is our assumption
+const PLAT = { d: -1, h: 0 };                               // no platform here (keeps the walk code shared)
+const CAB = { x0: 4.5, x1: 12.5, z: [[0, 9], [9, 18]] };    // two 9 × 8 ft counselling cabins
+const S = { ok: ['Confirmed', 'c-ok'], doc: ['Document', 'c-doc'], est: ['Estimated', 'c-est'], pend: ['Pending', 'c-pend'], photo: ['Seen in photo', 'c-photo'] };
+
+const INFO = {
+  room: { name: 'Reception, waiting and counselling', sub: 'The front office of a study centre, laid out to the standards.', specs: [
+    ['Reception placement', 'Directly facing the entrance, never to the side', 'ok', 'Expert'], ['Reception zone', '8 × 9 ft', 'ok', 'Expert; minimum or ideal still open (B1)'],
+    ['Reception + counselling + waiting', '≈ 450 sq ft', 'ok', 'Expert; minimum or ideal still open (B2)'], ['This model', '25 × 20 ft = 500 sq ft with walkways', 'est', 'Our layout to fit everything; not a standard'],
+    ['Wall paint', 'Light shade close to white: Grey Tint 8435 / Crystal Peak L105 / Virgin Lace L107', 'ok', 'Given by Ravindra, 10 Dec'], ['Colour on screen', 'Approximate', 'est', 'Use the paint codes, not the screen colour'],
+    ['Floor', '2 × 4 ft glossy marble-look tiles', 'photo', 'PH-025, PH-047']] },
+  logo: { name: 'Golden acrylic Motion logo', sub: 'Interior logo at reception (the exterior logo is red and illuminated).', specs: [
+    ['Material', 'Golden acrylic', 'ok', 'Expert: for all upcoming centres'], ['Size, thickness', '6 ft wide, 1/2″ letters', 'est', 'Not defined yet (C2)'],
+    ['White logo for new centres?', 'Open', 'pend', 'Expert also said white is fine (C1)'], ['Letters shown', 'Plain lettering, not the official artwork', 'est', 'Use the brand file']] },
+  backdrop: { name: 'Reception backdrop', sub: 'Textured white panel between dark wood columns.', specs: [
+    ['Design', 'White textured panel, dark wood pilasters', 'photo', 'Daksh 2 (PH-025) and Corporate Office (PH-047)'], ['Model design', 'Drona 2 reception', 'ok', 'Expert: for all upcoming centres. Not in the reference photos yet'],
+    ['Panel size', '10 × 9 ft', 'est', 'Read from photos']] },
+  counter: { name: 'Reception counter', sub: "Hides the receptionist's work and papers from visitors.", specs: [
+    ['Purpose', 'Front hides work and documents', 'ok', 'Expert'], ['Size', '8 ft × 2′6″', 'doc', '2025 drawing shows 3′ × 8′; size still open'],
+    ['Height', '3′6″ front, 2′6″ work desk', 'est', 'Common counter heights; not measured'], ['Style', 'White curved front with a wood-slat band', 'photo', 'Daksh 2 (PH-025); Drona 2 design still to be seen'],
+    ['Chair', 'Black executive chair', 'ok', 'Expert: furniture black, chairs black executive']] },
+  sofa: { name: 'L-shaped waiting sofa', sub: 'Six seats: four along the entrance wall, two on the return.', specs: [
+    ['Shape and seats', 'L-shaped, 5–7 seats (5 + 2 suggested)', 'ok', 'Expert; adapt to the space'], ['Colour', 'Beige with gold legs', 'photo', 'IMG_3942 reception; expert said brown is fine'],
+    ['Seat size', '2 ft per seat, 1′6″ seat height', 'est', 'Typical sofa sizes']] },
+  table: { name: 'Centre table', sub: 'In front of the waiting sofa.', specs: [['Size', '3 ft × 1′6″', 'ok', 'Expert'], ['Height', '1′4″', 'est', 'Typical'], ['Finish', 'Black', 'ok', 'Expert: furniture black']] },
+  led: { name: 'LED screen', sub: 'Plays Motion videos on loop: systems, MLA, Quiz Master, Motion Guru.', specs: [
+    ['Required', 'Yes, visible from the waiting seats', 'ok', 'Expert'], ['Size and height', '55″, centre 5′6″ from the floor', 'pend', 'Not defined yet (C6)'], ['Playlist', 'Motion videos on loop', 'ok', 'Expert; playlist owner open']] },
+  acps: { name: 'ACPS machine', sub: 'Latest model, at reception or counselling, usable by students.', specs: [
+    ['Required', 'Yes, visible and usable', 'ok', 'Expert; Launching Manual p.21'], ['Model, footprint, power', 'Kiosk 2 × 1.5 ft, 5 ft tall', 'pend', 'Not defined yet (C7)']] },
+  cabin: { name: 'Counselling cabin', sub: 'Two separate cabins next to reception.', specs: [
+    ['Number', '2, separate', 'ok', 'Expert'], ['Size', '9 × 8 ft each', 'ok', 'Expert; drawing 9′1″ × 8′. Minimum or ideal open (B3)'],
+    ['Partition', 'Half cubicle: 3 ft wood + 1 ft glass', 'ok', 'Expert'], ['Opening', '3 ft, facing reception', 'est', 'Our layout']] },
+  desk: { name: 'Counselling table', sub: 'Counsellor faces the parent and student.', specs: [
+    ['Table', "4′6″ × 2′ with a 16″ side return", 'doc', 'Expert + drawing'], ['Chairs', '1 black executive chair, 2 visitor chairs', 'ok', 'Expert: chairs black executive']] },
+  results: { name: 'Results and content wall', sub: 'What parents should see while they wait.', specs: [
+    ['Content', 'JEE/NEET results and selection ratios; triple duty; LPT; MLA; Quiz Master; Motion Guru', 'ok', 'Expert'], ['Shown here', 'Placeholder panels', 'est', 'Use the current branding files']] },
+  entrance: { name: 'Entrance', sub: 'Glass double door. Reception sits straight ahead.', specs: [
+    ['Reception in line with the door', 'Yes', 'ok', 'Expert'], ['Door', '6 ft glass double door', 'est', 'Our layout']] },
+  ceiling: { name: 'Ceiling and lights', sub: 'False ceiling with recessed lights; wood slats above reception.', specs: [
+    ['Wood ceiling over reception', 'Slatted wood band', 'photo', 'Daksh 2 (PH-025)'], ['Ceiling height', '10 ft', 'est', 'Not a standard'], ['Lights', 'Recessed panels and downlights', 'photo', 'PH-022, PH-047']] }
+};
+
+/* ---------- textures drawn in code ---------- */
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); } return t;
+}
+const noise = (g, w, h, a) => { const d = g.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const n = (Math.random() - .5) * a; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } g.putImageData(d, 0, 0); };
+const marbleTex = canvasTex(512, 1024, (g, w, h) => { g.fillStyle = '#e4d8c6'; g.fillRect(0, 0, w, h); noise(g, w, h, 8);
+  for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(170,145,115,${.05 + Math.random() * .14})`; g.lineWidth = .6 + Math.random() * 2.4; g.beginPath(); let x = Math.random() * w, y = 0; g.moveTo(x, y); while (y < h) { x += (Math.random() - .5) * 60; y += 40 + Math.random() * 60; g.lineTo(x, y); } g.stroke(); }
+  g.strokeStyle = '#c6b8a3'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3); }, [R.W / 2, R.L / 4]);
+const woodTex = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#7b5639'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 2) { g.fillStyle = `rgba(${50 + Math.random() * 40},${30 + Math.random() * 25},18,${.08 + Math.random() * .16})`; g.fillRect(x, 0, 1 + Math.random() * 2, h); } noise(g, w, h, 8); });
+const darkWoodTex = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#3b2a20'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 2) { g.fillStyle = `rgba(20,12,8,${.1 + Math.random() * .2})`; g.fillRect(x, 0, 1 + Math.random() * 2, h); } noise(g, w, h, 6); });
+const wallTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#ecebe6'; g.fillRect(0, 0, w, h); noise(g, w, h, 4); }, [6, 3]);
+const stoneTex = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#efede8'; g.fillRect(0, 0, w, h); noise(g, w, h, 18);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(150,145,135,${Math.random() * .12})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 4, 1 + Math.random() * 2); } }, [3, 3]);
+const fabricTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#d7cab6'; g.fillRect(0, 0, w, h); noise(g, w, h, 14); }, [3, 3]);
+const logoTex = canvasTex(2048, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '700 300px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MOTION', w / 2, h / 2 + 10); });
+const ledTex = canvasTex(1024, 576, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0f2a6b'); gr.addColorStop(1, '#2c5cc5'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#fff'; g.font = '700 64px Inter, sans-serif'; g.fillText('Motion Learning App', 70, 150); g.font = '400 36px Inter, sans-serif'; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('Quiz Master · Motion Guru · LPT', 70, 220);
+  g.fillStyle = '#e8482e'; g.fillRect(70, 280, 260, 70); g.fillStyle = '#fff'; g.font = '600 32px Inter, sans-serif'; g.fillText('Sample screen', 92, 326); });
+const resultsTex = canvasTex(512, 768, (g, w, h) => { g.fillStyle = '#c8202b'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '800 54px Inter, sans-serif'; g.fillText('RESULTS', 40, 90); g.font = '600 26px Inter, sans-serif'; g.fillText('JEE · NEET (placeholder)', 40, 135);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(40 + c * 110, 180 + r * 140, 92, 92); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(40 + c * 110, 280 + r * 140, 92, 12); } });
+const acpsTex = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); g.fillStyle = '#1c2a55'; g.fillRect(28, 40, 200, 300); g.fillStyle = '#fff'; g.font = '700 34px Inter, sans-serif'; g.fillText('ACPS', 80, 190);
+  g.fillStyle = '#c8202b'; g.fillRect(0, 380, w, 40); g.fillStyle = '#fff'; g.font = '700 24px Inter, sans-serif'; g.fillText('MOTION', 80, 408); });
+const contactTex = canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 6, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,.5)'); r.addColorStop(.6, 'rgba(0,0,0,.25)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+
+/* ---------- renderer, scene ---------- */
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .85;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+RectAreaLightUniformsLib.init();
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#d9dde3');
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(renderer), .04).texture; scene.environmentIntensity = .25;
+const camera = new THREE.PerspectiveCamera(62, 1, .1, 200);
+
+const M = (o) => new THREE.MeshStandardMaterial(o);
+const mat = {
+  floor: M({ map: marbleTex, roughness: .18 }), wall: M({ map: wallTex, roughness: .9 }), ceil: M({ color: '#f4f4f2', roughness: .95 }),
+  stone: M({ map: stoneTex, roughness: .85 }), wood: M({ map: woodTex, roughness: .5 }), darkWood: M({ map: darkWoodTex, roughness: .45 }),
+  corian: M({ color: '#f3f2ef', roughness: .25 }), black: M({ color: '#18191b', roughness: .45 }), leather: M({ color: '#141416', roughness: .55 }),
+  fabric: M({ map: fabricTex, roughness: .95 }), teal: M({ color: '#2f5b63', roughness: .9 }), gold: M({ color: '#c8a24c', roughness: .28, metalness: 1 }),
+  logo: M({ map: logoTex, color: '#d8b25a', roughness: .25, metalness: 1, alphaTest: .5 }), glass: M({ color: '#cfe3ee', roughness: .04, transparent: true, opacity: .22 }),
+  steel: M({ color: '#b9bcc0', roughness: .3, metalness: .9 }), led: M({ map: ledTex, emissive: '#ffffff', emissiveMap: ledTex, emissiveIntensity: .7, roughness: .15 }),
+  results: M({ map: resultsTex, roughness: .6 }), acps: M({ map: acpsTex, roughness: .4 }), screen: M({ color: '#0b0c10', roughness: .1 }),
+  tube: M({ color: '#ffffff', emissive: '#fff8ee', emissiveIntensity: 3 }), day: new THREE.MeshStandardMaterial({ color: '#000', emissive: '#f4f8ff', emissiveIntensity: 2.2 }),
+  contact: new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false })
+};
+const pick = [], solids = [], contacts = [], fans = [], shadowLights = [];
+function box(w, h, d, m, x, y, z, info, parent = scene, shadow = true, round = 0) {
+  const mesh = new THREE.Mesh(round ? new RoundedBoxGeometry(w, h, d, 3, Math.min(round, w / 2, h / 2, d / 2)) : new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z);
+  mesh.castShadow = shadow; mesh.receiveShadow = true; if (info) { mesh.userData.info = info; pick.push(mesh); } parent.add(mesh); return mesh;
+}
+function contact(w, d, x, z) { const c = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat.contact); c.rotation.x = -Math.PI / 2; c.position.set(x, .006, z); scene.add(c); contacts.push(c); }
+
+/* room shell: backdrop wall at z=0, entrance wall at z=L */
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(R.W, R.L), mat.floor); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, R.L / 2); floor.receiveShadow = true; floor.userData.info = 'room'; pick.push(floor); scene.add(floor);
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(R.W, R.L), mat.ceil); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, R.H, R.L / 2); ceil.userData.info = 'ceiling'; pick.push(ceil); scene.add(ceil);
+function wall(w, x, z, ry, holes = []) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, R.H); sh.lineTo(-w / 2, R.H); sh.lineTo(-w / 2, 0);
+  for (const [hx, hy, hw, hh] of holes) { const p = new THREE.Path(); p.moveTo(hx, hy); p.lineTo(hx, hy + hh); p.lineTo(hx + hw, hy + hh); p.lineTo(hx + hw, hy); p.lineTo(hx, hy); sh.holes.push(p); }
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat.wall); m.receiveShadow = true; m.userData.info = 'room'; pick.push(m); g.add(m);
+  const cuts = holes.map(([hx, , hw]) => [hx, hx + hw]).sort((a, b) => a[0] - b[0]); let a = -w / 2;
+  for (const [c0, c1] of [...cuts, [w / 2, w / 2]]) { const len = c0 - a; if (len > .01) { const sk = new THREE.Mesh(new THREE.BoxGeometry(len, 4 * IN, .04), mat.darkWood); sk.position.set(a + len / 2, 2 * IN, .02); g.add(sk); } a = c1; }
+  return g;
+}
+wall(R.W, 0, 0, 0);
+wall(R.W, 0, R.L, Math.PI, [[-3, 0, 6, 7.6]]);                     // entrance wall; seen from inside, local x runs right→left, the 6 ft opening is centred
+wall(R.L, -R.W / 2, R.L / 2, Math.PI / 2);
+wall(R.L, R.W / 2, R.L / 2, -Math.PI / 2);
+solids.push([-13.5, -12.35, -1, 21], [12.35, 13.5, -1, 21], [-13.5, 13.5, -1, .15], [-13.5, -3, 19.85, 21], [3, 13.5, 19.85, 21]);
+
+/* entrance: glass double door, daylight beyond */
+{ const z = R.L - .02;
+  for (const s of [-1, 1]) { const leaf = box(2.95, 7.5, .06, mat.glass, s * 1.5, 3.75, z, 'entrance', scene, false); box(.05, 1.6, .05, mat.steel, s * .25, 3.6, z - .12, 'entrance'); }
+  box(6.3, .2, .25, mat.black, 0, 7.6, z, 'entrance'); for (const s of [-1, 1]) box(.15, 7.6, .25, mat.black, s * 3.05, 3.8, z, 'entrance');
+  const day = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), mat.day); day.position.set(0, 4, R.L + 2.5); day.rotation.y = Math.PI; scene.add(day);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(9, 2), M({ color: '#bfc3b9', roughness: 1 })); sky.rotation.x = -Math.PI / 2; sky.position.set(0, -.01, R.L + 1); scene.add(sky); }
+
+/* backdrop: textured white stone panel, dark wood pilasters, golden acrylic letters */
+const bd = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), mat.stone); bd.position.set(0, 4.5, .06); bd.userData.info = 'backdrop'; pick.push(bd); scene.add(bd);
+for (const s of [-1, 1]) box(1.6, R.H, .5, mat.darkWood, s * 5.8, R.H / 2, .25, 'backdrop');
+for (const [dz, m] of [[.0, M({ map: logoTex, color: '#6b5426', roughness: .5, metalness: .8, alphaTest: .5 })], [.045, mat.logo]]) {
+  const lg = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.5), m); lg.position.set(0, 6.4, .1 + dz); lg.userData.info = 'logo'; pick.push(lg); scene.add(lg); }
+
+/* wood slat ceiling band over the reception zone */
+for (let i = 0; i < 22; i++) box(.22, .18, 9, mat.wood, -5.25 + i * .5, R.H - .3, 4.5, 'ceiling', scene, false);
+box(11.4, .06, 9, mat.darkWood, 0, R.H - .18, 4.5, 'ceiling', scene, false);
+
+/* reception counter: white curved front, wood-slat band, white top; work desk behind */
+{ const cz = 6.2, len = 8, d = 2.5, h = 3.5;
+  const r = d / 2, xb = len / 2 - len * .38, x0 = -len / 2 + r;                                   // white front with a round left end
+  box(xb - x0, h - .1, d, mat.corian, (x0 + xb) / 2, (h - .1) / 2, cz, 'counter', scene, true, .06);
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h - .1, 48, 1, false, Math.PI, Math.PI), mat.corian); cyl.position.set(x0, (h - .1) / 2, cz); cyl.castShadow = cyl.receiveShadow = true; cyl.userData.info = 'counter'; pick.push(cyl); scene.add(cyl);
+  const band = box(len * .38, h - .1, d - .3, mat.wood, len / 2 - len * .19, (h - .1) / 2, cz - .1, 'counter', scene, true, .08);
+  for (let i = 0; i < 7; i++) box(len * .38 + .02, .07, .05, mat.darkWood, len / 2 - len * .19, .45 + i * .42, cz + d / 2 - .22, 'counter', scene, false);
+  box(len + .3 - r, .12, d + .35, mat.corian, r / 2, h + .02, cz - .05, 'counter', scene, true, .05); const tc = new THREE.Mesh(new THREE.CylinderGeometry(r + .17, r + .17, .12, 48, 1, false, Math.PI, Math.PI), mat.corian); tc.position.set(x0, h + .02, cz - .05); tc.castShadow = true; scene.add(tc);
+  box(len - .6, .1, 2, mat.corian, 0, 2.5, cz - 2.15, 'counter', scene, true, .04);               // work desk 2'6"
+  box(1.7, 1.05, .08, mat.screen, -1.4, 3.15, cz - 2.6, 'counter'); box(.2, .5, .2, mat.black, -1.4, 2.75, cz - 2.5, 'counter');
+  contact(len + 1, d + 1, 0, cz); solids.push([-4.3, 4.3, cz - 3.4, cz + 1.4]); }
+function execChair(x, z, ry, info) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  box(1.6, .3, 1.6, mat.leather, 0, 1.6, 0, info, g, true, .12); box(1.5, 2.3, .3, mat.leather, 0, 3, -.72, info, g, true, .12);
+  box(.12, 1.1, .12, mat.steel, 0, 1, 0, info, g); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; box(.9, .08, .12, mat.black, Math.cos(a) * .45, .25, Math.sin(a) * .45, info, g).rotation.y = -a; }
+  contact(2, 2, x, z); }
+function visitorChair(x, z, ry, info) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  box(1.5, .25, 1.5, mat.leather, 0, 1.55, 0, info, g, true, .1); box(1.45, 1.4, .22, mat.leather, 0, 2.5, -.65, info, g, true, .1);
+  for (const [a, b] of [[-.6, -.6], [.6, -.6], [-.6, .6], [.6, .6]]) box(.07, 1.45, .07, mat.steel, a, .72, b, info, g); contact(1.8, 1.8, x, z); }
+execChair(.8, 3.4, 0, 'counter');
+
+/* L-shaped waiting sofa: 4 seats along the entrance wall, 2 on the left-wall return */
+function sofa(x, z, seats, ry) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); const w = seats * 2;
+  box(w, .9, 2.6, mat.fabric, 0, .85, 0, 'sofa', g, true, .12); box(w, 1.5, .55, mat.fabric, 0, 1.9, -1.02, 'sofa', g, true, .15);
+  for (let i = 0; i < seats; i++) { box(1.92, .35, 2.1, mat.fabric, -w / 2 + 1 + i * 2, 1.45, .2, 'sofa', g, true, .14); box(1.8, 1.1, .4, i % 2 ? mat.teal : mat.fabric, -w / 2 + 1 + i * 2, 2.1, -.6, 'sofa', g, true, .16); }
+  for (const lx of [-w / 2 + .3, w / 2 - .3]) for (const lz of [-1, 1]) { const l = box(.09, .45, .09, mat.gold, lx, .22, lz, 'sofa', g); l.rotation.z = lx < 0 ? .12 : -.12; }
+  contact(w + .8, 3.2, 0, 0); }
+sofa(-8.1, R.L - 1.45, 4, Math.PI); contacts.at(-1).position.set(-8.1, .006, R.L - 1.45);
+sofa(-11.05, 14.2, 2, Math.PI / 2); contacts.at(-1).position.set(-11.05, .006, 14.2); contacts.at(-1).rotation.z = Math.PI / 2;
+solids.push([-12.5, -4, 17.2, 20], [-12.5, -9.6, 11.8, 20]);
+box(3, .1, 1.5, mat.black, -7.6, 1.3, 15.1, 'table', scene, true, .04); box(2.6, .1, 1.1, mat.black, -7.6, .35, 15.1, 'table');
+for (const [a, b] of [[-1.35, -.6], [1.35, -.6], [-1.35, .6], [1.35, .6]]) box(.08, 1.25, .08, mat.gold, -7.6 + a, .64, 15.1 + b, 'table');
+contact(3.6, 2.2, -7.6, 15.1); solids.push([-9.1, -6.1, 14.35, 15.85]);
+
+/* LED screen on the backdrop wall, left of the counter, visible from the sofa */
+box(4.2, 2.45, .15, mat.black, -9.5, 5.5, .1, 'led'); const led = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.25), mat.led); led.position.set(-9.5, 5.5, .19); led.userData.info = 'led'; pick.push(led); scene.add(led);
+/* results wall on the left wall */
+const res = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 5.1), mat.results); res.position.set(-R.W / 2 + .03, 5.2, 6.2); res.rotation.y = Math.PI / 2; res.userData.info = 'results'; pick.push(res); scene.add(res);
+/* ACPS kiosk left of the counter */
+{ const g = new THREE.Group(); g.position.set(-5.9, 0, 3.6); g.rotation.y = .35; scene.add(g); box(1.9, 5, 1.3, mat.acps, 0, 2.5, 0, 'acps', g, true, .1); box(1.5, 1.1, .05, mat.screen, 0, 3.9, .68, 'acps', g); contact(2.4, 1.8, -5.9, 3.6); solids.push([-7, -4.8, 2.8, 4.4]); }
+
+/* counselling cabins: 3 ft wood + 1 ft glass half partitions, 3 ft openings facing reception */
+function partition(x0, z0, x1, z1) { const len = Math.hypot(x1 - x0, z1 - z0), ang = Math.atan2(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  const w = box(.25, 3, len, mat.darkWood, cx, 1.5, cz, 'cabin'); w.rotation.y = ang; const g = box(.06, 1, len, mat.glass, cx, 3.5, cz, 'cabin', scene, false); g.rotation.y = ang;
+  const cap = box(.3, .08, len, mat.steel, cx, 4.02, cz, 'cabin'); cap.rotation.y = ang; solids.push([Math.min(x0, x1) - .15, Math.max(x0, x1) + .15, Math.min(z0, z1) - .15, Math.max(z0, z1) + .15]); }
+for (const [z0, z1] of CAB.z) { partition(CAB.x0, z0, CAB.x0, z1 - 3); partition(CAB.x0, z1, CAB.x1, z1);
+  const zc = (z0 + z1) / 2, tx = CAB.x1 - 2.4;
+  box(2, .1, 4.5, mat.corian, tx, 2.5, zc, 'desk', scene, true, .04); box(1.33, .1, 1.6, mat.corian, tx + .3, 2.5, zc - 2.25 - .8 + .1, 'desk');   // table + 16" return
+  box(1.9, 2.4, .08, mat.black, tx, 1.2, zc + 2.2, 'desk'); box(1.9, 2.4, .08, mat.black, tx, 1.2, zc - 2.2, 'desk'); box(.08, 1.6, 4.4, mat.black, tx - .95, 1.6, zc, 'desk');
+  box(1.4, .9, .06, mat.screen, tx + .5, 3.1, zc + 1.2, 'desk').rotation.y = -1.2;
+  execChair(CAB.x1 - .9, zc, -Math.PI / 2, 'desk'); visitorChair(tx - 2.2, zc - 1, Math.PI / 2, 'desk'); visitorChair(tx - 2.2, zc + 1.1, Math.PI / 2, 'desk');
+  contact(2.6, 5, tx, zc); solids.push([tx - 1.1, tx + 1.1, zc - 2.4, zc + 2.4]); }
+
+/* lights: recessed panels (area lights), downlight discs, daylight through the door */
+scene.add(new THREE.HemisphereLight('#ffffff', '#b9b2a4', .2));
+const area = [];
+for (const [x, z, w, d, i] of [[0, 9.8, 7, .3, 2.2], [-7.8, 14, 5, .3, 2], [8.5, 4.5, 3, .3, 1.6], [8.5, 13.5, 3, .3, 1.6]]) {
+  const l = new THREE.RectAreaLight('#fff4e6', i, w, d); l.position.set(x, R.H - .1, z); l.rotation.x = -Math.PI / 2; scene.add(l); area.push(l);
+  box(w + .2, .04, d + .2, mat.tube, x, R.H - .03, z, 'ceiling', scene, false); }
+for (const x of [-3.5, 0, 3.5]) { const d = new THREE.Mesh(new THREE.CircleGeometry(.22, 24), mat.tube); d.rotation.x = Math.PI / 2; d.position.set(x, R.H - .32, 4.5); scene.add(d);
+  const s = new THREE.SpotLight('#fff1dc', 10, 18, .7, .7, 1.2); s.position.set(x, R.H - .35, 4.5); s.target.position.set(x, 0, 4.5); scene.add(s, s.target); shadowLights.push(s); }
+for (const [x, z] of [[-8, 15], [8.5, 9]]) { const s = new THREE.SpotLight('#fff4e6', 14, 22, 1.2, .9, 1.2); s.position.set(x, R.H - .2, z); s.target.position.set(x, 0, z); s.castShadow = true; s.shadow.bias = -.0004; s.shadow.normalBias = .02; scene.add(s, s.target); shadowLights.push(s); }
+const doorLight = new THREE.RectAreaLight('#eef4ff', 3.2, 6, 7.4); doorLight.position.set(0, 3.8, R.L + .05); doorLight.rotation.y = 0; doorLight.lookAt(0, 3.8, 0); scene.add(doorLight);
+
+/* ---------- views ---------- */
+let mode = 'photo', yaw = 0, pitch = 0, orbit = { r: 30, th: .5, ph: 1.0, tx: 0, ty: 2, tz: 10 };
+const eye = new THREE.Vector3();
+const VIEWS = {
+  photo: () => setEye(0, 5.3, 18.4, 0, -.06),                         // just inside the entrance, facing the counter
+  seat: () => setEye(-6.6, 3.7, 18.2, .32, -.04),                     // seated on the waiting sofa, facing the LED
+  walk: () => setEye(0, 5.3, 18, 0, -.05) };
+function setEye(x, y, z, yw, pt) { eye.set(x, y, z); yaw = yw; pitch = pt; }
+function setMode(m) { mode = m; document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === m));
+  stage.classList.toggle('walk', m === 'walk'); if (VIEWS[m]) VIEWS[m]();
+  const wp = new THREE.Vector3(); scene.traverse(o => { if (o.isMesh && o.userData.info === 'ceiling' && o.getWorldPosition(wp).y > 8) o.visible = m !== 'orbit'; });
+  $('#hint').textContent = m === 'walk' ? 'Walk: W A S D or arrow keys (or the pad) · drag to look · click to inspect' : m === 'orbit' ? 'Drag to rotate · scroll or pinch to zoom · click anything to inspect' : 'Drag to look around · click anything to inspect'; }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setMode(b.dataset.v));
+
+function applyQuality(q) { renderer.setPixelRatio(Math.min(devicePixelRatio, q === 3 ? 2 : q === 2 ? 1.5 : 1)); renderer.shadowMap.enabled = q > 1;
+  shadowLights.forEach((s, i) => { s.castShadow = q > 1 && (q === 3 || i < 2); s.shadow.mapSize.set(q === 3 ? 2048 : 1024, q === 3 ? 2048 : 1024); if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; } });
+  scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); resize(); }
+$('#quality').onchange = e => applyQuality(+e.target.value);
+
+/* input: drag to look / orbit, wheel zoom, keys, pad */
+let drag = null, moved = 0; const keys = {};
+stage.addEventListener('pointerdown', e => { if (e.target.closest('.bar,#pad')) return; drag = { x: e.clientX, y: e.clientY }; moved = 0; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy); drag = { x: e.clientX, y: e.clientY };
+  if (mode === 'orbit') { orbit.th -= dx * .006; orbit.ph = Math.min(1.5, Math.max(.2, orbit.ph - dy * .006)); } else { yaw -= dx * .004; pitch = Math.min(1.2, Math.max(-1.2, pitch - dy * .004)); } });
+stage.addEventListener('pointerup', e => { if (drag && moved < 6 && !e.target.closest('.bar,#pad')) inspect(e); drag = null; });
+stage.addEventListener('wheel', e => { e.preventDefault(); if (mode === 'orbit') orbit.r = Math.min(40, Math.max(6, orbit.r * (1 + e.deltaY * .001))); else camera.fov = Math.min(80, Math.max(35, camera.fov + e.deltaY * .02)), camera.updateProjectionMatrix(); }, { passive: false });
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase()) && mode === 'walk') e.preventDefault(); });
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+document.querySelectorAll('#pad button').forEach(b => { const k = { f: 'w', b: 's', l: 'arrowleft', r: 'arrowright' }[b.dataset.k];
+  b.addEventListener('pointerdown', e => { e.stopPropagation(); keys[k] = true; }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => keys[k] = false); });
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+function inspect(e) { const r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera); const hit = ray.intersectObjects(pick, false)[0]; if (hit) show(hit.object.userData.info); }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function show(key) { const it = INFO[key] || INFO.room; $('#iname').textContent = it.name; $('#isub').textContent = it.sub;
+  $('#ispecs').innerHTML = it.specs.map(([k, v, s, src]) => `<div class="spec"><b>${esc(k)}: ${esc(v)}</b><span class="chip ${S[s][1]}">${S[s][0]}</span><span>${esc(src)}</span></div>`).join(''); }
+show('room');
+
+/* walking with collisions; platform raises the eye */
+const free = (x, z) => !solids.some(([x0, x1, z0, z1]) => x > x0 - .7 && x < x1 + .7 && z > z0 - .7 && z < z1 + .7);
+function walkStep(dt) { const sp = 6 * dt, tr = 1.8 * dt; if (keys.arrowleft || keys.q) yaw += tr; if (keys.arrowright || keys.e) yaw -= tr;
+  let f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0), s = (keys.d ? 1 : 0) - (keys.a ? 1 : 0); if (!f && !s) return;
+  const nx = eye.x + (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, nz = eye.z + (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp;
+  if (free(nx, eye.z)) eye.x = nx; if (free(eye.x, nz)) eye.z = nz; eye.y += ((eye.z < PLAT.d ? PLAT.h : 0) + 5.3 - eye.y) * .2; }
+
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); stir(true); }
+
+/* ---------- photo-real mode: path tracing while the view is still ---------- */
+let dnRT, dnQuad, outQuad, real = true, pt = null, ptScene = true, ptCam = true, lastMove = 0, quality = 2;
+function stir(sceneChanged) { lastMove = performance.now(); ptCam = true; if (sceneChanged) ptScene = true; }
+function ensurePT() {
+  if (pt) return pt;
+  try { pt = new WebGLPathTracer(renderer); pt.bounces = 4; pt.tiles.set(2, 2); pt.minSamples = 1; pt.fadeDuration = 300; pt.renderDelay = 0; pt.dynamicLowRes = false; pt.filteredGlossyFactor = 1; pt.renderToCanvas = false;
+    // grain smoothing at the render's own resolution, then a smooth scale-up to the screen
+    dnRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    dnQuad = new FullScreenQuad(new DenoiseMaterial({ map: null, sigma: 4, threshold: .045, kSigma: 1.4 }));
+    outQuad = new FullScreenQuad(new THREE.MeshBasicMaterial({ map: dnRT.texture })); }
+  catch (e) { console.error(e); real = false; $('#real').textContent = 'Photo-real: not supported'; $('#real').disabled = true; }
+  return pt;
+}
+$('#real').onclick = () => { real = !real; $('#real').setAttribute('aria-pressed', real); $('#real').textContent = 'Photo-real: ' + (real ? 'on' : 'off'); stir(true); };
+const ro = new ResizeObserver(resize); ro.observe(stage);
+for (const ev of ['pointermove', 'wheel']) stage.addEventListener(ev, () => { if (drag || ev === 'wheel') stir(); });
+document.querySelectorAll('.bar button, .bar select').forEach(b => b.addEventListener('click', () => stir(true)));
+$('#quality').addEventListener('change', e => { quality = +e.target.value; stir(true); });
+applyQuality(2); setMode('photo');
+const clock = new THREE.Clock(); let first = true;
+renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), .05);
+  const moving = mode === 'walk' && ['w', 's', 'a', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some(k => keys[k]);
+  if (moving) stir();
+  if (mode === 'walk') walkStep(dt);
+  if (mode === 'orbit') { camera.position.set(orbit.tx + orbit.r * Math.sin(orbit.ph) * Math.sin(orbit.th), orbit.ty + orbit.r * Math.cos(orbit.ph), orbit.tz + orbit.r * Math.sin(orbit.ph) * Math.cos(orbit.th)); camera.lookAt(orbit.tx, orbit.ty, orbit.tz); }
+  else { camera.position.copy(eye); camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
+  camera.updateMatrixWorld();
+  const still = performance.now() - lastMove > 450;
+  if (real && still && ensurePT()) {
+    contacts.forEach(c => c.visible = false);                        // real light makes its own contact shadows
+    if (ptScene) { pt.renderScale = quality === 3 ? 1 : quality === 2 ? .75 : .5; const env = scene.environment, glow = mat.tube.emissiveIntensity; scene.environment = null; mat.tube.emissiveIntensity = 0;
+      pt.setScene(scene, camera); scene.environment = env; mat.tube.emissiveIntensity = glow; ptScene = false; ptCam = false; }
+    else if (ptCam) { pt.updateCamera(); ptCam = false; }
+    pt.renderSample();
+    const tgt = pt.target; if (dnRT.width !== tgt.width || dnRT.height !== tgt.height) dnRT.setSize(tgt.width, tgt.height);
+    dnQuad.material.map = tgt.texture; dnQuad.material.sigma = pt.samples > 400 ? 2 : 4;
+    renderer.setRenderTarget(dnRT); dnQuad.render(renderer); renderer.setRenderTarget(null); outQuad.render(renderer);
+    $('#ptinfo').style.display = ''; $('#ptinfo').textContent = pt.samples < 60 ? `Photo-real render · ${Math.floor(pt.samples)} passes · sharpening, hold still` : `Photo-real render · ${Math.floor(pt.samples)} passes`;
+  } else {
+    contacts.forEach(c => c.visible = true); fans.forEach(f => f.rotation.y += dt * 4);
+    renderer.render(scene, camera); $('#ptinfo').style.display = 'none';
+  }
+  if (first) { first = false; $('#load').remove(); } });
+window.__ready = true;
+}
+</script>
+</body>
+</html>
