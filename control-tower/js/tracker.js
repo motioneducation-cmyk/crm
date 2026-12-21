@@ -144,7 +144,7 @@ function viewTracker(v) {
    <div class="tbar fb1 ${S.fopen ? 'open' : ''}">
     <label class="srch">${ic.s}<input type="search" placeholder="Search center, code, city" data-k="q" value="${esc(f.q || '')}"></label><button class="btn sm mfil" type="button">Filters ▾</button>
     <select class="tsel ${f.state ? 'on' : ''}" data-k="state"><option value="">All states</option>${states.map(s => `<option ${f.state === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
-    <select class="tsel ${f.steps ? 'on' : ''}" data-k="steps"><option value="">Steps done: any</option>${[['all', 'All steps done'], ['ge:6', '6 or more done'], ['ge:5', '5 or more done'], ['ge:3', '3 or more done'], ['lt:3', 'Less than 3 done'], ['lt:2', 'Less than 2 done'], ['eq:0', 'None done yet']].map(([k, l]) => `<option value="${k}" ${f.steps === k ? 'selected' : ''}>${l}</option>`).join('')}${f.steps && !['all', 'ge:6', 'ge:5', 'ge:3', 'lt:3', 'lt:2', 'eq:0'].includes(f.steps) ? `<option value="${esc(f.steps)}" selected>${esc(stepsLabel(f.steps))}</option>` : ''}</select>
+    <select class="tsel ${f.steps ? 'on' : ''}" data-k="steps"><option value="">Steps: any</option>${[['all', 'All steps done'], ['ge:6', '6 or more done'], ['ge:5', '5 or more done'], ['ge:3', '3 or more done'], ['lt:3', 'Less than 3 done'], ['lt:2', 'Less than 2 done'], ['eq:0', 'None done yet']].map(([k, l]) => `<option value="${k}" ${f.steps === k ? 'selected' : ''}>${l}</option>`).join('')}${f.steps && !['all', 'ge:6', 'ge:5', 'ge:3', 'lt:3', 'lt:2', 'eq:0'].includes(f.steps) ? `<option value="${esc(f.steps)}" selected>${esc(stepsLabel(f.steps))}</option>` : ''}</select>
     ${S.me.pid ? `<label class="tog ${f.mine ? 'on' : ''}"><input type="checkbox" data-k="mine" ${f.mine ? 'checked' : ''}>Only mine</label>` : ''}
     ${chipList.filter(([k]) => !['q', 'state', 'steps', 'mine'].includes(k)).map(([k, l]) => `<span class="chip fc">${esc(l)}<button data-rm="${k}" aria-label="Remove">✕</button></span>`).join('')}
     ${chipList.length ? '<button class="lnk" id="clr">Clear all</button>' : ''}
@@ -163,11 +163,12 @@ function viewTracker(v) {
     <tr class="r2"><th>${hf('KITS', 'Kits Settlement')}</th><th>${hf('SETS', 'Set Settlement')}</th></tr></thead><tbody>
     ${pageRows.map(r => trRow(r)).join('') || `<tr><td colspan="20" class="mut" style="padding:20px">No Study Centers match these filters.</td></tr>`}</tbody></table></div>
    ${pages > 1 ? `<div class="pager">Page ${S.page + 1} of ${pages} <button class="btn sm" id="pp" ${S.page ? '' : 'disabled'}>‹ Prev</button><button class="btn sm" id="pn" ${S.page < pages - 1 ? '' : 'disabled'}>Next ›</button></div>` : ''}</div>`;
+  const bar = v.querySelector('.tbar'), hs = $('#hslot'); if (hs && bar) hs.replaceChildren(bar);
   const setF = (k, val) => { const f2 = { ...S.filters }; if (val === undefined || val === '' || val === false) delete f2[k]; else f2[k] = val; S.filters = f2; S.page = 0; };
-  v.querySelectorAll('.fb1 [data-k]').forEach(el => { el.oninput = el.onchange = () => { const k = el.dataset.k; setF(k, el.type === 'checkbox' ? el.checked : el.value);
+  bar.querySelectorAll('[data-k]').forEach(el => { el.oninput = el.onchange = () => { const k = el.dataset.k; setF(k, el.type === 'checkbox' ? el.checked : el.value);
     if (el.type === 'search') { clearTimeout(S._qt); S._qt = setTimeout(() => { render(); const i = $('[data-k=q]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); } else render(); }; });
-  v.querySelector('.mfil').onclick = () => { S.fopen = !S.fopen; v.querySelector('.fb1').classList.toggle('open', S.fopen); };
-  v.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { setF(b.dataset.rm); render(); });
+  bar.querySelector('.mfil').onclick = () => { S.fopen = !S.fopen; bar.classList.toggle('open', S.fopen); };
+  bar.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { setF(b.dataset.rm); render(); });
   if ($('#clr')) $('#clr').onclick = () => { S.filters = {}; S.page = 0; render(); };
   $('#srt').onchange = e => { S.sort = e.target.value; render(); };
   $('#xls').onclick = () => exportRows(list, 'xlsx');
