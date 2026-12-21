@@ -47,60 +47,54 @@ function fval(k, v) { if (k === 'stage') return SN[v]; if (k === 'owner' || k ==
 /* ---------------- Dashboard ---------------- */
 function viewDashboard(v) {
   const R = rows(), T = allTasks(), act = T.filter(t => t.status === 'active');
-  const centers = R.length, comp = R.filter(r => r.wf === 'completed').length, inprog = R.filter(r => r.wf === 'in_progress').length, ns = R.filter(r => r.wf === 'not_started').length;
-  const ovd = act.filter(t => t.elapsed > t.sla), crit = act.filter(t => tstate(t) === 'crit');
-  const ordDone = R.filter(r => r.tasks.ORDER?.status === 'completed').length;
-  const doneT = T.filter(t => t.status === 'completed'), within = doneT.filter(t => t.elapsed <= t.sla).length;
-  const withinPct = doneT.length ? Math.round(within * 100 / doneT.length) : 0;
-  const centersOvd = new Set(ovd.map(t => t.row.cs_id)).size;
-  const unresolvedEsc = R.reduce((a, r) => a + (r.open_escalations ? 1 : 0), 0);
-  const k = (val, l, s, f, cls = '') => `<button class="kpi ${cls}" data-f='${esc(JSON.stringify(f))}'><div class="v">${val}</div><div class="l">${l}</div>${s ? `<div class="s">${s}</div>` : ''}</button>`;
+  const st = R.map(r => stepsOf(r)), ns = R.filter(r => !r.wf || r.wf === 'not_started').length;
+  const ready = R.filter(r => r.wf === 'completed').length, stepsDone = st.reduce((a, x) => a + x.done, 0), stepsAll = st.reduce((a, x) => a + x.total, 0);
+  const openCenters = new Set(act.map(t => t.row.cs_id)).size, long = act.filter(t => pendDays(t) >= 3);
+  const avgOpen = act.length ? act.reduce((a, t) => a + pendDays(t), 0) / act.length : 0;
+  const pct = (a, b) => b ? Math.round(a * 100 / b) : 0, J = o => esc(JSON.stringify(o));
+  const tile = (val, label, sub, f, bar, cls = '') => `<button class="dk ${cls}" data-f="${J(f)}"><div class="dl">${label}</div><div class="dv">${val}</div>${bar != null ? `<div class="dbar"><i style="width:${bar}%"></i></div>` : ''}<div class="ds">${sub}</div></button>`;
   const viewNote = S.me.view_all ? '' : `<div class="note info">You see the Study Centers assigned to you (${esc(ROLE_NAME[S.me.role] || '')}).</div>`;
-  let html = viewNote + `<div class="kpis">
-    ${k(centers, 'Study Centers', `${R.filter(r => r.ctype === 'Study Center').length} Study Center · ${R.filter(r => r.ctype === 'SIP').length} SIP`, {})}
-    ${k(R.filter(r => r.tag === 'New').length + ' / ' + R.filter(r => r.tag === 'Old').length, 'New / Old', 'center count', {})}
-    ${k(comp, 'Complete', `${centers ? Math.round(comp * 100 / centers) : 0}% of centers`, { wf: 'completed' }, 'grn')}
-    ${k(inprog, 'In progress', ns ? `${ns} not started` : 'center count', { wf: 'in_progress' })}
-    ${k(ordDone, 'Orders complete', `${centers - ordDone} pending (centers)`, { order: 'done' }, 'grn')}
-    ${k(act.length, 'Action required', 'task count (open, actionable)', { _act: true })}
-    ${k(ovd.length, 'Overdue tasks', `across ${centersOvd} centers`, { sla: 'overdue_any' }, 'amb')}
-    ${k(crit.length, '≥ 1 working day', 'critical task count', { sla: 'crit' }, 'red')}
-    ${k(withinPct + '%', 'Completed within SLA', `${within} of ${doneT.length} completed tasks`, {})}
-    ${k(act.filter(t => t.blocked).length, 'Blocked', 'task count (SLA keeps running)', { blocked: true })}
-    ${k(unresolvedEsc, 'Centers with open follow-up', 'still actionable', { esc: true }, '')}
+  let html = viewNote + `<div class="dks">
+    ${tile(R.length, 'Study Centers', `${R.filter(r => r.ctype !== 'SIP').length} Study Centers · ${R.filter(r => r.ctype === 'SIP').length} SIP${ns ? ` · ${ns} not started` : ''}`, {})}
+    ${tile(ready, 'Fully ready', `${pct(ready, R.length)}% of centers have every step done`, { wf: 'completed' }, pct(ready, R.length), 'g')}
+    ${tile(`${pct(stepsDone, stepsAll)}%`, 'Steps done', `${stepsDone} of ${stepsAll} steps across all centers`, {}, pct(stepsDone, stepsAll), 'g')}
+    ${tile(act.length, 'Open steps', `at ${openCenters} centers · ${avgOpen < 1 ? 'mostly opened today' : 'open ' + avgOpen.toFixed(1) + ' days on average'}`, { _act: true }, null, 'b')}
+    ${tile(long.length, 'Open 3+ days', long.length ? `at ${new Set(long.map(t => t.row.cs_id)).size} centers · worth a nudge` : 'nothing is waiting long', { aged: true }, null, long.length ? 'w' : '')}
   </div>`;
-  // funnel
-  const fun = STAGES.map(s => { const ts = T.filter(t => t.stage === s); return { s, done: ts.filter(t => t.status === 'completed' || t.na_marked).length, act: ts.filter(t => t.status === 'active').length, ov: ts.filter(t => t.status === 'active' && t.elapsed > t.sla).length, wait: ts.filter(t => t.status === 'waiting').length, na: ts.filter(t => t.status === 'na' && !t.na_marked).length, appl: ts.filter(t => t.status !== 'na' || t.na_marked).length }; });
-  const maxAct = Math.max(1, ...fun.map(f => f.act));
-  const bott = fun.slice().sort((a, b) => b.act - a.act)[0];
-  html += `<div class="grid g2"><div class="card"><h3>Stage pipeline <small>task counts · click to drill down</small></h3><div class="funnel">
-    ${fun.map(f => `<div class="row" data-f='${JSON.stringify({ stage: f.s })}'><div><b>${SN[f.s]}</b><div class="small mut">${f.done}/${f.appl} done${f.na ? ` · ${f.na} N/A` : ''}</div></div>
-      <div class="bar" title="Done ${f.done} · Pending ${f.act} · Waiting ${f.wait}"><i style="width:${f.appl ? f.done * 100 / f.appl : 0}%;background:var(--g)"></i><i style="width:${f.appl ? (f.act - f.ov) * 100 / f.appl : 0}%;background:#9CA3AF"></i><i style="width:${f.appl ? f.ov * 100 / f.appl : 0}%;background:#E8A23A"></i></div>
-      <div class="small right"><b>${f.act}</b> pending${f.ov ? ` · <span style="color:var(--a)">${f.ov} overdue</span>` : ''}</div></div>`).join('')}
-    </div><div class="small mut" style="margin-top:8px">Bottleneck: <b>${bott && bott.act ? SN[bott.s] + ' (' + bott.act + ' pending)' : 'none'}</b> · Waiting tasks are not counted against owners.</div></div>`;
-  // aging distribution
-  const ag = AGING.map(a => ({ ...a, n: act.filter(t => a.test(t.elapsed, t.sla)).length })); const maxAg = Math.max(1, ...ag.map(a => a.n));
-  html += `<div class="card"><h3>Aging of pending tasks <small>working hours · 7 h = 1 day</small></h3>
-    ${ag.map((a, i) => `<div class="funnel"><div class="row" data-f='${JSON.stringify({ aging: a.k })}' style="grid-template-columns:130px 1fr 50px"><span>${a.l}</span><div class="bar"><i style="width:${a.n * 100 / maxAg}%;background:${i === 0 ? '#9CA3AF' : i === 1 ? '#E8A23A' : i === 2 ? '#D97706' : '#DC2626'}"></i></div><b class="right">${a.n}</b></div></div>`).join('')}
-    <h3 style="margin-top:14px">Department accountability <small>pending tasks</small></h3>
-    <table class="mx"><tr><th>Department</th><th>Pending</th><th>Overdue</th><th>≥1 day</th><th>Blocked</th></tr>
-    ${['Marketing & Sales', 'Operations', 'Finance'].map(d => { const a = act.filter(t => DEPT[t.stage] === d); return `<tr><td>${d}</td><td class="c" data-f='${JSON.stringify({ dept: d })}'>${a.length}</td><td class="c ${a.some(t => t.elapsed > t.sla) ? 'o' : ''}" data-f='${JSON.stringify({ dept: d, sla: 'overdue_any' })}'>${a.filter(t => t.elapsed > t.sla).length}</td><td class="c" data-f='${JSON.stringify({ dept: d, sla: 'crit' })}'>${a.filter(t => tstate(t) === 'crit').length}</td><td class="c" data-f='${JSON.stringify({ dept: d, blocked: true })}'>${a.filter(t => t.blocked).length}</td></tr>`; }).join('')}</table></div></div>`;
-  // individual accountability matrix
-  const owners = [...new Set(act.map(t => t.owner))].sort((a, b) => act.filter(t => t.owner === b && t.elapsed > t.sla).length - act.filter(t => t.owner === a && t.elapsed > t.sla).length);
-  html += `<div class="card" style="margin-top:12px"><h3>Individual accountability <small>pending / overdue tasks per person and stage · click a number to see the tasks</small></h3><div style="overflow:auto"><table class="mx"><tr><th>Person</th><th>Role</th>${STAGES.map(s => `<th>${SHORT[s]}</th>`).join('')}<th>Total</th><th>Overdue</th><th>Oldest</th>${S.me.escalate ? '<th></th>' : ''}</tr>
-   ${owners.map(o => { const a = act.filter(t => t.owner === o), od = a.filter(t => t.elapsed > t.sla), oldest = a.reduce((m, t) => Math.max(m, t.elapsed), 0);
-     return `<tr><td><b>${esc(pname(o))}</b></td><td class="small mut">${esc(ROLE_NAME[S.board.people[o]?.role] || '')}</td>${STAGES.map(s => { const n = a.filter(t => t.stage === s), no = n.filter(t => t.elapsed > t.sla).length; return `<td class="c" data-f='${JSON.stringify({ owner: o, stage: s })}'>${n.length ? `${n.length}${no ? ` <span class="o">(${no})</span>` : ''}` : '<span class="mut">·</span>'}</td>`; }).join('')}
-     <td class="c" data-f='${JSON.stringify({ owner: o })}'><b>${a.length}</b></td><td class="c ${od.length ? 'o' : ''}" data-f='${JSON.stringify({ owner: o, sla: 'overdue_any' })}'>${od.length}</td><td class="small">${oldest > 240 ? agingLabel(oldest, 240) : dur(oldest)}</td>
-     ${S.me.escalate ? `<td>${od.length ? `<button class="btn sm" data-esc="${o}">Follow up</button>` : ''}</td>` : ''}</tr>`; }).join('') || `<tr><td colspan="12" class="mut">No pending tasks.</td></tr>`}</table></div></div>`;
-  // oldest tasks + escalations
-  const oldest = act.filter(t => t.elapsed > t.sla).sort((a, b) => b.elapsed - a.elapsed).slice(0, 10);
-  html += `<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Oldest overdue tasks</h3><div class="list">${oldest.map(t => `<div class="li" data-cs="${t.row.cs_id}" style="cursor:pointer"><div class="t"><b>${esc(t.row.name)}</b><span>${SN[t.stage]} · ${esc(pname(t.owner))} · due ${fmt(t.due_at)}</span></div>${capHtml(t)}</div>`).join('') || '<p class="mut">Nothing overdue. 🎉</p>'}</div></div>
-    <div class="card"><h3>Centers with open follow-ups</h3><div class="list">${R.filter(r => r.open_escalations).slice(0, 10).map(r => { const ri = rowInfo(r); return `<div class="li" data-cs="${r.cs_id}" style="cursor:pointer"><div class="t"><b>${esc(r.name)}</b><span>${ri.active.map(s => SN[s]).join(', ')} · ${ri.owners.map(pname).join(', ')}</span></div>${ri.worst.t ? capHtml(ri.worst.t, true) : ''}</div>`; }).join('') || '<p class="mut">No open escalations.</p>'}</div></div></div>
-    <p class="small mut" style="margin-top:10px">Figures are calculated live from task records (${esc(S.ds)} data, session ${esc((S.me.sessions || []).find(s => s.id === S.session)?.name || '')}). Center counts and task counts are labelled separately — parallel settlement tasks are never double-counted as centers. Working hours: Mon–Sat 11:00–18:00 IST.</p>`;
+  // step progress: done / open / waiting per step
+  const fun = STAGES.map(s => { const ts = T.filter(t => t.stage === s && (t.status !== 'na' || t.na_marked)); const d = ts.filter(t => t.status === 'completed' || t.na_marked).length, o = ts.filter(t => t.status === 'active'), w = ts.filter(t => t.status === 'waiting').length;
+    return { s, n: ts.length, d, o: o.length, w, avg: o.length ? o.reduce((a, t) => a + pendDays(t), 0) / o.length : 0 }; });
+  const seg = (f, k, n, cls, label) => n ? `<i class="${cls}" style="flex:${n}" data-f="${J({ ['s_' + f.s]: k })}" data-tip="${esc(SN[f.s] + '\n' + n + ' ' + label + ' (' + pct(n, f.n) + '%)\nClick to see these centers')}"></i>` : '';
+  html += `<div class="card dc"><div class="dh"><h3>Step progress</h3><div class="lg"><span><i class="sw g"></i>Done</span><span><i class="sw b"></i>Open now</span><span><i class="sw w"></i>Waiting for an earlier step</span></div></div>
+   <div class="sp7">${fun.map(f => `<div class="spr"><div class="spn"><b>${SN[f.s]}</b><span>${f.o ? `${f.o} open · ${f.avg < 1 ? 'opened today' : 'avg ' + f.avg.toFixed(1) + ' days'}` : f.d === f.n && f.n ? 'all done' : '&nbsp;'}</span></div>
+     <div class="sbar">${seg(f, 'done', f.d, 'g', 'done')}${seg(f, 'action', f.o, 'b', 'open now')}${seg(f, 'waiting', f.w, 'w', 'waiting')}</div>
+     <div class="spv"><b>${pct(f.d, f.n)}%</b> done</div></div>`).join('')}</div></div>`;
+  // centers by steps done (0..7)
+  const bins = [0, 1, 2, 3, 4, 5, 6, 7].map(n => ({ n, c: R.filter((r, i) => st[i].done === n && st[i].total).length })), maxB = Math.max(1, ...bins.map(b => b.c));
+  html += `<div class="grid g2"><div class="card dc"><div class="dh"><h3>Centers by steps done</h3><span class="small mut">how far each center has got · SIP has 4 steps</span></div>
+   <div class="cols">${bins.map(b => `<button class="col" data-f="${J({ steps: 'eq:' + b.n })}" data-tip="${esc(b.c + ' centers with ' + b.n + ' step' + (b.n === 1 ? '' : 's') + ' done\nClick to see them')}"><span class="cv">${b.c || ''}</span><i style="height:${b.c ? Math.max(4, b.c * 100 / maxB) : 0}%" class="${b.n === 7 ? 'g' : ''}"></i><span class="cx">${b.n}</span></button>`).join('')}</div>
+   <div class="small mut" style="text-align:center;margin-top:4px">steps done</div></div>`;
+  // state-wise readiness
+  const states = [...new Set(R.map(r => r.state || '—'))].map(sn => { const rs = R.filter(r => (r.state || '—') === sn), ss = rs.map(r => stepsOf(r)); const d = ss.reduce((a, x) => a + x.done, 0), t = ss.reduce((a, x) => a + x.total, 0);
+    return { sn, c: rs.length, p: pct(d, t), r: rs.filter(r => r.wf === 'completed').length, o: rs.reduce((a, r) => a + STAGES.filter(s => r.tasks?.[s]?.status === 'active').length, 0) }; }).sort((a, b) => b.c - a.c);
+  html += `<div class="card dc"><div class="dh"><h3>State-wise readiness</h3><span class="small mut">steps done as % of all steps</span></div><div class="stl">
+   ${states.map(x => `<button class="str" data-f="${J({ state: x.sn })}" data-tip="${esc(x.sn + '\n' + x.c + ' centers · ' + x.r + ' fully ready\n' + x.o + ' open steps')}"><span class="stn">${x.sn === '—' ? '<span class="mut">State not set</span>' : esc(x.sn)}</span><span class="stc">${x.c}</span><span class="sbar one"><i class="g" style="flex:${x.p}"></i><i class="w" style="flex:${100 - x.p}"></i></span><b>${x.p}%</b></button>`).join('')}</div></div></div>`;
+  // open steps by person
+  const owners = [...new Set(act.map(t => t.owner || ''))].map(o => { const a = act.filter(t => (t.owner || '') === o); return { o, a, n: a.length, l: a.filter(t => pendDays(t) >= 3).length, max: a.reduce((m, t) => Math.max(m, pendDays(t)), 0) }; }).sort((a, b) => b.n - a.n);
+  const maxO = Math.max(1, ...owners.map(x => x.n));
+  html += `<div class="grid g2" style="margin-top:12px"><div class="card dc"><div class="dh"><h3>Open steps by person</h3><span class="small mut">click a name to see their centers</span></div><div class="pl2">
+   ${owners.map(x => `<div class="pr2" data-f="${J(x.o ? { owner: x.o } : { _act: true })}"><div class="pn2"><b>${x.o ? esc(pname(x.o)) : '<span class="nm">Not mapped</span>'}</b><span>${[...new Set(x.a.map(t => SHORT[t.stage]))].join(' · ')}</span></div>
+     <span class="sbar one" data-tip="${esc((x.o ? pname(x.o) : 'Not mapped') + '\n' + STAGES.filter(s => x.a.some(t => t.stage === s)).map(s => SN[s] + ': ' + x.a.filter(t => t.stage === s).length).join('\n') + '\nLongest open: ' + daysWord(x.max))}"><i class="b" style="flex:${x.n}"></i><i class="e" style="flex:${maxO - x.n}"></i></span>
+     <span class="pv2"><b>${x.n}</b>${x.l ? ` <em>${x.l} for 3+ days</em>` : ''}</span>${S.me.escalate && x.o && x.l ? `<button class="btn sm" data-esc="${esc(x.o)}">Follow up</button>` : '<span></span>'}</div>`).join('') || '<div class="mut small">No open steps.</div>'}</div></div>`;
+  // longest open steps
+  const lg = act.slice().sort((a, b) => pendDays(b) - pendDays(a) || String(a.activated_at).localeCompare(String(b.activated_at))).slice(0, 10);
+  html += `<div class="card dc"><div class="dh"><h3>Longest open steps</h3><span class="small mut">click to open the center</span></div><div class="list">
+   ${lg.map(t => `<div class="li" data-cs="${t.row.cs_id}" style="cursor:pointer"><div class="t"><b>${esc(t.row.name)}</b><span>${SN[t.stage]} · ${t.owner ? esc(pname(t.owner)) : 'not mapped'}</span></div>${pendCap(t)}</div>`).join('') || '<div class="mut small">No open steps.</div>'}</div></div></div>
+   <p class="small mut" style="margin-top:10px">Live figures for session ${esc((S.me.sessions || []).find(s => s.id === S.session)?.name || '')}. Days are calendar days (IST). A step marked N/A counts as done.</p>`;
   v.innerHTML = html;
-  v.querySelectorAll('[data-f]').forEach(el => el.onclick = () => drill(JSON.parse(el.dataset.f)));
+  v.querySelectorAll('[data-f]').forEach(el => el.onclick = e => { e.stopPropagation(); drill(JSON.parse(el.dataset.f)); });
   v.querySelectorAll('[data-cs]').forEach(el => el.onclick = () => openCenter(el.dataset.cs));
-  v.querySelectorAll('[data-esc]').forEach(el => el.onclick = e => { e.stopPropagation(); escalate(act.filter(t => t.owner === el.dataset.esc && t.elapsed > t.sla).map(t => t.id)); });
+  v.querySelectorAll('[data-esc]').forEach(el => el.onclick = e => { e.stopPropagation(); escalate(act.filter(t => t.owner === el.dataset.esc && pendDays(t) >= 3).map(t => t.id)); });
 }
 
 /* Tracker: see js/tracker.js */
