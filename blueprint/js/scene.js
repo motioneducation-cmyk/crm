@@ -64,7 +64,7 @@ function Viewer(host) {
   addEventListener('keydown', e => { if (mode !== 'walk' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; const k = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' }[e.code]; if (k) { walk.keys[k] = true; e.preventDefault(); } });
   addEventListener('keyup', e => { const k = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' }[e.code]; if (k) walk.keys[k] = false; });
   let last = 0;
-  const loop = now => { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!host.offsetParent) return;
+  const loop = now => { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!host.offsetParent || host.dataset.pause) return;
     if (mode === 'walk') { const sp = 9 * dt, K = walk.keys, fx = Math.cos(walk.yaw), fz = -Math.sin(walk.yaw);
       if (K.f) { P.position.x += fx * sp; P.position.z += fz * sp; } if (K.b) { P.position.x -= fx * sp; P.position.z -= fz * sp; }
       if (K.l) walk.yaw += 1.6 * dt; if (K.r) walk.yaw -= 1.6 * dt;
