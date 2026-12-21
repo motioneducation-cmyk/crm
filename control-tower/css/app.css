@@ -414,3 +414,6 @@ body{background:var(--bg)}
 .tbar .tsel{max-width:170px;text-overflow:ellipsis}.tbar .tsel[data-k=steps]{max-width:122px}
 @media (max-width:1560px){.tbar .srch{flex-basis:170px;min-width:140px}.top.tkm{gap:8px}.tbar{gap:6px!important}}
 .mbar button[aria-current=page]{color:#fff;background:var(--navy2)}
+/* v2.10: Fees Finalization removed - 6 steps */
+.cols{grid-template-columns:repeat(7,1fr)}.wstrip{grid-template-columns:repeat(6,1fr)}
+@media (max-width:900px){.wstrip{grid-template-columns:repeat(3,1fr)}}
