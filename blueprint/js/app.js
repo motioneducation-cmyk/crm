@@ -236,13 +236,13 @@ APP.views.explore = v => {
     <div class="panel l">
       <div class="seg" id="lay"><button data-l="T1" aria-pressed="${lay === 'T1'}">Tier 1</button><button data-l="T23" aria-pressed="${lay === 'T23'}">Tier 2 &amp; 3</button></div>
       <p class="mut sm" style="margin:10px 2px">${esc(L.note)}</p>
-      <div class="sec" style="margin-top:12px">Rooms</div><div class="tree" id="rooms">${L.rooms.map((r, i) => `<a data-i="${i}"><span class="dot" style="background:${r.t === 'cls' ? '#34C759' : r.t === 'cor' ? '#C7C7CC' : /wc|pan/.test(r.t) ? '#5AC8FA' : '#1F3A7A'}"></span>${esc(r.name)}<span class="sp"></span><span class="mut sm">${Math.round(r.w * r.d)}</span></a>`).join('')}</div>
+      <div class="sec" style="margin-top:12px">Rooms</div><p class="mut sm" style="margin:0 2px 6px">Tap a Classroom or Reception to see it here as a realistic room.</p><div class="tree" id="rooms">${L.rooms.map((r, i) => `<a data-i="${i}"><span class="dot" style="background:${r.t === 'cls' ? '#34C759' : r.t === 'cor' ? '#C7C7CC' : /wc|pan/.test(r.t) ? '#5AC8FA' : '#1F3A7A'}"></span>${esc(r.name)}<span class="sp"></span><span class="mut sm">${Math.round(r.w * r.d)}</span></a>`).join('')}</div>
       <div class="sec">Components</div><input id="cq" type="search" placeholder="Find a component" aria-label="Find a component"><div class="tree" id="comps" style="margin-top:6px"></div>
     </div>
     <div class="vw" id="v3">
       <div class="tools"><div class="seg" id="vmode"><button data-m="orbit" aria-pressed="true">3D</button><button data-m="plan" aria-pressed="false">2D plan</button><button data-m="walk" aria-pressed="false">Walk</button></div>
-        <button class="btn sm" id="t-ext" aria-pressed="false">Exterior</button><button class="btn sm" id="t-dim" aria-pressed="false">Measurements</button><button class="btn sm" id="t-col" aria-pressed="true">Bench heights</button><button class="btn sm" id="t-fit">Reset view</button><a class="btn sm p" href="rooms/classroom.html" title="Photo-real classroom and reception (beta)">Realistic rooms</a></div>
-      <div class="pad" id="pad"><span></span><button data-k="f" aria-label="Forward">▲</button><span></span><button data-k="l" aria-label="Turn left">◀</button><button data-k="b" aria-label="Back">▼</button><button data-k="r" aria-label="Turn right">▶</button></div>
+        <button class="btn sm" id="t-ext" aria-pressed="false">Exterior</button><button class="btn sm" id="t-dim" aria-pressed="false">Measurements</button><button class="btn sm" id="t-col" aria-pressed="true">Bench heights</button><button class="btn sm" id="t-fit">Reset view</button></div>
+      <div id="real3" style="display:none;position:absolute;inset:0;z-index:20;background:#dfe3ea"><iframe id="real3f" title="Realistic room" style="border:0;width:100%;height:100%"></iframe><button class="btn sm p" id="real3x" style="position:absolute;top:10px;right:10px">‹ Whole centre</button></div><div class="pad" id="pad"><span></span><button data-k="f" aria-label="Forward">▲</button><span></span><button data-k="l" aria-label="Turn left">◀</button><button data-k="b" aria-label="Back">▼</button><button data-k="r" aria-label="Turn right">▶</button></div>
       <div class="hint" id="hint">Drag to rotate · scroll to zoom · click anything to inspect</div>
     </div>
     <div class="panel r" id="insp"><div class="empty"><b>Select anything</b>Click a room, bench, board, logo or fitting in the 3D view to see its standard, evidence rules, SPOC and vendors.</div></div>
@@ -252,16 +252,18 @@ APP.views.explore = v => {
   const build = () => { SCENE.buildCentre(V, L, { walls: opt.walls, col: opt.col, detail: false }); V.dims(opt.dims); };
   build(); V.setMode('orbit');
   const insp = $('#insp');
+  const real3 = $('#real3'), closeReal = () => { real3.style.display = 'none'; $('#real3f').removeAttribute('src'); }, openReal = k => { const f = $('#real3f'), u = 'rooms/' + k + '.html?embed=1'; if (f.getAttribute('src') !== u) f.src = u; real3.style.display = 'block'; };
+  $('#real3x').onclick = closeReal;
   V.onPick = m => { if (!m) return; insp.innerHTML = UI.componentHTML(m.comp, m); insp.classList.add('on'); insp.scrollTop = 0; if (m.room && V.mode === 'orbit') V.fly(m.room.x + m.room.w / 2, m.room.z + m.room.d / 2, Math.max(m.room.w, m.room.d) * 1.6 + 8); };
   $('#lay').onclick = e => { const b = e.target.closest('button'); if (!b) return; APP.layout = b.dataset.l; render(); };
-  $('#vmode').onclick = e => { const b = e.target.closest('button'); if (!b) return; $$('#vmode button').forEach(x => x.setAttribute('aria-pressed', x === b)); V.setMode(b.dataset.m);
+  $('#vmode').onclick = e => { const b = e.target.closest('button'); if (!b) return; closeReal(); $$('#vmode button').forEach(x => x.setAttribute('aria-pressed', x === b)); V.setMode(b.dataset.m);
     $('#hint').textContent = b.dataset.m === 'walk' ? 'Drag to look · W A S D or the arrows to move' : b.dataset.m === 'plan' ? 'Drag to pan · scroll to zoom · click to inspect' : 'Drag to rotate · scroll to zoom · click anything to inspect'; };
   const tog = (id, k, on, off) => { const b = $(id); b.onclick = () => { opt[k] = opt[k] === on ? off : on; b.setAttribute('aria-pressed', opt[k] === on); if (k === 'dims') V.dims(opt.dims); else build(); }; b.setAttribute('aria-pressed', opt[k] === on); };
   tog('#t-ext', 'walls', 'full', 'cut'); tog('#t-dim', 'dims', true, false); tog('#t-col', 'col', true, false);
-  $('#t-fit').onclick = () => { $$('#vmode button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === 'orbit')); V.setMode('orbit'); };
+  $('#t-fit').onclick = () => { closeReal(); $$('#vmode button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === 'orbit')); V.setMode('orbit'); };
   $('#pad').addEventListener('pointerdown', e => { const b = e.target.closest('[data-k]'); if (b) { V.press(b.dataset.k, true); b.setPointerCapture(e.pointerId); } });
   ['pointerup', 'pointercancel'].forEach(t => $('#pad').addEventListener(t, e => { const b = e.target.closest('[data-k]'); if (b) V.press(b.dataset.k, false); }));
-  $('#rooms').onclick = e => { const a = e.target.closest('[data-i]'); if (!a) return; const r = L.rooms[+a.dataset.i]; $$('#rooms a').forEach(x => x.classList.toggle('on', x === a)); V.onPick(SCENE.roomMeta(r)); if (V.mode !== 'orbit') { $$('#vmode button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === 'orbit')); V.setMode('orbit'); } V.fly(r.x + r.w / 2, r.z + r.d / 2, Math.max(r.w, r.d) * 1.6 + 8); };
+  $('#rooms').onclick = e => { const a = e.target.closest('[data-i]'); if (!a) return; const r = L.rooms[+a.dataset.i]; if (r.t === 'cls' || /^classroom/i.test(r.name)) openReal('classroom'); else if (r.t === 'rec' || /^reception/i.test(r.name)) openReal('reception'); else closeReal(); $$('#rooms a').forEach(x => x.classList.toggle('on', x === a)); V.onPick(SCENE.roomMeta(r)); if (V.mode !== 'orbit') { $$('#vmode button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === 'orbit')); V.setMode('orbit'); } V.fly(r.x + r.w / 2, r.z + r.d / 2, Math.max(r.w, r.d) * 1.6 + 8); };
   const listC = t => { $('#comps').innerHTML = D.COMPONENTS.filter(c => !t || (c.name + c.cat + c.sub).toLowerCase().includes(t)).map(c => `<a data-c="${c.id}"><span class="dot" style="background:${{ Academic: '#34C759', 'Non-academic': '#1F3A7A', Branding: '#AF52DE', 'IT & hardware': '#007AFF' }[c.cat]}"></span>${esc(c.name)}</a>`).join(''); };
   listC(''); $('#cq').oninput = e => listC(e.target.value.toLowerCase());
   $('#comps').onclick = e => { const a = e.target.closest('[data-c]'); if (!a) return; $$('#comps a').forEach(x => x.classList.toggle('on', x === a)); insp.innerHTML = UI.componentHTML(a.dataset.c); insp.classList.add('on'); };
