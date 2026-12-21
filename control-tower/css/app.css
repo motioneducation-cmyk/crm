@@ -300,3 +300,42 @@ td.nsc{vertical-align:middle}
 @media (max-width:900px){.tbar .srch{min-width:0;flex:1}.fb1>*:not(.srch):not(.mfil){display:none}.fb1.open>*{display:revert}}
 .tk .cn .with b{display:inline;overflow:visible}.tk .cn .with{display:block}
 @media (max-width:900px){.fb1 .srch{display:flex!important}}
+/* v2.8.1: calm "Open · N days" label */
+.cap.open{background:#EAF2FE;color:#1D5FBF;display:inline-flex;align-items:center;gap:5px}
+.odot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#5B8DEF;flex:none}.odot.warm{background:#F0A030}
+.with .odot{margin-right:5px;vertical-align:1px}
+/* v2.9: calm cells + plain-language dashboard */
+.cd{font-size:12px;font-weight:650;color:var(--g)}.cdt{font-size:10.5px;color:var(--mut)}
+.cq{font-size:11.5px;color:#A1A1A6;font-weight:550}
+.cell{min-height:0}
+.chk{background:#fff;border:1px solid #C9D7F2;color:#1D5FBF}.chk:hover{background:#EAF2FE}
+.tk tbody tr:hover td{background:#FAFBFD}.tk tbody tr:hover td.f0,.tk tbody tr:hover td.f3{background:#F6F8FC}
+.dks{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+.dk{background:#fff;border:1px solid var(--line2);border-radius:16px;box-shadow:var(--sh);padding:14px 16px;text-align:left;cursor:pointer;transition:transform .15s var(--ease),box-shadow .15s}
+.dk:hover{transform:translateY(-1px);box-shadow:var(--sh2)}
+.dk .dl{font-size:12.5px;font-weight:650;color:var(--ink2)}.dk .dv{font-size:30px;font-weight:760;letter-spacing:-.8px;line-height:1.15;margin-top:2px}
+.dk .ds{font-size:11.5px;color:var(--mut);margin-top:4px}
+.dk .dbar{height:6px;border-radius:3px;background:#EEF0F4;margin-top:8px;overflow:hidden}.dk .dbar i{display:block;height:100%;border-radius:3px;background:#34A853}
+.dk.b .dv{color:#1D5FBF}.dk.w .dv{color:#C27A0E}.dk.g .dv{color:#1E8E3E}
+.dc{padding:16px 18px}.dh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.dh h3{margin:0}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}.lg span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+.sw.g,.sbar i.g,.cols i.g{background:#34A853}.sw.b,.sbar i.b{background:#5B8DEF}.sw.w,.sbar i.w{background:#DADDE3}.sbar i.e{background:#F1F2F5}
+.sp7{display:flex;flex-direction:column;gap:10px}
+.spr{display:grid;grid-template-columns:190px 1fr 74px;gap:12px;align-items:center}
+.spn b{display:block;font-size:13px}.spn span{font-size:11px;color:var(--mut)}
+.sbar{display:flex;gap:2px;height:14px;border-radius:5px;overflow:hidden}.sbar i{display:block;height:100%;min-width:3px;cursor:pointer;transition:filter .12s}.sbar i:hover{filter:brightness(.92)}
+.sbar.one{height:10px}
+.spv{font-size:12px;color:var(--mut);text-align:right}.spv b{color:var(--ink);font-size:13px}
+.cols{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;height:170px;align-items:end;padding-top:6px}
+.col{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer;padding:0;gap:4px}
+.col i{display:block;width:70%;max-width:42px;background:#5B8DEF;border-radius:5px 5px 2px 2px;transition:filter .12s}.col:hover i{filter:brightness(.92)}
+.cv{font-size:12px;font-weight:700;color:var(--ink)}.cx{font-size:12px;color:var(--mut);font-weight:600}
+.stl{display:flex;flex-direction:column;gap:2px;max-height:250px;overflow:auto}
+.str{display:grid;grid-template-columns:1fr 34px 110px 40px;gap:10px;align-items:center;border:0;background:none;padding:6px 8px;border-radius:10px;cursor:pointer;text-align:left;font-size:12.5px}
+.str:hover,.pr2:hover{background:var(--nbg)}.stc{color:var(--mut);text-align:right;font-size:12px}.str b{text-align:right}
+.pl2{display:flex;flex-direction:column;gap:2px}
+.pr2{display:grid;grid-template-columns:170px 1fr 130px 84px;gap:10px;align-items:center;padding:7px 8px;border-radius:10px;cursor:pointer}
+.pn2 b{display:block;font-size:13px}.pn2 span{font-size:11px;color:var(--mut)}
+.pv2{font-size:12px}.pv2 b{font-size:14px}.pv2 em{font-style:normal;color:#C27A0E;font-size:11px;margin-left:4px}
+@media (max-width:900px){.spr{grid-template-columns:110px 1fr 54px}.pr2{grid-template-columns:1fr 70px;}.pr2 .sbar,.pr2>span:last-child{display:none}.dks{grid-template-columns:repeat(2,1fr)}}
