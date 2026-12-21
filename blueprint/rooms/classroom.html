@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Infra 360° realistic classroom</title>
+<meta name="claude:search" content="A walkable 3D model of a standard Motion study centre classroom, built to the infrastructure standards and matched to reference photos. Orbit, take the student's seat or walk through in first person, click any bench, board or fitting to see its size and whether that size is confirmed or estimated, and compare the view with the reference photo. A photo-real mode traces real light bounces whenever the view is still. A digital twin and architectural walkthrough benchmark.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#0d1220);--card:light-dark(#fff,#151b2d);--ink:light-dark(#121826,#eef1f7);--mut:light-dark(#5d6577,#9aa3b8);--navy:#14234b;--line:light-dark(rgba(20,35,75,.12),rgba(255,255,255,.12));--tint:#1d3a8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../js/config.js"></script>
+</head>
+<body>
+<div id="gatebox" style="position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#eef1f6;color:#14234b;font:600 15px Inter,system-ui,sans-serif;text-align:center;padding:24px"><div id="gatemsg">Checking your sign-in…</div></div>
+<script>
+{ /* same sign-in as the portal: only signed-in users can open the realistic rooms */
+  const sb = window.supabase.createClient(MBP_CONFIG.url, MBP_CONFIG.key, { auth: { persistSession: true, autoRefreshToken: true } });
+  sb.auth.getUser().then(({ data }) => { if (data && data.user) document.getElementById('gatebox').remove();
+    else document.getElementById('gatemsg').innerHTML = 'Please sign in to Motion Infra 360° first.<br><br><a href="../" style="color:#1d3a8a">Open the portal to sign in</a>'; })
+    .catch(() => { document.getElementById('gatemsg').innerHTML = 'Could not check your sign-in. <a href="../" style="color:#1d3a8a">Open the portal</a>'; });
+}
+</script>
+<style>
+.app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--navy);color:#fff;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em}
+header p{margin:0;color:#c8d1ea;font-size:13px}
+header .tag{margin-left:auto;background:rgba(255,255,255,.14);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.main{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+#stage{position:relative;min-height:0;background:#cfd4dc;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+.bar{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.bar button,.bar select{pointer-events:auto;border:0;border-radius:999px;padding:8px 14px;min-height:38px;background:rgba(255,255,255,.86);color:#14234b;font-weight:600;font-size:13px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.bar button[aria-pressed=true]{background:#14234b;color:#fff}
+.bar button:focus-visible,.bar select:focus-visible{outline:3px solid #6f8dff}
+.hint{position:absolute;left:12px;bottom:12px;background:rgba(20,35,75,.82);color:#fff;font-size:12.5px;padding:7px 12px;border-radius:10px;max-width:calc(100% - 24px)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#14234b;font-weight:600;background:#dfe3ea}
+#pad{position:absolute;right:14px;bottom:14px;display:none;grid-template-columns:repeat(3,52px);gap:6px}
+#pad button{height:52px;border:0;border-radius:14px;background:rgba(255,255,255,.88);font-size:18px;color:#14234b;font-weight:700;touch-action:none}
+@media (pointer:coarse){.walk #pad{display:grid}}
+aside{background:var(--card);border-left:1px solid var(--line);overflow:auto;padding:18px}
+aside h2{font-size:17px;margin:0 0 4px}
+aside .sub{color:var(--mut);font-size:13px;margin:0 0 14px}
+.spec{border-top:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:13.5px}
+.spec b{font-weight:600}.spec span:not(.chip){color:var(--mut);grid-column:1/-1;font-size:12.5px}
+.chip{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap;align-self:start}
+.c-ok{background:rgba(52,199,89,.16);color:#1f7a37}.c-doc{background:rgba(0,122,255,.13);color:#0058b8}.c-est{background:rgba(255,149,0,.18);color:#a44a00}.c-pend{background:rgba(255,59,48,.13);color:#c4001a}.c-photo{background:rgba(120,120,135,.16);color:light-dark(#4a4a57,#c9c9d6)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+.ref{margin-top:18px}
+.ref img{width:100%;border-radius:12px;display:block}
+.ref figcaption{font-size:12.5px;color:var(--mut);margin:6px 0 0}
+.ref button{margin-top:8px;border:0;border-radius:999px;padding:8px 14px;background:var(--tint);color:#fff;font-weight:600;font-size:13px}
+.note{font-size:12.5px;color:var(--mut);border-top:1px solid var(--line);margin-top:18px;padding-top:12px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 42%}aside{border-left:0;border-top:1px solid var(--line)}header .tag{display:none}}
+</style>
+<div class="app">
+<header>
+  <div><h1>Motion Infra 360° · realistic classroom</h1><p>Standard study centre classroom, 20 × 25 ft · realistic rooms (beta) · <a href="reception.html" style="color:#fff">Reception</a> · <a href="../#explore" style="color:#fff">‹ Back to portal</a></p></div>
+  <span class="tag">Beta · 21 Dec 2026</span>
+</header>
+<div class="main">
+  <div id="stage">
+    <div id="load">Loading the 3D classroom… <span id="loadpct"></span></div>
+    <div class="bar">
+      <button data-v="photo" aria-pressed="true">Photo view</button>
+      <button data-v="orbit" aria-pressed="false">Orbit</button>
+      <button data-v="seat" aria-pressed="false">Student's seat</button>
+      <button data-v="walk" aria-pressed="false">Walk</button>
+      <button id="colours" aria-pressed="false">Bench heights</button>
+      <button id="podium" aria-pressed="false">Podium: right</button>
+      <button id="real" aria-pressed="true">Photo-real: on</button>
+      <select id="quality" aria-label="Rendering quality"><option value="1">Performance</option><option value="2" selected>Balanced</option><option value="3">High quality</option></select>
+    </div>
+    <div class="hint" id="ptinfo" style="left:auto;right:12px;bottom:12px;display:none"></div>
+    <div class="hint" id="hint">Drag to look around · click anything to inspect it</div>
+    <div id="pad" aria-label="Walk controls"><span></span><button data-k="f" aria-label="Forward">▲</button><span></span><button data-k="l" aria-label="Turn left">◀</button><button data-k="b" aria-label="Back">▼</button><button data-k="r" aria-label="Turn right">▶</button></div>
+  </div>
+  <aside id="info">
+    <h2 id="iname">Classroom, 20 × 25 ft</h2>
+    <p class="sub" id="isub">Built to the expert's 20 × 25 ft example: 8 rows of benches, 54″ + 66″ + 54″ across, 2′9″ aisles. Click any object to see its sizes.</p>
+    <div class="legend"><span class="chip c-ok">Confirmed</span><span class="chip c-doc">Document</span><span class="chip c-est">Estimated</span><span class="chip c-pend">Pending</span><span class="chip c-photo">Seen in photo</span></div>
+    <div id="ispecs"></div>
+    <p class="note">Reference photos stay private and are not shown here. Sizes marked Estimated are read from photos or chosen to look right; they are not Motion standards. Pending items still need Tejendra Sir's answer. People never appear in the model.</p>
+  </aside>
+</div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js","three-gpu-pathtracer":"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { WebGLPathTracer, DenoiseMaterial } from 'three-gpu-pathtracer';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+{
+const $ = s => document.querySelector(s);
+
+/* ---------- sizes (feet); every value cites its status ---------- */
+const IN = 1 / 12;
+const R = { W: 20, L: 25, H: 10.5 };                       // room; ceiling height estimated
+const PLAT = { d: 3.5, h: 10 * IN };                       // platform depth (expert 10 Dec) & height (document); still open A1
+const ROW0 = PLAT.d + 2, PITCH = 29 * IN;                  // 2 ft gap, 29" pitch
+const HEIGHTS = [28, 28, 28, 28, 30, 30, 32, 32];          // 4 + 2 + 2
+const SEAT_H = { 28: 17, 30: 19, 32: 21 };
+const COLS = [{ x0: -10, w: 54 }, { x0: -2.75, w: 66 }, { x0: 5.5, w: 54 }];
+const BOARD = { w: 65.4 * IN, h: 36.8 * IN, y: PLAT.h + 32 * IN }; // 75" smart board, bottom 32" above platform
+const S = { // status chips
+  ok: ['Confirmed', 'c-ok'], doc: ['Document', 'c-doc'], est: ['Estimated', 'c-est'], pend: ['Pending', 'c-pend'], photo: ['Seen in photo', 'c-photo'] };
+
+const INFO = {
+  room: { name: 'Classroom, 20 × 25 ft', sub: "The expert's worked example (10–11 Dec): 20 ft front wall, 25 ft long.", specs: [
+    ['Width × length', '20 × 25 ft', 'ok', 'Expert example'], ['Ceiling height', '10′6″', 'est', 'Read from photos; not a standard'],
+    ['Walls', 'Asian Paints premium base white', 'ok', 'Expert'], ['Lower wall', 'Matt base-white oil paint, floor to 4 ft', 'ok', 'Expert'],
+    ['Floor', '2 × 2 ft light vitrified tiles, black granite aisle strips', 'photo', 'Darsh Campus photos; not specified in standards'],
+    ['Lights', 'LED tube battens on a grid ceiling', 'photo', 'PH-005, PH-043']] },
+  bench: { name: 'Student bench', sub: 'Fixed desk-and-seat unit on a steel frame.', specs: [
+    ['Widths across the room', '54″ + 66″ + 54″, aisles 2′9″', 'ok', 'Expert, 11 Dec'], ['Overall depth', '29″', 'ok', 'Expert: "take 29"'],
+    ['Desk height (front)', '28″ / 30″ / 32″', 'doc', 'Bench size document'], ['Seat height (back)', '17″ / 19″ / 21″', 'doc', 'Bench size document'],
+    ['Height order', '4 rows 28″, 2 rows 30″, 2 rows 32″', 'ok', 'Expert, 11 Dec'], ['Desk top and seat depth', '12″ each', 'doc', 'Document and photo'],
+    ['Front panel', '8″ under the desk edge', 'doc', 'Bench size document'], ['Frame', '1″ square black steel tube', 'est', 'Seen in PH-006; tube size not measured (request #3)'],
+    ['Top and seat thickness', '1″', 'est', 'Not measured (request #4)'], ['Finish', 'Black textured top', 'photo', 'PH-006, PH-043']] },
+  first: { name: 'First-row bench', sub: 'Only the first row has a full front cover; students keep bags behind it.', specs: [
+    ['Front cover height', '25″ (bench 28″ − 3″)', 'ok', 'Expert, 10–11 Dec'], ['Other rows', 'No full cover', 'ok', 'Expert, 11 Dec'], ['Look', 'Full black panel to the floor', 'photo', 'PH-006, PH-007']] },
+  platform: { name: 'Teaching platform', sub: 'Sources disagree; shown as the document says, full width.', specs: [
+    ['Height', '10″', 'pend', 'Document; walkthrough said 1.5–2 ft (open question A1)'], ['Depth', '3.5 ft', 'pend', 'Expert 10 Dec; document 42″; 2025 drawing 2′6″'],
+    ['Length', 'Full wall width', 'pend', 'Document; drawing shows 5–10 ft blocks'], ['Edge', 'Black granite nosing', 'doc', 'Photos with expert documents'], ['In PH-043', 'Much lower and shorter', 'photo', 'Adds a fourth version to A1']] },
+  board: { name: 'Smart board', sub: 'Mandatory in every classroom, centred on the front wall.', specs: [
+    ['Size', '75″', 'est', 'Sizes allowed: 65″, 75″, 86″; which one per room is open (A8)'], ['Bottom edge', '32″ above the platform', 'doc', 'Board document'],
+    ['Power point', 'Right side, 24″ above the platform', 'doc', 'Board document'], ['Position', 'Centre of the front wall', 'ok', 'Expert']] },
+  prayer: { name: 'Prayer and oath creative', sub: 'Mandatory behind the teacher; prayer before class.', specs: [
+    ['Position', 'Front wall, above the smart board', 'ok', 'Expert; same in PH-043, PH-049'], ['Size', '9 × 2.4 ft', 'est', 'Read from PH-043 (request #8)'],
+    ['Text shown here', 'Placeholder lines only', 'est', 'Use the approved Motion creative file']] },
+  podium: { name: 'Podium', sub: 'Sloped top, Motion branding on the front, shelves behind.', specs: [
+    ['Height', '44″ / 47″ (sloped top)', 'ok', 'Document, corrected by expert'], ['Front × side', '24″ × 15″', 'ok', 'Document'], ['Top', '16″ × 25″', 'ok', 'Expert corrected 26″ → 25″'],
+    ['Side of the board', 'Right (planner)', 'pend', 'PH-043 shows it on the left: ask Tejendra Sir (request #2)']] },
+  speaker: { name: 'Speaker', sub: 'Four speakers: front and back on both side walls.', specs: [
+    ['Height', '6 ft from the floor', 'ok', 'Expert, 10 Dec'], ['From front/back wall', '48″', 'doc', 'Speaker document'], ['Mounting', 'Wall bracket, box speaker', 'photo', 'PH-043'], ['Speaker size', '12 × 20 × 11″', 'est', 'Not measured (request #6)']] },
+  door: { name: 'Classroom door', sub: 'Near the platform, opening towards the stage.', specs: [
+    ['Width', '4 ft, one door (≈20 ft room)', 'ok', 'Expert, 10 Dec'], ['Height', '78″ + 12″ band with exhaust fan', 'doc', 'Door document; still current? (A5)'],
+    ['Finish', 'Wood laminate, vision panel', 'photo', 'PH-043, expert photos'], ['Wall', 'Side wall, just behind the front speaker', 'pend', 'Planner: side wall near the platform. PH-043 has it on the front wall. Exact spot to confirm (A5)']] },
+  mic: { name: 'Mic machine', sub: 'Right-hand corner of the front wall.', specs: [['Power point', '60″ above the platform', 'doc', 'Board document'], ['Unit size', '17 × 4 × 10″', 'est', 'Generic amplifier size']] },
+  ceiling: { name: 'Ceiling and services', sub: 'Grid ceiling with tube lights, fans and air-conditioning.', specs: [
+    ['Ceiling', '2 × 2 ft grid tiles', 'photo', 'PH-005, PH-007'], ['Lights', '4 ft LED battens', 'photo', 'PH-005, PH-043'], ['Fans and AC', '2 ceiling fans, 2 split ACs', 'est', 'Typical of photos; counts not set by standards'], ['CCTV', 'Dome camera, back corner', 'est', 'CCTV is mandatory; placement not defined (C8)']] },
+  poster: { name: 'Motivational posters', sub: 'Einstein, Vivekananda and approved quotes on side walls.', specs: [['Content', 'Approved quotes', 'ok', 'Expert'], ['Size and spacing', '1.6 × 4 ft, 2 per wall', 'est', 'Read from PH-043'], ['Text shown here', 'Placeholder', 'est', 'Use the approved files']] },
+  clock: { name: 'Wall clock', sub: 'Above the prayer and oath creative.', specs: [['Position', 'Front wall, top centre', 'photo', 'PH-043']] }
+};
+
+/* ---------- textures drawn in code ---------- */
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); } return t;
+}
+const noise = (g, w, h, a, base) => { const d = g.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const n = (Math.random() - .5) * a; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } g.putImageData(d, 0, 0); };
+const tileTex = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#ddd7cb'; g.fillRect(0, 0, w, h); noise(g, w, h, 10);
+  for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(160,150,135,${Math.random() * .12})`; g.lineWidth = 1 + Math.random() * 3; g.beginPath(); g.moveTo(Math.random() * w, 0); g.bezierCurveTo(Math.random() * w, h / 3, Math.random() * w, h * .6, Math.random() * w, h); g.stroke(); }
+  g.strokeStyle = '#9c9384'; g.lineWidth = 5; g.strokeRect(2.5, 2.5, w - 5, h - 5); }, [R.W / 2, R.L / 2]);
+const blackTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#121315'; g.fillRect(0, 0, w, h); noise(g, w, h, 26); }, [2, 1]);
+const woodTex = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#8a6a4f'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 2) { g.fillStyle = `rgba(${60 + Math.random() * 40},${40 + Math.random() * 25},25,${.06 + Math.random() * .12})`; g.fillRect(x, 0, 1 + Math.random() * 2, h); } noise(g, w, h, 8); });
+const wallTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f4f4f1'; g.fillRect(0, 0, w, h); noise(g, w, h, 5); }, [6, 3]);
+const ceilTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f2f2ef'; g.fillRect(0, 0, w, h); noise(g, w, h, 6); g.strokeStyle = '#c9cbcd'; g.lineWidth = 6; g.strokeRect(0, 0, w, h); }, [R.W / 2, R.L / 2]);
+const screenTex = canvasTex(1024, 576, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#2a3d74'); gr.addColorStop(.55, '#6f5a8f'); gr.addColorStop(1, '#e09a6a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, h - 40, w, 40); for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(24, 30 + i * 58, 34, 34); } g.fillStyle = 'rgba(255,255,255,.9)'; g.font = '600 44px Inter, sans-serif'; g.fillText('Motion', w - 210, h - 70); });
+const bannerTex = canvasTex(1800, 480, (g, w, h) => { g.fillStyle = '#f6c928'; g.fillRect(0, 0, w, h); g.fillStyle = '#e7b313'; g.fillRect(0, 0, w, 18); g.fillRect(0, h - 18, w, 18);
+  g.fillStyle = '#b8231d'; g.font = '600 64px "Noto Sans Devanagari", Inter, sans-serif'; g.fillText('प्रार्थना', 330, 110); g.fillText('शपथ', 1250, 110);
+  g.fillStyle = '#7a1b16'; g.fillRect(w / 2 - 3, 50, 6, h - 100);
+  g.fillStyle = 'rgba(90,40,20,.55)'; for (let c = 0; c < 2; c++) for (let i = 0; i < 6; i++) g.fillRect(c ? 960 : 120, 160 + i * 42, (c ? 760 : 700) * (.78 + Math.random() * .22), 14);
+  g.fillStyle = '#d32a1f'; g.font = '700 40px Inter, sans-serif'; g.fillText('MOTION', w - 210, h - 40); });
+const posterTex = canvasTex(256, 640, (g, w, h) => { g.fillStyle = '#e2552b'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.92)'; g.font = '700 80px Georgia, serif'; g.fillText('“', 22, 110);
+  for (let i = 0; i < 7; i++) g.fillRect(28, 150 + i * 46, 190 * (.6 + Math.random() * .4), 16); g.font = '700 30px Inter, sans-serif'; g.fillText('Motion', 70, h - 40); });
+const podiumTex = canvasTex(512, 900, (g, w, h) => { g.fillStyle = '#26272c'; g.fillRect(0, 0, w, h); noise(g, w, h, 12); g.fillStyle = '#fff'; g.font = '800 92px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('MOTION', w / 2, 220);
+  g.fillStyle = '#c99a2e'; g.beginPath(); g.arc(w / 2, 520, 120, 0, Math.PI * 2); g.fill(); g.fillStyle = '#26272c'; g.beginPath(); g.arc(w / 2, 520, 92, 0, Math.PI * 2); g.fill(); });
+const clockTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.strokeStyle = '#333'; g.lineWidth = 8; g.stroke();
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.fillStyle = '#222'; g.fillRect(128 + Math.sin(a) * 100 - 4, 128 - Math.cos(a) * 100 - 4, 8, 8); } g.lineWidth = 7; g.beginPath(); g.moveTo(128, 128); g.lineTo(128, 60); g.moveTo(128, 128); g.lineTo(180, 150); g.stroke(); });
+
+/* ---------- renderer, scene ---------- */
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+RectAreaLightUniformsLib.init();
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#d9dde3');
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(renderer), .04).texture; scene.environmentIntensity = .22;
+const camera = new THREE.PerspectiveCamera(62, 1, .1, 200);
+
+const M = (o) => new THREE.MeshStandardMaterial(o);
+const mat = {
+  floor: M({ map: tileTex, roughness: .32, metalness: 0 }), granite: M({ color: '#141414', roughness: .22 }),
+  wall: M({ map: wallTex, color: '#ffffff', roughness: .92 }), dado: M({ map: wallTex, color: '#f7f6f1', roughness: .45 }),
+  ceil: M({ map: ceilTex, roughness: .95 }), steel: M({ color: '#151618', roughness: .45, metalness: .65 }),
+  top: M({ map: blackTex, color: '#ffffff', roughness: .62 }), wood: M({ map: woodTex, roughness: .55 }), woodDark: M({ map: woodTex, color: '#7a6a5c', roughness: .6 }),
+  frame: M({ color: '#1c1c1e', roughness: .4, metalness: .3 }), screen: M({ map: screenTex, emissive: '#ffffff', emissiveMap: screenTex, emissiveIntensity: .55, roughness: .12 }),
+  banner: M({ map: bannerTex, roughness: .7 }), poster: M({ map: posterTex, roughness: .7 }), podium: M({ map: podiumTex, roughness: .5 }),
+  plastic: M({ color: '#2a2b2f', roughness: .5 }), white: M({ color: '#f2f2f2', roughness: .5 }), glass: M({ color: '#cfe3ee', roughness: .05, transparent: true, opacity: .35 }),
+  tube: M({ color: '#ffffff', emissive: '#fffaf0', emissiveIntensity: 3.2 }), clock: M({ map: clockTex, roughness: .4 }), grill: M({ color: '#9aa0a6', roughness: .5, metalness: .6 })
+};
+const heightCol = { 28: M({ color: '#34a853', roughness: .6 }), 30: M({ color: '#c6d22a', roughness: .6 }), 32: M({ color: '#e5483b', roughness: .6 }) };
+
+const pick = [];                                     // clickable meshes
+const solids = [];                                   // walk collisions: [x0,x1,z0,z1]
+function box(w, h, d, m, x, y, z, info, parent = scene, shadow = true, round = 0) {
+  const mesh = new THREE.Mesh(round ? new RoundedBoxGeometry(w, h, d, 3, Math.min(round, w / 2, h / 2, d / 2)) : new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z);
+  mesh.castShadow = shadow; mesh.receiveShadow = true; if (info) { mesh.userData.info = info; pick.push(mesh); } parent.add(mesh); return mesh;
+}
+
+/* room shell (front wall at z=0, back wall at z=L) */
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(R.W, R.L), mat.floor); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, R.L / 2); floor.receiveShadow = true; floor.userData.info = 'room'; pick.push(floor); scene.add(floor);
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(R.W, R.L), mat.ceil); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, R.H, R.L / 2); ceil.userData.info = 'ceiling'; pick.push(ceil); scene.add(ceil);
+function wall(w, x, z, ry, holes = []) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, R.H); sh.lineTo(-w / 2, R.H); sh.lineTo(-w / 2, 0);
+  for (const [hx, hy, hw, hh] of holes) { const p = new THREE.Path(); p.moveTo(hx, hy); p.lineTo(hx, hy + hh); p.lineTo(hx + hw, hy + hh); p.lineTo(hx + hw, hy); p.lineTo(hx, hy); sh.holes.push(p); }
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat.wall); m.receiveShadow = true; m.userData.info = 'room'; pick.push(m); g.add(m);
+  // 4 ft oil-paint band and skirting, split around door openings
+  const cuts = holes.map(([hx, , hw]) => [hx, hx + hw]).sort((a, b) => a[0] - b[0]); let a = -w / 2;
+  for (const [c0, c1] of [...cuts, [w / 2, w / 2]]) { const len = c0 - a; if (len > .01) {
+      const dado = new THREE.Mesh(new THREE.PlaneGeometry(len, 4), mat.dado); dado.position.set(a + len / 2, 2, .003); dado.receiveShadow = true; g.add(dado);
+      const sk = new THREE.Mesh(new THREE.BoxGeometry(len, 4 * IN, .04), mat.granite); sk.position.set(a + len / 2, 2 * IN, .02); g.add(sk); }
+    a = c1; }
+  return g;
+}
+const DOOR = { z0: 4.9, w: 4 };                                                                    // right side wall, just behind the front speaker
+wall(R.W, 0, 0, 0);                                                                                 // front
+wall(R.W, 0, R.L, Math.PI);                                                                         // back
+wall(R.L, -R.W / 2, R.L / 2, Math.PI / 2);                                                          // left
+const rw = wall(R.L, R.W / 2, R.L / 2, -Math.PI / 2, [[DOOR.z0 - R.L / 2, 0, DOOR.w, 7.5]]); // right, with door opening (local x runs front→back)
+solids.push([-11, -9.85, -1, 26], [9.85, 11, -1, 26], [-11, 11, -1, .15], [-11, 11, 24.85, 26]);
+
+/* black granite aisle strips */
+for (const x of [-4.125, 4.125]) { const s = new THREE.Mesh(new THREE.PlaneGeometry(1.1, R.L - PLAT.d - .2), mat.granite); s.rotation.x = -Math.PI / 2; s.position.set(x, .004, (R.L + PLAT.d) / 2); s.receiveShadow = true; scene.add(s); }
+
+/* platform */
+box(R.W, PLAT.h, PLAT.d, M({ map: tileTex, roughness: .3 }), 0, PLAT.h / 2, PLAT.d / 2, 'platform');
+box(R.W, .1, .25, mat.granite, 0, PLAT.h - .05 + .001, PLAT.d - .1, 'platform');
+box(R.W, PLAT.h, .03, mat.granite, 0, PLAT.h / 2, PLAT.d + .005, 'platform');
+
+/* teaching wall */
+const wallZ = .06;
+box(BOARD.w + .2, BOARD.h + .2, .12, mat.plastic, 0, BOARD.y + BOARD.h / 2, wallZ + .06, 'board');
+const scr = new THREE.Mesh(new THREE.PlaneGeometry(BOARD.w, BOARD.h), mat.screen); scr.position.set(0, BOARD.y + BOARD.h / 2, wallZ + .125); scr.userData.info = 'board'; pick.push(scr); scene.add(scr);
+box(.35, .2, .05, mat.white, BOARD.w / 2 + .6, PLAT.h + 2, wallZ, 'board');                         // smart-board power point
+const ban = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.4), mat.banner); ban.position.set(0, 8.1, wallZ); ban.userData.info = 'prayer'; pick.push(ban); scene.add(ban);
+const clk = new THREE.Mesh(new THREE.CircleGeometry(.55, 48), mat.clock); clk.position.set(0, 9.85, wallZ); clk.userData.info = 'clock'; pick.push(clk); scene.add(clk);
+box(1.4, .35, .85, mat.plastic, 8.6, PLAT.h + .17, .6, 'mic'); box(.35, .2, .05, mat.white, 8.6, PLAT.h + 5, wallZ, 'mic');
+box(2.2, 1.6, 1.1, mat.white, -7.6, 5.4, .6, 'ceiling');                                           // wall-mounted network box
+// teacher's computer table on the platform
+const tt = new THREE.Group(); scene.add(tt); tt.position.set(-5, PLAT.h, 1.4);
+box(3, .1, 1.6, mat.top, 0, 2.5, 0, 'board', tt); for (const [x, z] of [[-1.4, -.7], [1.4, -.7], [-1.4, .7], [1.4, .7]]) box(.08, 2.5, .08, mat.frame, x, 1.25, z, 'board', tt);
+box(.8, 1.4, 1.2, mat.plastic, .9, 3.25, 0, 'board', tt);
+
+/* podium (sloped top 44" front → 47" back) */
+const podium = new THREE.Group(); scene.add(podium);
+{ const fw = 24 * IN, sd = 15 * IN, hF = 44 * IN, hB = 47 * IN;
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(fw, hF), mat.podium); front.position.set(0, hF / 2, sd / 2 + .002); front.userData.info = 'podium'; pick.push(front); podium.add(front);
+  box(fw, hF, sd, mat.plastic, 0, hF / 2, 0, 'podium', podium); box(fw, hB - hF + .05, sd * .5, mat.plastic, 0, hF + (hB - hF) / 2, -sd * .25, 'podium', podium);
+  const top = box(25 * IN, .06, 16 * IN, mat.woodDark, 0, (hF + hB) / 2 + .03, 0, 'podium', podium); top.rotation.x = Math.atan2(hB - hF, sd); }
+function placePodium(side) { podium.position.set(side * 5.1, PLAT.h, 1.7); podium.rotation.y = side * -.25; $('#podium').textContent = 'Podium: ' + (side > 0 ? 'right' : 'left (as in photo)'); $('#podium').setAttribute('aria-pressed', side < 0); }
+let podSide = 1; placePodium(1);
+solids.push([-9.9, 9.9, -1, .3]);
+
+/* door on the right wall: 4 ft leaf, 78" + 12" band with exhaust fan */
+{ const zc = DOOR.z0 + DOOR.w / 2, x = R.W / 2 - .02, dh = 78 * IN;
+  const leaf = box(.12, dh, DOOR.w - .1, mat.wood, x - .02, dh / 2, zc, 'door');
+  box(.13, 1.1, .7, mat.glass, x - .02, dh - 1.6, zc - .9, 'door');
+  box(.18, .25, DOOR.w + .3, mat.woodDark, x - .03, 7.5 + .12, zc, 'door');                       // frame head
+  for (const dz of [-DOOR.w / 2, DOOR.w / 2]) box(.18, 7.62, .15, mat.woodDark, x - .03, 3.81, zc + dz, 'door');
+  box(.1, 1.0, DOOR.w, mat.woodDark, x - .02, dh + .5, zc, 'door');                                // 12" ventilation band (shown 1 ft)
+  const fan = new THREE.Mesh(new THREE.CircleGeometry(.36, 32), mat.grill); fan.position.set(x - .09, dh + .5, zc + 1); fan.rotation.y = -Math.PI / 2; fan.userData.info = 'door'; pick.push(fan); scene.add(fan);
+  box(.1, .12, .5, mat.steel, x - .12, 3.4, zc - 1.6, 'door'); }
+
+/* speakers: 6 ft, 4 ft from front and back walls, on brackets */
+for (const sx of [-1, 1]) for (const z of [4, R.L - 4]) {
+  const g = new THREE.Group(); g.position.set(sx * (R.W / 2 - .55), 6, z); g.rotation.y = sx * -Math.PI / 2 + (z < 10 ? sx * .35 : -sx * .35); scene.add(g);
+  box(12 * IN, 20 * IN, 11 * IN, mat.plastic, 0, 0, 0, 'speaker', g); const grill = new THREE.Mesh(new THREE.PlaneGeometry(10 * IN, 17 * IN), M({ color: '#0d0d0f', roughness: .9 })); grill.position.z = 5.6 * IN; g.add(grill);
+  box(.06, .06, .5, mat.steel, sx * 0, -.5, -.3, 'speaker', g); }
+
+/* posters on side walls */
+for (const sx of [-1, 1]) for (const z of [9, 16]) { if (sx > 0 && z < 6) continue; const p = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4), mat.poster); p.position.set(sx * (R.W / 2 - .02), 6.2, z); p.rotation.y = -sx * Math.PI / 2; p.userData.info = 'poster'; pick.push(p); scene.add(p); }
+
+/* AC units, fans, CCTV, lights */
+for (const sx of [-1, 1]) { const ac = box(.75, 1, 3.2, mat.white, sx * (R.W / 2 - .4), 8.9, 13, 'ceiling'); }
+const fans = [];
+for (const z of [9, 17]) { const f = new THREE.Group(); f.position.set(0, R.H - .9, z); scene.add(f); box(.06, .8, .06, mat.white, 0, .45, 0, 'ceiling', f, false); box(.5, .2, .5, mat.white, 0, 0, 0, 'ceiling', f, false);
+  for (let i = 0; i < 3; i++) { const b = box(2.1, .03, .38, mat.white, 1.1, 0, 0, 'ceiling', f, false); const piv = new THREE.Group(); piv.rotation.y = i * Math.PI * 2 / 3; piv.add(b); f.add(piv); } fans.push(f); }
+const dome = new THREE.Mesh(new THREE.SphereGeometry(.28, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat.white); dome.rotation.x = Math.PI; dome.position.set(-9.4, R.H, R.L - .6); dome.userData.info = 'ceiling'; pick.push(dome); scene.add(dome);
+const tubes = [];
+for (const x of [-6, 0, 6]) for (const z of [5, 11, 17, 23]) {
+  box(4.1, .12, .3, mat.white, x, R.H - .07, z, 'ceiling', scene, false); const t = box(3.9, .06, .16, mat.tube, x, R.H - .15, z, 'ceiling', scene, false); tubes.push([x, z]); }
+scene.add(new THREE.HemisphereLight('#ffffff', '#b9b2a4', .22));
+const area = [];
+// each row of tube battens acts as one long strip of light: down onto the room, and a little up onto the ceiling
+for (const x of [-6, 0, 6]) { const l = new THREE.RectAreaLight('#fff7ec', 2.3, .3, 19.6); l.position.set(x, R.H - .16, 14); l.rotation.x = -Math.PI / 2; scene.add(l); area.push(l);
+  const up = new THREE.RectAreaLight('#fff7ec', .7, .3, 19.6); up.position.set(x, R.H - .3, 14); up.rotation.x = Math.PI / 2; scene.add(up); }
+const shadowLights = [];
+for (const [x, z] of [[-4.5, 8], [4.5, 8], [-4.5, 18], [4.5, 18]]) { const s = new THREE.SpotLight('#fff8ee', 34, 30, 1.35, .95, 1.15); s.position.set(x, R.H - .2, z); s.target.position.set(x, 0, z); s.castShadow = true;
+  s.shadow.bias = -.0004; s.shadow.normalBias = .02; scene.add(s, s.target); shadowLights.push(s); }
+
+/* ---------- benches ---------- */
+const benchMeshes = [], contacts = [];
+const contactTex = canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 6, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,.55)'); r.addColorStop(.6, 'rgba(0,0,0,.28)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false });
+const legGeo = new THREE.BoxGeometry(IN, 1, IN);
+function bench(x0, wIn, deskIn, z, first) {
+  const w = wIn * IN, D = 29 * IN, dh = deskIn * IN, sh = SEAT_H[deskIn] * IN, t = IN, g = new THREE.Group(); g.position.set(x0 + w / 2, 0, z); scene.add(g);
+  const info = first ? 'first' : 'bench';
+  const top = box(w, t, 12 * IN, mat.top, 0, dh - t / 2, -D / 2 + 6 * IN, info, g, true, .3 * IN); top.userData.h = deskIn; benchMeshes.push(top);
+  box(w, t, 12 * IN, mat.top, 0, sh - t / 2, D / 2 - 6 * IN, info, g, true, .3 * IN);                    // seat
+  if (first) box(w, 25 * IN, .06, mat.top, 0, 12.5 * IN, -D / 2 + .03, info, g, true, .2 * IN);          // full front cover 25"
+  else box(w, 8 * IN, .06, mat.top, 0, dh - t - 4 * IN, -D / 2 + .03, info, g, true, .2 * IN);           // 8" panel
+  const legsX = [-w / 2 + IN / 2, w / 2 - IN / 2]; if (w > 5) legsX.push(0);
+  for (const lx of legsX) {
+    for (const [lz, lh] of [[-D / 2 + IN, dh - t], [-D / 2 + 11 * IN, dh - t], [D / 2 - IN, sh - t], [D / 2 - 11 * IN, sh - t]]) { const l = new THREE.Mesh(legGeo, mat.frame); l.scale.y = lh; l.position.set(lx, lh / 2, lz); l.castShadow = true; l.userData.info = info; pick.push(l); g.add(l); }
+    box(IN, IN, D - IN, mat.frame, lx, 3 * IN, 0, info, g);                                               // floor runner
+    box(IN, IN, 11 * IN, mat.frame, lx, dh - t - IN / 2, -D / 2 + 6 * IN, info, g); box(IN, IN, 11 * IN, mat.frame, lx, sh - t - IN / 2, D / 2 - 6 * IN, info, g);
+  }
+  box(w - IN, IN, IN, mat.frame, 0, 9 * IN, -D / 2 + 6 * IN, info, g);                                    // footrest rail
+  const cs = new THREE.Mesh(new THREE.PlaneGeometry(w + .5, D + .55), contactMat); contacts.push(cs); cs.rotation.x = -Math.PI / 2; cs.position.set(0, .006, 0); g.add(cs);
+  solids.push([x0 + .05, x0 + w - .05, z - D / 2, z - D / 2 + 13 * IN]);                                  // desk part is solid; seat zone walkable for sitting
+}
+HEIGHTS.forEach((h, i) => { const z = ROW0 + i * PITCH + 29 * IN / 2; for (const c of COLS) bench(c.x0, c.w, h, z, i === 0); });
+
+/* ---------- views ---------- */
+let mode = 'photo', yaw = 0, pitch = 0, orbit = { r: 22, th: .55, ph: 1.08, tx: 0, ty: 3, tz: 11 };
+const eye = new THREE.Vector3();
+const VIEWS = {
+  photo: () => setEye(1.4, 5.4, 24.2, 0, -.11),                       // standing at the back, as in PH-043
+  seat: () => setEye(-1.3, 3.6, ROW0 + 7 * PITCH + 1.05, 0, -.07),     // last row, seated eye height
+  walk: () => setEye(0, 5.3, 23.5, 0, -.05) };
+function setEye(x, y, z, yw, pt) { eye.set(x, y, z); yaw = yw; pitch = pt; }
+function setMode(m) { mode = m; document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === m));
+  stage.classList.toggle('walk', m === 'walk'); if (VIEWS[m]) VIEWS[m]();
+  const wp = new THREE.Vector3(); scene.traverse(o => { if (o.isMesh && o.userData.info === 'ceiling' && o.getWorldPosition(wp).y > 8) o.visible = m !== 'orbit'; });
+  $('#hint').textContent = m === 'walk' ? 'Walk: W A S D or arrow keys (or the pad) · drag to look · click to inspect' : m === 'orbit' ? 'Drag to rotate · scroll or pinch to zoom · click anything to inspect' : 'Drag to look around · click anything to inspect'; }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setMode(b.dataset.v));
+
+$('#podium').onclick = () => { podSide = -podSide; placePodium(podSide); };
+$('#colours').onclick = () => { const on = $('#colours').getAttribute('aria-pressed') !== 'true'; $('#colours').setAttribute('aria-pressed', on);
+  benchMeshes.forEach(m => m.material = on ? heightCol[m.userData.h] : mat.top); };
+function applyQuality(q) { renderer.setPixelRatio(Math.min(devicePixelRatio, q === 3 ? 2 : q === 2 ? 1.5 : 1)); renderer.shadowMap.enabled = q > 1;
+  shadowLights.forEach((s, i) => { s.castShadow = q > 1 && (q === 3 || i < 2); s.shadow.mapSize.set(q === 3 ? 2048 : 1024, q === 3 ? 2048 : 1024); if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; } });
+  scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); resize(); }
+$('#quality').onchange = e => applyQuality(+e.target.value);
+
+/* input: drag to look / orbit, wheel zoom, keys, pad */
+let drag = null, moved = 0; const keys = {};
+stage.addEventListener('pointerdown', e => { if (e.target.closest('.bar,#pad')) return; drag = { x: e.clientX, y: e.clientY }; moved = 0; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy); drag = { x: e.clientX, y: e.clientY };
+  if (mode === 'orbit') { orbit.th -= dx * .006; orbit.ph = Math.min(1.5, Math.max(.2, orbit.ph - dy * .006)); } else { yaw -= dx * .004; pitch = Math.min(1.2, Math.max(-1.2, pitch - dy * .004)); } });
+stage.addEventListener('pointerup', e => { if (drag && moved < 6 && !e.target.closest('.bar,#pad')) inspect(e); drag = null; });
+stage.addEventListener('wheel', e => { e.preventDefault(); if (mode === 'orbit') orbit.r = Math.min(40, Math.max(6, orbit.r * (1 + e.deltaY * .001))); else camera.fov = Math.min(80, Math.max(35, camera.fov + e.deltaY * .02)), camera.updateProjectionMatrix(); }, { passive: false });
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase()) && mode === 'walk') e.preventDefault(); });
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+document.querySelectorAll('#pad button').forEach(b => { const k = { f: 'w', b: 's', l: 'arrowleft', r: 'arrowright' }[b.dataset.k];
+  b.addEventListener('pointerdown', e => { e.stopPropagation(); keys[k] = true; }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => keys[k] = false); });
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+function inspect(e) { const r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera); const hit = ray.intersectObjects(pick, false)[0]; if (hit) show(hit.object.userData.info); }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function show(key) { const it = INFO[key] || INFO.room; $('#iname').textContent = it.name; $('#isub').textContent = it.sub;
+  $('#ispecs').innerHTML = it.specs.map(([k, v, s, src]) => `<div class="spec"><b>${esc(k)}: ${esc(v)}</b><span class="chip ${S[s][1]}">${S[s][0]}</span><span>${esc(src)}</span></div>`).join(''); }
+show('room');
+
+/* walking with collisions; platform raises the eye */
+const free = (x, z) => !solids.some(([x0, x1, z0, z1]) => x > x0 - .7 && x < x1 + .7 && z > z0 - .7 && z < z1 + .7);
+function walkStep(dt) { const sp = 6 * dt, tr = 1.8 * dt; if (keys.arrowleft || keys.q) yaw += tr; if (keys.arrowright || keys.e) yaw -= tr;
+  let f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0), s = (keys.d ? 1 : 0) - (keys.a ? 1 : 0); if (!f && !s) return;
+  const nx = eye.x + (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, nz = eye.z + (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp;
+  if (free(nx, eye.z)) eye.x = nx; if (free(eye.x, nz)) eye.z = nz; eye.y += ((eye.z < PLAT.d ? PLAT.h : 0) + 5.3 - eye.y) * .2; }
+
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); stir(true); }
+
+/* ---------- photo-real mode: path tracing while the view is still ---------- */
+let dnRT, dnQuad, outQuad, real = true, pt = null, ptScene = true, ptCam = true, lastMove = 0, quality = 2;
+function stir(sceneChanged) { lastMove = performance.now(); ptCam = true; if (sceneChanged) ptScene = true; }
+function ensurePT() {
+  if (pt) return pt;
+  try { pt = new WebGLPathTracer(renderer); pt.bounces = 4; pt.tiles.set(2, 2); pt.minSamples = 1; pt.fadeDuration = 300; pt.renderDelay = 0; pt.dynamicLowRes = false; pt.filteredGlossyFactor = 1; pt.renderToCanvas = false;
+    // grain smoothing at the render's own resolution, then a smooth scale-up to the screen
+    dnRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    dnQuad = new FullScreenQuad(new DenoiseMaterial({ map: null, sigma: 4, threshold: .045, kSigma: 1.4 }));
+    outQuad = new FullScreenQuad(new THREE.MeshBasicMaterial({ map: dnRT.texture })); }
+  catch (e) { console.error(e); real = false; $('#real').textContent = 'Photo-real: not supported'; $('#real').disabled = true; }
+  return pt;
+}
+$('#real').onclick = () => { real = !real; $('#real').setAttribute('aria-pressed', real); $('#real').textContent = 'Photo-real: ' + (real ? 'on' : 'off'); stir(true); };
+const ro = new ResizeObserver(resize); ro.observe(stage);
+for (const ev of ['pointermove', 'wheel']) stage.addEventListener(ev, () => { if (drag || ev === 'wheel') stir(); });
+document.querySelectorAll('.bar button, .bar select').forEach(b => b.addEventListener('click', () => stir(true)));
+$('#quality').addEventListener('change', e => { quality = +e.target.value; stir(true); });
+applyQuality(2); setMode('photo');
+const clock = new THREE.Clock(); let first = true;
+renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), .05);
+  const moving = mode === 'walk' && ['w', 's', 'a', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some(k => keys[k]);
+  if (moving) stir();
+  if (mode === 'walk') walkStep(dt);
+  if (mode === 'orbit') { camera.position.set(orbit.tx + orbit.r * Math.sin(orbit.ph) * Math.sin(orbit.th), orbit.ty + orbit.r * Math.cos(orbit.ph), orbit.tz + orbit.r * Math.sin(orbit.ph) * Math.cos(orbit.th)); camera.lookAt(orbit.tx, orbit.ty, orbit.tz); }
+  else { camera.position.copy(eye); camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
+  camera.updateMatrixWorld();
+  const still = performance.now() - lastMove > 450;
+  if (real && still && ensurePT()) {
+    contacts.forEach(c => c.visible = false);                        // real light makes its own contact shadows
+    if (ptScene) { pt.renderScale = quality === 3 ? 1 : quality === 2 ? .75 : .5; const env = scene.environment, glow = mat.tube.emissiveIntensity; scene.environment = null; mat.tube.emissiveIntensity = 0;
+      pt.setScene(scene, camera); scene.environment = env; mat.tube.emissiveIntensity = glow; ptScene = false; ptCam = false; }
+    else if (ptCam) { pt.updateCamera(); ptCam = false; }
+    pt.renderSample();
+    const tgt = pt.target; if (dnRT.width !== tgt.width || dnRT.height !== tgt.height) dnRT.setSize(tgt.width, tgt.height);
+    dnQuad.material.map = tgt.texture; dnQuad.material.sigma = pt.samples > 400 ? 2 : 4;
+    renderer.setRenderTarget(dnRT); dnQuad.render(renderer); renderer.setRenderTarget(null); outQuad.render(renderer);
+    $('#ptinfo').style.display = ''; $('#ptinfo').textContent = pt.samples < 60 ? `Photo-real render · ${Math.floor(pt.samples)} passes · sharpening, hold still` : `Photo-real render · ${Math.floor(pt.samples)} passes`;
+  } else {
+    contacts.forEach(c => c.visible = true); fans.forEach(f => f.rotation.y += dt * 4);
+    renderer.render(scene, camera); $('#ptinfo').style.display = 'none';
+  }
+  if (first) { first = false; $('#load').remove(); } });
+window.__ready = true;
+}
+</script>
+</body>
+</html>
