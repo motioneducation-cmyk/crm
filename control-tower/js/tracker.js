@@ -53,13 +53,13 @@ function stepTip(r, s, t) {
   }
   const n = pendDays(t);
   L.push('With ' + (t.owner ? pname(t.owner) : 'nobody — person not mapped'));
-  L.push('Pending since ' + fmtFull(t.activated_at) + ' · ' + (n ? n + (n === 1 ? ' day' : ' days') : 'today'));
+  L.push('Open since ' + fmtFull(t.activated_at) + ' · ' + (n ? n + (n === 1 ? ' day' : ' days') : 'today'));
   if (done.length) L.push('Counted from: ' + done.map(x => SN[deps.find(d => r.tasks[d] === x)] + ' done by ' + pname(x.completed_by) + ' on ' + fmt(x.completed_at)).join(', '));
   else if (!deps.length) L.push('Counted from: ' + start);
   else L.push('Opened early because a later step was ticked first');
   return L.join('\n');
 }
-function pendCap(t) { const n = pendDays(t); return `<span class="cap ${n >= 3 ? 'crit' : n >= 1 ? 'ovd' : 'ok'}">Pending since ${daysWord(n)}</span>`; }
+function pendCap(t) { const n = pendDays(t); return `<span class="cap open"><i class="odot ${n >= 3 ? 'warm' : ''}"></i>Open · ${daysWord(n)}</span>`; }
 // one line beside the name: who it is pending with and for how long
 function withLine(r) {
   if (!r.wf || r.wf === 'not_started') return '';
@@ -67,8 +67,8 @@ function withLine(r) {
   const act = STAGES.filter(s => r.tasks?.[s]?.status === 'active').map(s => ({ s, t: r.tasks[s], n: pendDays(r.tasks[s]) })).sort((a, b) => b.n - a.n);
   if (!act.length) return '';
   const who = [...new Set(act.map(a => a.t.owner ? pname(a.t.owner) : 'Not mapped'))], n = act[0].n;
-  const tip = act.map(a => `${SN[a.s]} — ${a.t.owner ? pname(a.t.owner) : 'not mapped'} — pending since ${daysWord(a.n)}`).join('\n');
-  return `<div class="with ${n >= 3 ? 'crit' : n >= 1 ? 'ovd' : ''}" data-tip="${esc(tip)}">Pending with <b>${esc(who[0])}</b>${who.length > 1 ? ` +${who.length - 1}` : ''} · ${daysWord(n)}</div>`;
+  const tip = act.map(a => `${SN[a.s]} — ${a.t.owner ? pname(a.t.owner) : 'not mapped'} — open · ${daysWord(a.n)}`).join('\n');
+  return `<div class="with" data-tip="${esc(tip)}"><i class="odot ${n >= 3 ? 'warm' : ''}"></i>With <b>${esc(who[0])}</b>${who.length > 1 ? ` +${who.length - 1}` : ''} · ${daysWord(n)}</div>`;
 }
 function daysTxt(d) { return d.days === 0 ? (d.done ? 'same day' : 'today') : d.days + (d.days === 1 ? ' day' : ' days'); }
 function cellState(r, s) {
@@ -93,6 +93,7 @@ function trackerRows() {
   if (f._act) list = list.filter(r => rowInfo(r).active.length);
   if (f.state) list = list.filter(r => (r.state || '—') === f.state);
   if (f.steps) list = list.filter(r => stepsTest(f.steps, stepsOf(r)));
+  if (f.aged) list = list.filter(r => STAGES.some(s => r.tasks?.[s]?.status === 'active' && pendDays(r.tasks[s]) >= 3));
   if (f.mine && S.me.pid) list = list.filter(r => STAGES.some(s => r.tasks?.[s]?.owner === S.me.pid) || [r.ops, r.csm, r.roy, r.kits, r.sets].includes(S.me.pid));
   for (const s of COLS) {
     const p = f['p_' + s], st = f['s_' + s];
@@ -127,6 +128,7 @@ function viewTracker(v) {
     else if (k === 'state') chipList.push([k, 'State: ' + val]);
     else if (k === 'steps') chipList.push([k, stepsLabel(val)]);
     else if (k === 'mine') chipList.push([k, 'Only my centers']);
+    else if (k === 'aged') chipList.push([k, 'A step open 3+ days']);
     else if (k.startsWith('p_')) chipList.push([k, SN[k.slice(2)] + ': ' + (val === '__none' ? 'not mapped' : pname(val))]);
     else if (k.startsWith('s_')) chipList.push([k, SN[k.slice(2)] + ': ' + (ST_OPTS.find(o => o[0] === val)?.[1] || val)]);
     else if (k === 'ctype' || k === 'tag') chipList.push([k, val]);
@@ -273,16 +275,15 @@ function notStartedCell(r) {
 function trRow(r) {
   const ri = rowInfo(r), oc = S.optCols, st = stepsOf(r), cn = esc(r.name).replace(/'/g, '');
   const cell = s => {
-    const t = r.tasks[s]; if (!t) return `<td><span class="cap wait">Not activated</span></td>`;
-    const kind = STAGE_KIND[s], canPick = M.data?.can_edit && t.status !== 'na' && t.status !== 'completed';
-    const tip = esc(stepTip(r, s, t));
-    const cap = t.status === 'active' ? pendCap(t) : t.na_marked ? '<span class="cap na">N/A · not required</span>' : t.status === 'na' ? '<span class="cap na">N/A</span>'
-      : t.status === 'waiting' ? '<span class="cap wait">Waiting</span>' : '<span class="cap done">✓ Done</span>';
-    const who = t.status === 'completed' || t.na_marked ? esc(pname(t.completed_by)) + ' · ' + fmt(t.completed_at).split(',')[0]
-      : t.status === 'na' ? '' : (t.owner ? esc(pname(t.owner)) : '<span class="nm">Not mapped</span>');
-    const naBtn = s === 'WEB' && t.can_na && (t.na_marked || ['active', 'waiting'].includes(t.status)) ? (t.na_marked ? `<button class="undo" data-na="${t.id}" data-on="0" data-cn="${cn}">Undo N/A</button>` : `<button class="nabtn" data-na="${t.id}" data-on="1" data-cn="${cn}" title="Website push is not needed for this center">N/A</button>`) : '';
-    const acts = (t.can_done ? `<label class="chk" title="Mark Done"><input type="checkbox" data-id="${t.id}" data-v="${t.version}">Done</label>` : '') + naBtn + (t.can_undo ? `<button class="undo" onclick="event.stopPropagation();undoDone('${t.id}')" title="Undo is possible for 10 minutes">↶ Undo</button>` : '');
-    return `<td><div class="cell" data-tip="${tip}">${cap}<div class="crow">${who ? (canPick ? `<button class="ow pick" title="Choose the person for this step" onclick="event.stopPropagation();pickPerson('${r.cs_id}','${kind}','${t.owner || ''}','${cn}','${SN[s]}')">${who}</button>` : `<span class="ow">${who}</span>`) : '<span></span>'}${acts ? `<span class="cacts">${acts}</span>` : ''}</div></div></td>`;
+    const t = r.tasks[s]; if (!t) return `<td><span class="cq">—</span></td>`;
+    const kind = STAGE_KIND[s], tip = esc(stepTip(r, s, t)), canPick = M.data?.can_edit && t.status !== 'na' && t.status !== 'completed';
+    const pick = (label, cls) => canPick ? `<button class="ow pick ${cls || ''}" title="Choose the person for this step" onclick="event.stopPropagation();pickPerson('${r.cs_id}','${kind}','${t.owner || ''}','${cn}','${SN[s]}')">${label}</button>` : `<span class="ow ${cls || ''}">${label}</span>`;
+    if (t.status === 'completed') return `<td><div class="cell" data-tip="${tip}"><span class="cd">✓ Done</span><span class="cdt">${fmt(t.completed_at).split(',')[0]}${t.can_undo ? ` · <button class="undo" onclick="event.stopPropagation();undoDone('${t.id}')">Undo</button>` : ''}</span></div></td>`;
+    if (t.na_marked) return `<td><div class="cell" data-tip="${tip}"><span class="cq">N/A · not required</span>${t.can_na ? `<button class="undo" data-na="${t.id}" data-on="0" data-cn="${cn}">Undo N/A</button>` : ''}</div></td>`;
+    if (t.status === 'na') return `<td><div class="cell" data-tip="${tip}"><span class="cq">N/A</span></div></td>`;
+    if (t.status === 'waiting') return `<td><div class="cell" data-tip="${tip}"><span class="cq">Waiting</span>${!t.owner ? pick('<span class="nm">Not mapped</span>') : ''}</div></td>`;
+    const acts = (t.can_done ? `<label class="chk" title="Mark Done"><input type="checkbox" data-id="${t.id}" data-v="${t.version}">Done</label>` : '') + (s === 'WEB' && t.can_na ? `<button class="nabtn" data-na="${t.id}" data-on="1" data-cn="${cn}" title="Website push is not needed for this center">N/A</button>` : '');
+    return `<td><div class="cell" data-tip="${tip}">${pendCap(t)}<div class="crow">${pick(t.owner ? esc(pname(t.owner)) : '<span class="nm">Not mapped</span>')}${acts ? `<span class="cacts">${acts}</span>` : ''}</div></div></td>`;
   };
   const opt = { session: () => `<td>${esc(r.session)}</td>`, ops: () => `<td>${esc(pname(r.ops))}</td>`, csm: () => `<td>${r.ctype === 'SIP' ? '<span class="mut">N/A</span>' : esc(pname(r.csm))}</td>`,
     fin: () => `<td class="small">R: ${esc(pname(r.roy))}<br>K: ${esc(pname(r.kits))} · S: ${esc(pname(r.sets))}</td>`,
