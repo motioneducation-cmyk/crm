@@ -2,14 +2,14 @@
 'use strict';
 
 const OPT = [['session', 'Session'], ['ops', 'Ops POC'], ['csm', 'CSM'], ['fin', 'Finance owners'], ['stage', 'Open steps'], ['owner', 'With'], ['sla', 'Timing'], ['pending', 'Time open'], ['upd', 'Last update'], ['esc', 'Follow-ups']];
-const COLS = ['FEES', 'WEB', 'PROG', 'ROY', 'KITS', 'SETS', 'ORDER'];
+const COLS = ['WEB', 'PROG', 'ROY', 'KITS', 'SETS', 'ORDER'];
 const ST_OPTS = [['done', 'Done'], ['action', 'Action required'], ['waiting', 'Waiting for an earlier step'], ['na', 'N/A'], ['nomap', 'Person not mapped'], ['notstarted', 'Workflow not started']];
 const SORTS = [['attention', 'Needs attention first'], ['name', 'Name A–Z'], ['name_d', 'Name Z–A'], ['code', 'Code'], ['steps_d', 'Most steps done'], ['steps_a', 'Fewest steps done'], ['state', 'State'], ['roy_d', 'Days since Program Creation'], ['upd', 'Recently updated']];
 const STEP_OPS = [['eq', '='], ['ge', '≥'], ['le', '≤'], ['gt', '>'], ['lt', '<']];
 
 /* ---------- per-row helpers ---------- */
 function stepsOf(r) {                                   // N/A marked by a person counts as done; structural N/A (SIP) is not a step
-  const total = r.ctype === 'SIP' ? 4 : 7;
+  const total = r.ctype === 'SIP' ? 4 : 6;
   if (!r.wf || r.wf === 'not_started') return { done: 0, total };
   let done = 0, n = 0;
   for (const s of STAGES) { const t = r.tasks[s]; if (!t) continue; if (t.status === 'na' && !t.na_marked) continue; n++; if (t.status === 'completed' || t.na_marked) done++; }
@@ -26,9 +26,9 @@ function royDays(r) {                                   // whole days, Program C
   return { days: dayDiff(base, done ? t.completed_at : new Date()), done, sip };
 }
 const daysWord = n => n === 0 ? 'today' : n === 1 ? '1 day' : n + ' days';
-// which earlier steps a step waits for (Website Push marked N/A is passed through to Fees)
+// which earlier steps a step waits for (Website Push marked N/A is passed through)
 function depsOf(r, s) {
-  const sip = r.ctype === 'SIP', d = { FEES: [], WEB: ['FEES'], PROG: ['WEB'], ROY: sip ? [] : ['PROG'], KITS: sip ? [] : ['PROG'], SETS: sip ? [] : ['PROG'], ORDER: ['KITS', 'SETS'] }[s] || [];
+  const sip = r.ctype === 'SIP', d = { PROG: ['WEB'], ROY: sip ? [] : ['PROG'], KITS: sip ? [] : ['PROG'], SETS: sip ? [] : ['PROG'], ORDER: ['KITS', 'SETS'] }[s] || [];
   return d.flatMap(x => r.tasks?.[x]?.na_marked ? depsOf(r, x) : [x]).filter(x => r.tasks?.[x] && !(r.tasks[x].status === 'na' && !r.tasks[x].na_marked));
 }
 function pendDays(t) { return t && t.activated_at ? dayDiff(t.activated_at, new Date()) : 0; }
@@ -144,7 +144,7 @@ function viewTracker(v) {
    <div class="tbar fb1 ${S.fopen ? 'open' : ''}">
     <label class="srch">${ic.s}<input type="search" placeholder="Search center, code, city" data-k="q" value="${esc(f.q || '')}"></label><button class="btn sm mfil" type="button">Filters ▾</button>
     <select class="tsel ${f.state ? 'on' : ''}" data-k="state"><option value="">All states</option>${states.map(s => `<option ${f.state === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
-    <select class="tsel ${f.steps ? 'on' : ''}" data-k="steps"><option value="">Steps: any</option>${[['all', 'All steps done'], ['ge:6', '6 or more done'], ['ge:5', '5 or more done'], ['ge:3', '3 or more done'], ['lt:3', 'Less than 3 done'], ['lt:2', 'Less than 2 done'], ['eq:0', 'None done yet']].map(([k, l]) => `<option value="${k}" ${f.steps === k ? 'selected' : ''}>${l}</option>`).join('')}${f.steps && !['all', 'ge:6', 'ge:5', 'ge:3', 'lt:3', 'lt:2', 'eq:0'].includes(f.steps) ? `<option value="${esc(f.steps)}" selected>${esc(stepsLabel(f.steps))}</option>` : ''}</select>
+    <select class="tsel ${f.steps ? 'on' : ''}" data-k="steps"><option value="">Steps: any</option>${[['all', 'All steps done'], ['ge:5', '5 or more done'], ['ge:3', '3 or more done'], ['lt:3', 'Less than 3 done'], ['lt:2', 'Less than 2 done'], ['eq:0', 'None done yet']].map(([k, l]) => `<option value="${k}" ${f.steps === k ? 'selected' : ''}>${l}</option>`).join('')}${f.steps && !['all', 'ge:5', 'ge:3', 'lt:3', 'lt:2', 'eq:0'].includes(f.steps) ? `<option value="${esc(f.steps)}" selected>${esc(stepsLabel(f.steps))}</option>` : ''}</select>
     ${S.me.pid ? `<label class="tog ${f.mine ? 'on' : ''}"><input type="checkbox" data-k="mine" ${f.mine ? 'checked' : ''}>Only mine</label>` : ''}
     ${chipList.filter(([k]) => !['q', 'state', 'steps', 'mine'].includes(k)).map(([k, l]) => `<span class="chip fc">${esc(l)}<button data-rm="${k}" aria-label="Remove">✕</button></span>`).join('')}
     ${chipList.length ? '<button class="lnk" id="clr">Clear all</button>' : ''}
@@ -156,7 +156,7 @@ function viewTracker(v) {
    <div class="twrap" id="twrap"><table class="tk" id="tk"><thead><tr>
     <th class="f0" rowspan="2">${canEsc ? '<input type="checkbox" id="pgall" title="Select page">' : ''}</th>
     <th class="f3" rowspan="2">${hf('name', 'Study Center')}<span class="nres" id="nres" title="Drag to resize the frozen columns · double-click to reset"></span></th>
-    <th rowspan="2">${hf('FEES', 'Fees Finalization')}</th><th rowspan="2">${hf('WEB', 'Website Push')}</th><th rowspan="2">${hf('PROG', 'Program Creation')}</th>
+    <th rowspan="2">${hf('WEB', 'Website Push')}</th><th rowspan="2">${hf('PROG', 'Program Creation')}</th>
     <th rowspan="2">${hf('ROY', 'Royalty Updation', avg == null ? '' : `<div class="hsub" data-tip="Average whole days from Program Creation to Royalty Updation for the ${rd.length} Study Centers shown.\nFinished: days taken · still open: days so far">avg ${avg.toFixed(1)} days after Program Creation</div>`)}</th>
     <th colspan="2" class="grp">Settlement</th><th rowspan="2">${hf('ORDER', 'Study Material Order')}</th>
     ${OPT.filter(o => S.optCols.has(o[0])).map(o => `<th rowspan="2">${o[1]}</th>`).join('')}</tr>
@@ -218,8 +218,8 @@ function colPop(btn) {
     html = `<div class="pt">Study Center</div>
      <div class="pg"><div class="pl">Type</div><div class="pchips"><button class="pc ${!f.ctype ? 'on' : ''}" data-v="" data-key="ctype">Any</button>${['Study Center', 'SIP'].map(o => `<button class="pc ${f.ctype === o ? 'on' : ''}" data-v="${o}" data-key="ctype">${o}</button>`).join('')}</div></div>
      <div class="pg"><div class="pl">New / Old</div><div class="pchips"><button class="pc ${!f.tag ? 'on' : ''}" data-v="" data-key="tag">Any</button>${['New', 'Old'].map(o => `<button class="pc ${f.tag === o ? 'on' : ''}" data-v="${o}" data-key="tag">${o}</button>`).join('')}</div></div>
-     <div class="pg"><div class="pl">Steps done (out of 7, SIP out of 4)</div><div class="prow"><select class="inp" id="sop">${STEP_OPS.map(([k, l]) => `<option value="${k}" ${op === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <input class="inp" id="sn" type="number" min="0" max="7" value="${esc(n || '')}" placeholder="0–7" style="width:70px"><button class="btn sm pri" id="sapply">Apply</button></div>
+     <div class="pg"><div class="pl">Steps done (out of 6, SIP out of 4)</div><div class="prow"><select class="inp" id="sop">${STEP_OPS.map(([k, l]) => `<option value="${k}" ${op === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <input class="inp" id="sn" type="number" min="0" max="6" value="${esc(n || '')}" placeholder="0–6" style="width:70px"><button class="btn sm pri" id="sapply">Apply</button></div>
       <div class="pchips" style="margin-top:6px"><button class="pc ${f.steps === 'all' ? 'on' : ''}" data-steps="all">All steps done</button><button class="pc" data-steps="">Any</button></div></div>
      ${sortBtns([['name', 'A–Z'], ['name_d', 'Z–A'], ['code', 'Code'], ['steps_d', 'Most steps done'], ['steps_a', 'Fewest steps done'], ['state', 'State']])}`;
   } else {
@@ -236,7 +236,7 @@ function colPop(btn) {
   pop.querySelectorAll('[data-steps]').forEach(b => b.onclick = () => set('steps', b.dataset.steps));
   pop.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { S.sort = b.dataset.sort; closeColPop(); render(); });
   const ps = pop.querySelector('.ps'); if (ps) { ps.focus(); ps.oninput = () => { const q = ps.value.toLowerCase(); pop.querySelectorAll('.pi[data-p]').forEach(b => b.hidden = q && !b.textContent.toLowerCase().includes(q)); }; }
-  const sa = pop.querySelector('#sapply'); if (sa) { const go2 = () => { const n = pop.querySelector('#sn').value; if (n === '') return; set('steps', pop.querySelector('#sop').value + ':' + Math.max(0, Math.min(7, +n))); }; sa.onclick = go2; pop.querySelector('#sn').onkeydown = e => { if (e.key === 'Enter') go2(); }; }
+  const sa = pop.querySelector('#sapply'); if (sa) { const go2 = () => { const n = pop.querySelector('#sn').value; if (n === '') return; set('steps', pop.querySelector('#sop').value + ':' + Math.max(0, Math.min(6, +n))); }; sa.onclick = go2; pop.querySelector('#sn').onkeydown = e => { if (e.key === 'Enter') go2(); }; }
   setTimeout(() => document.addEventListener('mousedown', S._popOut = e => { if (!e.target.closest('#colpop')) closeColPop(); }), 0);
 }
 function closeColPop() { const p = $('#colpop'); if (p) p.remove(); if (S._popOut) { document.removeEventListener('mousedown', S._popOut); S._popOut = null; } }
@@ -303,8 +303,8 @@ function trRow(r) {
 /* ---------- Website Push N/A ---------- */
 function setNA(taskId, on, centerName) {
   openModal(`<div class="mh"><h2>${on ? 'Website Push not required' : 'Undo N/A'} — ${esc(centerName)}</h2><button class="x" onclick="closeModal()">✕</button></div>
-   <div class="mb form">${on ? '<p>Website Push is marked <b>N/A</b> for this center and counts as done. Program Creation opens as soon as Fees Finalization is done.</p><label>Reason (optional)</label><input class="inp" id="nar" placeholder="e.g. Website already live">'
-     : '<p>Website Push becomes a normal step again. If Fees Finalization is done, its 4-working-hour timer starts now. Steps that already opened stay as they are.</p>'}</div>
+   <div class="mb form">${on ? '<p>Website Push is marked <b>N/A</b> for this center and counts as done. Program Creation opens straight away.</p><label>Reason (optional)</label><input class="inp" id="nar" placeholder="e.g. Website already live">'
+     : '<p>Website Push becomes a normal step again. Its 4-working-hour timer starts now. Steps that already opened stay as they are.</p>'}</div>
    <div class="mf"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="naok">${on ? 'Mark N/A' : 'Undo N/A'}</button></div>`);
   $('#naok').onclick = async () => {
     const b = $('#naok'); b.disabled = true;
