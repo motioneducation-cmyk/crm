@@ -241,7 +241,7 @@ APP.views.explore = v => {
     </div>
     <div class="vw" id="v3">
       <div class="tools"><div class="seg" id="vmode"><button data-m="orbit" aria-pressed="true">3D</button><button data-m="plan" aria-pressed="false">2D plan</button><button data-m="walk" aria-pressed="false">Walk</button></div>
-        <button class="btn sm" id="t-ext" aria-pressed="false">Exterior</button><button class="btn sm" id="t-dim" aria-pressed="false">Measurements</button><button class="btn sm" id="t-col" aria-pressed="true">Bench heights</button><button class="btn sm" id="t-fit">Reset view</button></div>
+        <button class="btn sm" id="t-ext" aria-pressed="false">Exterior</button><button class="btn sm" id="t-dim" aria-pressed="false">Measurements</button><button class="btn sm" id="t-col" aria-pressed="true">Bench heights</button><button class="btn sm" id="t-fit">Reset view</button><a class="btn sm p" href="rooms/classroom.html" title="Photo-real classroom and reception (beta)">Realistic rooms</a></div>
       <div class="pad" id="pad"><span></span><button data-k="f" aria-label="Forward">▲</button><span></span><button data-k="l" aria-label="Turn left">◀</button><button data-k="b" aria-label="Back">▼</button><button data-k="r" aria-label="Turn right">▶</button></div>
       <div class="hint" id="hint">Drag to rotate · scroll to zoom · click anything to inspect</div>
     </div>
