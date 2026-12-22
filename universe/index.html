@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion Universe</title>
+<meta name="claude:search" content="Motion Universe is a single start page for Motion Education staff and study centre users, laid out like a browser new-tab page. People sign in once, search for an app, a ticket, a study centre or a pasted link, and open it directly. It has round app shortcuts, an All Apps panel, customisable shortcuts and a photo gallery.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Motion Universe — launcher styles. Brand: Motion red #E31E24, navy #14254F, royal #213F7F, orange #E85B29. */
+:root{color-scheme:light dark;
+--red:#E31E24;--navy:light-dark(#14254F,#D5DEF5);--royal:light-dark(#213F7F,#9DB4EC);--orange:#E85B29;
+--bg:light-dark(#FFFFFF,#0D1322);--surf:light-dark(#F4F6FB,#161E33);--surf2:light-dark(#EAEEF7,#1F2942);
+--ink:light-dark(#121826,#E9EDF6);--ink2:light-dark(#3B4458,#B9C2D6);--mut:light-dark(#69728A,#8F99B0);
+--line:light-dark(rgba(20,37,79,.11),rgba(213,222,245,.12));--line2:light-dark(rgba(20,37,79,.06),rgba(213,222,245,.07));
+--pop:light-dark(#FFFFFF,#141B2E);--amber:light-dark(#9A4A00,#FFB46B);--amberbg:light-dark(#FFF3E6,#33230F);
+--ok:light-dark(#1E7B3C,#7FD69A);--okbg:light-dark(#E6F6EC,#132C1E);--bad:light-dark(#B3261E,#FF9C94);--badbg:light-dark(#FDEDEB,#361818);
+--sh1:0 1px 2px light-dark(rgba(20,37,79,.06),rgba(0,0,0,.3));
+--sh:0 1px 2px light-dark(rgba(20,37,79,.05),rgba(0,0,0,.3)),0 6px 20px -4px light-dark(rgba(20,37,79,.10),rgba(0,0,0,.4));
+--sh2:0 2px 6px light-dark(rgba(20,37,79,.06),rgba(0,0,0,.3)),0 24px 60px -12px light-dark(rgba(20,37,79,.24),rgba(0,0,0,.6));
+--focus:0 0 0 3px light-dark(rgba(33,63,127,.28),rgba(157,180,236,.45));--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+#app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}#app>*{flex:1}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+button,input{font:inherit;color:inherit}
+a{color:var(--royal)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:10px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.s{width:18px;height:18px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- wordmark ---------- */
+.mark{display:flex;align-items:center;justify-content:center;gap:.28em;font-weight:800;letter-spacing:-.03em;line-height:1;user-select:none}
+.mark .m{color:var(--red)}
+.mark .u{color:var(--navy);font-weight:600}
+.mark.lock{gap:0}
+.mark.lock img{height:1.06em;width:auto;display:block}
+.mark.lock .bar{width:1.5px;height:.62em;background:var(--line);margin:0 .32em 0 .36em;align-self:center;transform:translateY(.05em)}
+.mark.lock .u{font-weight:500;letter-spacing:-.035em;font-size:.74em;transform:translateY(.1em)}
+:root[data-theme=dark] .mark.lock img{filter:drop-shadow(0 0 .5px rgba(255,255,255,.4))}
+
+/* ---------- top bar ---------- */
+.top{display:flex;align-items:center;justify-content:flex-end;gap:4px;padding:10px 18px;min-height:64px;position:relative;z-index:5}
+.top .tl{font-size:13.5px;font-weight:500;color:var(--ink2);text-decoration:none;padding:8px 12px;border-radius:18px;white-space:nowrap;transition:background .15s,color .15s}
+.top .tl:hover{background:var(--surf);color:var(--navy)}
+.ib{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:transparent;cursor:pointer;color:var(--ink2);transition:background .15s}
+.ib:hover{background:var(--surf)}
+.ib:disabled{opacity:.35;cursor:default}
+.av{width:36px;height:36px;border-radius:50%;background:linear-gradient(140deg,#213F7F,#14254F);color:#fff;display:grid;place-items:center;font-weight:600;font-size:13.5px;letter-spacing:.02em;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--line)}
+
+/* ---------- home ---------- */
+.home{min-height:100%;display:flex;flex-direction:column;position:relative;isolation:isolate}
+.home::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(900px 420px at 50% -120px,light-dark(rgba(33,63,127,.09),rgba(157,180,236,.10)),transparent 70%),
+  radial-gradient(600px 400px at 100% 100%,light-dark(rgba(232,91,41,.06),rgba(232,91,41,.08)),transparent 70%),
+  radial-gradient(500px 360px at 0% 100%,light-dark(rgba(33,63,127,.05),rgba(33,63,127,.12)),transparent 70%)}
+.hero{flex:1;display:flex;flex-direction:column;align-items:center;padding:clamp(20px,12vh,128px) 16px 24px;animation:rise .5s var(--ease) both}
+.hero .mark{font-size:clamp(52px,6.4vw,84px)}
+.hello{margin:16px 0 26px;color:var(--mut);font-size:15px;letter-spacing:-.005em;text-align:center}
+.sbox{position:relative;width:min(100%,clamp(560px,52.8vw,920px))}
+.sfield{display:flex;align-items:center;gap:12px;height:60px;padding:0 10px 0 22px;border:1px solid var(--line);border-radius:30px;background:var(--pop);box-shadow:var(--sh);transition:box-shadow .2s var(--ease),border-color .2s}
+.sfield:hover{box-shadow:var(--sh2)}
+.sfield:focus-within{box-shadow:var(--sh2),var(--focus);border-color:transparent}
+.sfield>svg{color:var(--mut)}
+.sbox.open .sfield{border-radius:30px 30px 0 0;border-bottom-color:var(--line2);box-shadow:var(--sh2)}
+.sfield input{flex:1;border:0;outline:0;background:transparent;font-size:16px;height:100%}
+.sfield input:focus-visible{box-shadow:none}
+.sfield input::placeholder{color:var(--mut)}
+.sfield .kb{font-size:11.5px;font-weight:500;color:var(--mut);border:1px solid var(--line);border-radius:7px;padding:2px 7px;white-space:nowrap;margin-right:8px}
+.clear{display:none}.sbox.has .clear{display:inline-grid}.sbox.has .kb{display:none}
+
+/* ---------- results ---------- */
+.res{position:absolute;left:0;right:0;top:60px;z-index:30;background:var(--pop);border:1px solid var(--line);border-top:0;border-radius:0 0 24px 24px;box-shadow:var(--sh2);max-height:min(66vh,560px);overflow:auto;padding:6px 0 12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px 4px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:16px;padding:4px 13px;font-size:13px;font-weight:500;cursor:pointer;min-height:32px;color:var(--ink2)}
+.chip:hover{background:var(--surf)}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:var(--bg)}
+.grp{padding:12px 20px 4px;font-size:12px;font-weight:600;color:var(--mut);display:flex;gap:8px;align-items:center;letter-spacing:.01em}
+.grp em{font-style:normal;font-weight:500;color:var(--amber);background:var(--amberbg);border-radius:8px;padding:0 7px;font-size:11px}
+.opt{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 20px;cursor:pointer;min-height:54px;position:relative}
+.opt.act,.opt:hover{background:var(--surf)}
+.opt.act::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--orange)}
+.opt .oi{width:36px;height:36px;border-radius:11px;background:var(--surf2);display:grid;place-items:center;color:var(--navy);flex:none}
+.opt .oi svg{width:20px;height:20px}
+.opt .ot{flex:1;min-width:0}
+.opt b{display:block;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt small{display:block;color:var(--mut);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .acts{display:flex;gap:2px;align-items:center}
+.opt .go{font-size:13px;font-weight:600;color:var(--royal);padding:6px 12px;border-radius:14px;border:0;background:transparent;cursor:pointer}
+.opt .ib{width:36px;height:36px}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:8px;padding:0 7px;margin-left:6px;vertical-align:1px}
+.tag.demo{background:var(--surf2);color:var(--mut)}.tag.soon{background:var(--amberbg);color:var(--amber)}.tag.pend{background:var(--badbg);color:var(--bad)}.tag.ok{background:var(--okbg);color:var(--ok)}
+.msg{padding:14px 20px;color:var(--mut);font-size:14px}
+.msg.warn{color:var(--amber)}.msg.err{color:var(--bad)}
+.note{padding:4px 20px 0;font-size:12px;color:var(--mut)}
+
+/* ---------- shortcuts ---------- */
+.sc{display:grid;grid-template-columns:repeat(6,122px);justify-content:center;gap:10px 6px;margin-top:38px}
+.sc.up{margin-top:4px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;padding:14px 3px 10px;border-radius:16px;border:0;background:transparent;cursor:pointer;text-align:center;text-decoration:none;color:var(--ink);transition:background .2s}
+.tile:hover{background:light-dark(rgba(244,246,251,.8),rgba(22,30,51,.8))}
+.tile .ic{width:56px;height:56px;border-radius:50%;background:linear-gradient(160deg,var(--pop),var(--surf));display:grid;place-items:center;color:var(--navy);position:relative;box-shadow:var(--sh1),inset 0 0 0 1px var(--line);transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+.tile:hover .ic{transform:translateY(-2px);box-shadow:var(--sh),inset 0 0 0 1px var(--line2)}
+.tile:active .ic{transform:scale(.96)}
+.sc.up .ic{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--mut)}
+.sc.up .lb{color:var(--ink2)}
+.tile .lb{font-size:13px;font-weight:500;line-height:1.25;min-height:2.5em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;letter-spacing:-.005em}
+.tile .dot{position:absolute;right:1px;top:1px;width:12px;height:12px;border-radius:50%;background:var(--orange);border:2.5px solid var(--bg)}
+.tile .soon{font-size:10.5px;font-weight:600;color:var(--amber);background:var(--amberbg);border-radius:8px;padding:0 7px;margin-top:-4px}
+.tip{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);width:224px;z-index:20;background:#14254F;color:#fff;font-size:12.5px;font-weight:400;line-height:1.45;padding:9px 12px;border-radius:12px;box-shadow:var(--sh2);pointer-events:none;opacity:0;transition:opacity .12s .35s;text-align:left}
+.tile:hover .tip,.tile:focus-visible .tip{opacity:1}
+
+/* ---------- footer ---------- */
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px 18px;flex-wrap:wrap}
+.foot .g{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--pop);border-radius:20px;padding:6px 15px;font-size:13px;font-weight:500;cursor:pointer;text-decoration:none;color:var(--ink);min-height:40px;white-space:nowrap;box-shadow:var(--sh1);transition:background .15s,transform .15s}
+.pill:hover{background:var(--surf);transform:translateY(-1px)}
+.pill svg{width:18px;height:18px;color:var(--navy)}
+.proto{font-size:12px;color:var(--mut)}
+.proto button{border:0;background:none;color:var(--royal);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-size:12px;padding:6px 2px}
+
+/* ---------- popover / dialogs ---------- */
+.pop{position:fixed;z-index:60;background:var(--pop);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh2);padding:18px;width:min(340px,calc(100vw - 24px));animation:rise .2s var(--ease)}
+.shade{position:fixed;inset:0;z-index:50;background:light-dark(rgba(13,19,34,.38),rgba(0,0,0,.6));backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px}
+.dlg{background:var(--pop);border-radius:24px;box-shadow:var(--sh2);width:min(640px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;animation:rise .22s var(--ease)}
+.dlg.wide{width:min(980px,100%)}
+.dlg header{display:flex;align-items:center;gap:12px;padding:18px 16px 10px 24px}
+.dlg header h2{flex:1;margin:0;font-size:20px;font-weight:650;letter-spacing:-.02em;color:var(--navy)}
+.dlg .body{padding:4px 24px 22px;overflow:auto}
+.dlg footer{display:flex;gap:8px;justify-content:flex-end;padding:14px 24px 18px;border-top:1px solid var(--line2);flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--pop);border-radius:22px;padding:8px 18px;font-weight:600;font-size:14px;cursor:pointer;min-height:42px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:8px;transition:background .15s,transform .15s,box-shadow .15s}
+.btn:hover{background:var(--surf)}
+.btn:disabled{opacity:.6;cursor:progress}
+.btn.pri{background:var(--navy);border-color:transparent;color:var(--bg);box-shadow:0 6px 16px -6px light-dark(rgba(20,37,79,.55),rgba(0,0,0,.6))}
+.btn.pri:hover{background:var(--royal);transform:translateY(-1px)}
+.btn.dang{color:var(--bad)}
+.btn.wide{width:100%;justify-content:center;min-height:48px;font-size:15px;border-radius:24px}
+.kv{display:grid;grid-template-columns:9em 1fr;gap:6px 12px;font-size:14px;margin:10px 0}
+.kv dt{color:var(--mut)}.kv dd{margin:0;overflow-wrap:anywhere}
+.callout{border-radius:14px;padding:10px 14px;font-size:13.5px;margin:12px 0;background:var(--surf);text-align:left}
+.callout.warn{background:var(--amberbg);color:var(--amber)}.callout.err{background:var(--badbg);color:var(--bad)}
+.code{font-variant-numeric:tabular-nums;letter-spacing:.18em;font-size:15px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;background:#14254F;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;box-shadow:var(--sh2);animation:rise .2s var(--ease)}
+
+/* all apps grid */
+.aa-s{width:100%;height:46px;border:1px solid var(--line);border-radius:23px;padding:0 18px;background:var(--surf);font-size:16px;margin:2px 0 14px}
+.aa{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.aa .tile .lb{min-height:auto}
+.aa small{font-size:12px;color:var(--mut);line-height:1.35}
+.sec{font-size:12px;font-weight:600;color:var(--mut);margin:18px 0 6px;letter-spacing:.01em}
+
+/* customize */
+.cz{list-style:none;margin:0;padding:0}
+.cz li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line2)}
+.cz li .nm{flex:1;font-size:14.5px;font-weight:500}
+.cz li.off .nm{color:var(--mut);text-decoration:line-through}
+.sw{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);cursor:pointer;min-height:44px}
+.sw input{width:18px;height:18px;accent-color:#14254F}
+
+/* status table */
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line2);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:12px}
+td small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
+.scroll{overflow-x:auto}
+
+/* gallery */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 12px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.ph{border:0;padding:0;border-radius:14px;overflow:hidden;cursor:pointer;background:var(--surf);text-align:left;transition:transform .2s var(--ease),box-shadow .2s}
+.ph:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+.ph .img{aspect-ratio:4/3;display:grid;place-items:center;color:rgba(255,255,255,.9)}
+.ph .img svg{width:40px;height:40px;stroke-width:1.2}
+.ph span{display:block;font-size:12.5px;font-weight:500;padding:7px 10px 9px}
+.viewer{position:fixed;inset:0;z-index:90;background:rgba(8,12,24,.95);display:flex;flex-direction:column;color:#fff}
+.viewer .vimg{flex:1;display:grid;place-items:center;padding:16px}
+.viewer .vimg div{width:min(92vw,1100px);aspect-ratio:4/3;max-height:72vh;border-radius:14px;display:grid;place-items:center}
+.viewer .vimg svg{width:80px;height:80px;stroke-width:1}
+.viewer .vbar{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.viewer .vbar p{flex:1;margin:0;font-size:15px}
+.viewer .ib{color:#fff}.viewer .ib:hover{background:rgba(255,255,255,.12)}
+
+/* ---------- sign-in ---------- */
+.auth{min-height:100%;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.auth-art{position:relative;overflow:hidden;color:#fff;background:linear-gradient(155deg,#1B3270 0%,#14254F 55%,#0D1838 100%);display:flex;align-items:flex-end;padding:56px clamp(32px,5vw,72px)}
+.auth-art::before{content:"";position:absolute;inset:0;opacity:.5;background:
+  radial-gradient(circle at 78% 18%,rgba(232,91,41,.45),transparent 32%),
+  radial-gradient(circle at 12% 0%,rgba(99,140,232,.35),transparent 40%)}
+.auth-art::after{content:"";position:absolute;inset:0;opacity:.18;background-image:linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(ellipse at 70% 30%,#000 10%,transparent 65%)}
+.art-in{position:relative;z-index:1;max-width:520px;animation:rise .6s var(--ease) both}
+.art-k{margin:0;font-size:14px;font-weight:600;color:rgba(255,255,255,.72)}
+.art-t{margin:4px 0 14px;font-size:clamp(52px,6vw,84px);font-weight:600;letter-spacing:-.045em;line-height:1}
+.art-s{margin:0 0 34px;font-size:18px;line-height:1.5;color:rgba(255,255,255,.82);max-width:30ch}
+.art-apps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.art-apps li{display:flex;align-items:center;gap:10px;font-size:13.5px;color:rgba(255,255,255,.86)}
+.art-apps span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);flex:none}
+.art-apps svg{width:18px;height:18px}
+.auth-main{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px 24px;background:var(--bg)}
+.auth-card{width:min(400px,100%);animation:rise .5s .05s var(--ease) both}
+.auth-logo{display:block;width:180px;height:auto;margin:0 0 34px}
+:root[data-theme=dark] .auth-logo{background:#fff;border-radius:12px;padding:10px 12px;box-sizing:content-box}
+.auth-card h1{margin:0 0 6px;font-size:28px;font-weight:650;letter-spacing:-.03em;color:var(--navy)}
+.auth-card .lead{margin:0 0 20px;color:var(--ink2);font-size:15px}
+.auth-card label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 6px}
+.auth-card input{width:100%;height:50px;border:1px solid var(--line);border-radius:14px;padding:0 16px;background:var(--pop);font-size:16px;margin-bottom:12px;transition:box-shadow .15s,border-color .15s}
+.auth-card input:focus{outline:none;border-color:transparent;box-shadow:var(--focus)}
+.auth-card input.otp{font-size:26px;font-weight:600;letter-spacing:.5em;text-align:center;padding-left:.5em;font-variant-numeric:tabular-nums;height:62px}
+.auth-card .fine{font-size:12.5px;color:var(--mut);margin:14px 0 0;text-align:center}
+.auth-card .row{display:flex;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap}
+.link{border:0;background:none;color:var(--royal);font-weight:600;font-size:13.5px;cursor:pointer;padding:8px 2px;min-height:40px}
+.link:disabled{color:var(--mut);cursor:default;font-weight:500}
+.auth-foot{font-size:12px;color:var(--mut);margin:28px 0 0}
+.demoacc{margin-top:26px;border-top:1px solid var(--line2);padding-top:14px}
+.demoacc summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--mut);padding:6px 0;min-height:40px;display:flex;align-items:center}
+.who{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);border-radius:14px;background:transparent;padding:8px 12px;margin:6px 0;cursor:pointer;text-align:left;min-height:52px}
+.who:hover{background:var(--surf)}
+.who small{display:block;color:var(--mut);font-size:12px}
+.who .av{width:32px;height:32px;font-size:12px;box-shadow:none}
+.who.rej .av{background:var(--mut)}
+
+/* ---------- responsive ---------- */
+@media (max-width:900px){.auth{grid-template-columns:1fr}.auth-art{display:none}}
+@media (max-width:820px){.sc{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,440px);gap:8px 2px}}
+@media (max-width:640px){
+  .top .tl{display:none}
+  .hero{padding-top:9vh}
+  .hello{margin:12px 0 20px;font-size:14px}
+  .sfield{height:54px;padding-left:16px}.res{top:54px}
+  .sfield .kb{display:none}
+  .tip{display:none}
+  .foot{justify-content:center}
+  .kv{grid-template-columns:1fr}.kv dt{margin-top:6px}
+  .shade{padding:0;align-items:end}.dlg{border-radius:24px 24px 0 0;max-height:92vh}
+  .opt .acts .ib.nt{display:none}
+  .auth-main{justify-content:flex-start;padding-top:48px}
+}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<div id="layer"></div>
+<script>
+/*
+ * Motion Universe — sign-in configuration for https://motioneducation-cmyk.github.io/crm/universe/
+ * Uses the Readiness Tower's Supabase project (motion-control-tower) and its existing email sender,
+ * so one sign-in covers Universe and the Tower (same site, shared browser session).
+ * The key below is the Tower's PUBLISHABLE key, already public in control-tower/js/config.js.
+ */
+window.MU_AUTH_CONFIG = {
+  provider: 'supabase',
+  supabaseUrl: 'https://namzpdkocxmgoxkqjizf.supabase.co',
+  supabaseKey: 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm',
+  emailMode: 'link'
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/*
+ * Motion Universe — shared app catalogue.
+ * ONE list drives the shortcuts, All Apps, search, URL recognition and permissions.
+ * Adding an app = adding one entry here (plus an icon key that exists in js/icons.js).
+ *
+ * Field reference (see docs/CONFIGURATION.md for full detail):
+ *  id            stable identifier, used in preferences and deep links (#open-<id>)
+ *  name          display name
+ *  aliases       extra words people type; matching ignores case, spaces and the ° sign
+ *  icon          key in js/icons.js
+ *  description   one short sentence, shown on hover/focus/long-press and in All Apps
+ *  url           verified destination, or null when the link is pending
+ *  match         registered URL patterns: { host, path } — path matched on segment boundaries
+ *  availability  'live' | 'link-pending' | 'coming-soon'
+ *  pendingReason what exactly is missing (link-pending and unverified items)
+ *  roles         roles allowed to see and open it ('employee', 'centre_user', 'admin')
+ *  auth          'sso-oidc' | 'sso-saml' | 'google-apps-script' | 'supabase-email' | 'public' | 'unknown'
+ *  sso           'verified' | 'pending' | 'n/a'
+ *  connector     optional search connector id (js/connectors-demo.js now, /api/search later)
+ *  place         'core' | 'upcoming' | 'header' | 'footer' | 'catalogue'
+ *  deepLinks     how record links are built: { pattern, status, note }
+ */
+(function (root) {
+  const CATALOGUE = {
+    brand: {
+      // Approved Motion logo supplied by Motion Education (PNG). Replace with an SVG master when available.
+      logoUrl: 'data:image/png;base64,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',
+      logoFullUrl: 'data:image/png;base64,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',
+      logoAlt: 'Motion',
+      productWord: 'Universe'
+    },
+    allowedEmailDomains: ['motion.ac.in', 'motioniitjee.com'],
+    // Sign-in settings live in config/auth-config.js so keys never need editing here.
+    auth: root.MU_AUTH_CONFIG || { provider: 'demo' },
+    apps: [
+      {
+        id: 'ticketing', name: 'Motion Ticketing 360°',
+        aliases: ['Ticketing', 'Branding CRM', 'Requests', 'Motion CRM', 'Tickets', 'Ticketing 360'],
+        icon: 'ticket',
+        description: 'Raise and track requests, assignments and approvals.',
+        url: 'https://motioneducation-cmyk.github.io/crm/',
+        match: [{ host: 'motioneducation-cmyk.github.io', path: '/crm' }],
+        availability: 'live', roles: ['employee', 'centre_user', 'admin'],
+        auth: 'google-apps-script', sso: 'pending', connector: 'tickets', place: 'core',
+        deepLinks: { pattern: '?ticket={id}', status: 'pending',
+          note: 'The page embeds a Google Apps Script web app and has no ticket route yet. Needs a ticket and filter route added to the Apps Script (approval required: live app).' }
+      },
+      {
+        id: 'readiness', name: 'Motion Readiness Tower',
+        aliases: ['Readiness Tower', 'Control Tower', 'Academic Year Readiness', 'Readiness', 'Tower', 'Study Center Operations Control Tower'],
+        icon: 'tower',
+        description: 'Review study centre readiness, pending steps and owners.',
+        url: 'https://motioneducation-cmyk.github.io/crm/control-tower/',
+        match: [{ host: 'motioneducation-cmyk.github.io', path: '/crm/control-tower' }],
+        availability: 'live', roles: ['employee', 'centre_user', 'admin'],
+        auth: 'supabase-email', sso: 'pending', connector: 'readiness', place: 'core',
+        deepLinks: { pattern: '#cs={centreId}', status: 'demo',
+          note: 'The Tower already routes #cs=<centre> to the centre drawer (js/app.js routeFromHash). A step-level anchor does not exist yet.' }
+      },
+      {
+        id: 'intra', name: 'Motion Intra 360°',
+        aliases: ['Intra', 'Intra 360', 'Intranet', 'Internal portal', 'Portal'],
+        icon: 'intra',
+        description: 'Open the internal Motion portal.',
+        url: null, match: [],
+        availability: 'link-pending',
+        pendingReason: 'The destination is not in any configuration this build could read. Needed: the confirmed Intra 360° URL, what content it supports, and its sign-in method.',
+        roles: ['employee', 'admin'], auth: 'unknown', sso: 'pending', place: 'core'
+      },
+      {
+        id: 'unidesk', name: 'Unidesk',
+        aliases: ['ERP', 'Uni desk', 'Courses', 'Programmes', 'Programs', 'Centre operations'],
+        icon: 'unidesk',
+        description: 'Open the authorised ERP workspace for courses, programmes and centre operations.',
+        url: null, match: [],
+        availability: 'link-pending',
+        pendingReason: 'No verified Unidesk address was found. Needed: the tenant URL, supported SSO (OIDC or SAML) and the record URL format.',
+        roles: ['employee', 'centre_user', 'admin'], auth: 'unknown', sso: 'pending', place: 'core'
+      },
+      {
+        id: 'website', name: 'Motion Education',
+        aliases: ['Website', 'motion.ac.in', 'Official website', 'Motion Kota', 'Site'],
+        icon: 'globe',
+        description: 'Open the official website.',
+        url: 'https://motion.ac.in/',
+        match: [{ host: 'motion.ac.in', path: '/' }, { host: 'www.motion.ac.in', path: '/' }],
+        availability: 'live', roles: ['employee', 'centre_user', 'admin'],
+        auth: 'public', sso: 'n/a', connector: 'website', place: 'core'
+      },
+      {
+        id: 'zohomail', name: 'Zoho Mail',
+        aliases: ['Mail', 'Email', 'Inbox', 'Zoho'],
+        icon: 'mail',
+        description: "Open the organisation's mailbox.",
+        url: 'https://mail.zoho.in/',
+        match: [{ host: 'mail.zoho.in', path: '/' }, { host: 'mail.zoho.com', path: '/' }],
+        availability: 'live', unverified: true,
+        pendingReason: "Confirm the organisation's Zoho data centre (mail.zoho.in or mail.zoho.com) and SAML set-up in Zoho Directory.",
+        roles: ['employee', 'centre_user', 'admin'], auth: 'sso-saml', sso: 'pending', place: 'header'
+      },
+      {
+        id: 'images', name: 'Images',
+        aliases: ['Photos', 'Gallery', 'Media', 'Pictures'],
+        icon: 'image',
+        description: 'Approved photos from Motion Education.',
+        url: null, internal: 'gallery:images', match: [],
+        availability: 'live', roles: ['employee', 'centre_user', 'admin'],
+        auth: 'public', sso: 'n/a', place: 'header'
+      },
+      {
+        id: 'life', name: 'Life at Motion Education',
+        aliases: ['Life at Motion', 'Campus life', 'Events', 'Celebrations', 'Teams', 'Culture'],
+        icon: 'people',
+        description: 'Curated albums for campus life, events, celebrations and teams.',
+        url: null, internal: 'gallery:life', match: [],
+        availability: 'live', roles: ['employee', 'centre_user', 'admin'],
+        auth: 'public', sso: 'n/a', place: 'header'
+      },
+      {
+        id: 'connect', name: 'Motion Connect 360°',
+        aliases: ['Connect', 'Contacts', 'Directory', 'Escalation', 'Who to call', 'Connect 360'],
+        icon: 'connect',
+        description: 'Find the right department, contact person, phone, email and escalation path for a study centre query.',
+        url: null, match: [], availability: 'coming-soon',
+        roles: ['employee', 'centre_user', 'admin'], auth: 'unknown', sso: 'pending', place: 'upcoming'
+      },
+      {
+        id: 'audit', name: 'Motion Audit Folder',
+        aliases: ['Audit', 'Audit files', 'Verification', 'Centre audit'],
+        icon: 'folder',
+        description: 'Organise centre-wise audit documents, photos and verification records.',
+        descriptionStatus: 'Proposed description, not yet confirmed.',
+        url: null, match: [], availability: 'coming-soon',
+        roles: ['employee', 'admin'], auth: 'unknown', sso: 'pending', place: 'upcoming'
+      },
+      {
+        id: 'playstore', name: 'Motion app on Google Play',
+        aliases: ['Android', 'Play Store', 'Google Play', 'Mobile app'],
+        icon: 'play',
+        description: 'Motion Learning app for Android.',
+        url: 'https://play.google.com/store/apps/details?id=com.elearning.motion',
+        match: [{ host: 'play.google.com', path: '/store/apps/details' }],
+        availability: 'live', unverified: true,
+        pendingReason: 'Listing taken from motion.ac.in. Confirm it is the intended app for employees and study centres, and its publisher.',
+        roles: ['employee', 'centre_user', 'admin'], auth: 'public', sso: 'n/a', place: 'footer'
+      },
+      {
+        id: 'appstore', name: 'Motion app on the App Store',
+        aliases: ['iPhone', 'iOS', 'App Store', 'Apple', 'Mobile app'],
+        icon: 'phone',
+        description: 'Motion Learning app for iPhone and iPad.',
+        url: 'https://apps.apple.com/in/app/motion-learning-app/id6743070113',
+        match: [{ host: 'apps.apple.com', path: '/in/app/motion-learning-app' }],
+        availability: 'live', unverified: true,
+        pendingReason: 'Listing taken from motion.ac.in. Confirm it is the intended app for employees and study centres, and its publisher.',
+        roles: ['employee', 'centre_user', 'admin'], auth: 'public', sso: 'n/a', place: 'footer'
+      }
+    ],
+    // Default first-row order. Users can pin, hide and reorder; "Restore defaults" returns here.
+    defaultShortcuts: ['ticketing', 'readiness', 'intra', 'unidesk', 'website', 'allapps'],
+    upcomingShortcuts: ['connect', 'audit'],
+    // Approved public links used when the media feed is unavailable (curated fallback).
+    approvedLinks: [
+      { title: 'motion.ac.in — home', url: 'https://motion.ac.in/' },
+      { title: 'Motion on Instagram', url: 'https://www.instagram.com/motionkota/' },
+      { title: 'Motion on YouTube', url: 'https://www.youtube.com/user/TheMotionIITJEE' },
+      { title: 'Motion on LinkedIn', url: 'https://www.linkedin.com/company/motion-education-pvt-ltd/' },
+      { title: 'Motion on Facebook', url: 'https://www.facebook.com/motionkota' }
+    ]
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = CATALOGUE;
+  else root.MU_CATALOGUE = CATALOGUE;
+})(this);
+</script>
+<script>
+/*
+ * Motion Universe — search core (pure functions, no DOM).
+ * Runs in the browser and in Node (tests/search.test.js). The same rules must run on the
+ * server for anything protected: the browser copy only shapes the UI.
+ */
+(function (root) {
+  'use strict';
+
+  /* ---------- identity policy (mirror of the server check) ---------- */
+  // Exact domain match only: no subdomains, no lookalikes, verified + active accounts only.
+  function checkIdentity(id, allowedDomains) {
+    if (!id || typeof id.email !== 'string') return { ok: false, reason: 'No signed identity.' };
+    const email = id.email.trim().toLowerCase();
+    const m = /^[^\s@]+@([^\s@]+)$/.exec(email);
+    if (!m) return { ok: false, reason: 'That is not a valid email address.' };
+    const domain = m[1].replace(/\.$/, '');
+    if (!allowedDomains.includes(domain)) {
+      const sub = allowedDomains.some(d => domain.endsWith('.' + d));
+      return { ok: false, reason: sub ? 'Subdomain addresses are not accepted. Use your @' + allowedDomains.join(' or @') + ' email.'
+                                      : 'Only @' + allowedDomains.join(' and @') + ' work emails can sign in.' };
+    }
+    if (id.emailVerified !== true) return { ok: false, reason: 'This email has not been verified by the identity provider.' };
+    if (id.active !== true) return { ok: false, reason: 'This account is not active. Contact your administrator.' };
+    if (!id.role) return { ok: false, reason: 'This account has no Motion Universe role yet.' };
+    return { ok: true, email, domain };
+  }
+
+  /* ---------- text normalisation ---------- */
+  function normalize(s) {
+    return String(s || '')
+      .toLowerCase()
+      .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[°º˚]/g, '')
+      .replace(/[^a-z0-9.\-\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  const compact = s => normalize(s).replace(/[\s.\-]/g, '');
+
+  function canUse(app, user) { return !!user && (app.roles || []).includes(user.role); }
+
+  /* ---------- app search ---------- */
+  function scoreName(q, name) {
+    const n = normalize(name), qc = compact(q), nc = compact(name);
+    if (!qc) return 0;
+    const bare = n.replace(/^motion /, '');
+    if (nc === qc || compact(bare) === qc) return 100;
+    if (nc.startsWith(qc) || compact(bare).startsWith(qc)) return 80;
+    const words = n.split(' ');
+    const qWords = normalize(q).split(' ').filter(Boolean);
+    if (qWords.every(w => words.some(x => x.startsWith(w)))) return 65;
+    if (nc.includes(qc)) return 45;
+    return 0;
+  }
+  function matchApps(query, catalogue, user) {
+    const q = normalize(query);
+    if (!q) return [];
+    const out = [];
+    for (const app of catalogue.apps) {
+      if (!canUse(app, user)) continue;
+      let best = scoreName(q, app.name), via = null;
+      for (const a of app.aliases || []) {
+        const s = scoreName(q, a) - 2; // the real name wins a tie
+        if (s > best) { best = s; via = a; }
+      }
+      if (best > 0) out.push({ app, score: best, via });
+    }
+    out.sort((a, b) => b.score - a.score || a.app.name.localeCompare(b.app.name));
+    return out;
+  }
+
+  /* ---------- URL recognition ---------- */
+  const SAFE_SCHEMES = ['http:', 'https:'];
+  function looksLikeUrl(input) {
+    const s = String(input || '').trim();
+    if (!s || /\s/.test(s)) return false;
+    if (/^[a-z][a-z0-9+.\-]*:/i.test(s)) return true;           // any scheme, incl. unsafe ones
+    return /^[a-z0-9\-]+(\.[a-z0-9\-]+)+(:\d+)?(\/|$|\?|#)/i.test(s); // host.tld[/...]
+  }
+  function normPath(p) { p = p || '/'; return p.length > 1 ? p.replace(/\/+$/, '') : '/'; }
+  function pathWithin(path, prefix) {
+    const p = normPath(path), x = normPath(prefix);
+    return x === '/' || p === x || p.startsWith(x + '/');
+  }
+  function classifyUrl(input, catalogue, user) {
+    if (!looksLikeUrl(input)) return { kind: 'none' };
+    let raw = String(input).trim();
+    const scheme = /^([a-z][a-z0-9+.\-]*):/i.exec(raw);
+    if (scheme && !/^https?:\/\//i.test(raw) && !/^[a-z0-9\-]+(\.[a-z0-9\-]+)+:\d+/i.test(raw)) {
+      return { kind: 'rejected', reason: 'Only https links to registered Motion apps can be opened. "' + scheme[1].toLowerCase() + ':" links are blocked.' };
+    }
+    if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+    let u;
+    try { u = new URL(raw); } catch (e) { return { kind: 'rejected', reason: 'That link could not be read.' }; }
+    if (!SAFE_SCHEMES.includes(u.protocol)) return { kind: 'rejected', reason: 'Only https links can be opened.' };
+    if (u.username || u.password) return { kind: 'rejected', reason: 'Links that carry a user name or password are blocked.' };
+    const host = u.hostname.toLowerCase().replace(/\.$/, '');
+    let best = null;
+    for (const app of catalogue.apps) {
+      for (const m of app.match || []) {
+        if (m.host !== host) continue;
+        if (!pathWithin(u.pathname, m.path)) continue;
+        const spec = normPath(m.path).length;
+        if (!best || spec > best.spec) best = { app, spec };
+      }
+    }
+    if (!best) return { kind: 'unregistered', host, reason: host + ' is not a registered Motion destination. It will not be opened or sent to any search engine.' };
+    const app = best.app;
+    if (!canUse(app, user)) return { kind: 'denied', app, reason: 'Your role does not include ' + app.name + '.' };
+    u.protocol = 'https:';
+    const appRoot = normPath(new URL(app.url).pathname);
+    const isRecord = normPath(u.pathname) !== appRoot || !!u.search || (!!u.hash && u.hash !== '#');
+    const out = { kind: 'app', app, url: u.href, isRecord };
+    // Record-level access check (demo: Readiness Tower centre links)
+    const cs = /^#cs=([A-Za-z0-9_\-]+)/.exec(u.hash || '');
+    if (app.id === 'readiness' && cs) out.record = { type: 'centre', centreId: cs[1] };
+    return out;
+  }
+
+  /* ---------- work query parsing (deterministic, no AI) ---------- */
+  const STATUS_WORDS = { overdue: 'Overdue', open: 'Open', pending: 'Pending', closed: 'Closed', resolved: 'Closed', 'in progress': 'In progress', blocked: 'Blocked' };
+  const TYPE_WORDS = { ticket: 'tickets', tickets: 'tickets', request: 'tickets', requests: 'tickets', task: 'tasks', tasks: 'tasks', step: 'tasks', steps: 'tasks', centre: 'centres', centres: 'centres', center: 'centres', centers: 'centres' };
+  function parseWorkQuery(query) {
+    let q = normalize(query);
+    const f = { mine: false, status: null, type: null, terms: [] };
+    if (/\b(my|mine|assigned to me)\b/.test(q)) { f.mine = true; q = q.replace(/\b(assigned to me|my|mine)\b/g, ' '); }
+    for (const [w, s] of Object.entries(STATUS_WORDS)) {
+      const re = new RegExp('\\b' + w + '\\b');
+      if (re.test(q)) { f.status = s; q = q.replace(re, ' '); break; }
+    }
+    for (const w of q.split(' ')) {
+      if (!w) continue;
+      if (TYPE_WORDS[w]) { f.type = f.type || TYPE_WORDS[w]; continue; }
+      f.terms.push(w);
+    }
+    return f;
+  }
+
+  /* ---------- federated work search ---------- */
+  // connectors: [{ id, label, group, timeoutMs, search(query, filters, user) => Promise<items[]> }]
+  // In production a single authorised server endpoint performs this fan-out; the browser never
+  // sees results the user may not open.
+  function withTimeout(p, ms) {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(Object.assign(new Error('timeout'), { code: 'TIMEOUT' })), ms);
+      p.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
+    });
+  }
+  async function searchWork(query, user, connectors) {
+    const filters = parseWorkQuery(query);
+    const runs = connectors.map(c =>
+      withTimeout(Promise.resolve().then(() => c.search(query, filters, user)), c.timeoutMs || 3000)
+        .then(items => ({ source: c, status: 'ok', items: items || [] }))
+        .catch(e => ({ source: c, status: e && e.code === 'TIMEOUT' ? 'timeout' : 'error', items: [] }))
+    );
+    const results = await Promise.all(runs);
+    return { filters, results };
+  }
+
+  const API = { checkIdentity, normalize, canUse, matchApps, looksLikeUrl, classifyUrl, parseWorkQuery, searchWork, pathWithin };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else root.MU_SEARCH = API;
+})(this);
+</script>
+<script>
+/*
+ * Motion Universe — DEMO connectors and fixtures.
+ * Every record here is sample data, isolated from live systems and labelled "Demo" in the UI.
+ * Replace each connector with a call to the authorised server endpoint (see docs/CONFIGURATION.md).
+ */
+(function (root) {
+  'use strict';
+  const S = root.MU_SEARCH || (typeof require !== 'undefined' ? require('./search.js') : null);
+
+  const TICKETING = 'https://motioneducation-cmyk.github.io/crm/';
+  const TOWER = 'https://motioneducation-cmyk.github.io/crm/control-tower/';
+
+  const USERS = [
+    { email: 'asha.verma@motion.ac.in', name: 'Asha Verma', role: 'employee', title: 'Operations Manager', centres: '*', emailVerified: true, active: true, note: 'Employee · all centres' },
+    { email: 'rohit.sharma@motioniitjee.com', name: 'Rohit Sharma', role: 'centre_user', title: 'Centre Coordinator', centres: ['RAN01'], emailVerified: true, active: true, note: 'Study centre user · Ranchi only' },
+    { email: 'neha.singh@motioniitjee.com', name: 'Neha Singh', role: 'centre_user', title: 'Centre Coordinator', centres: ['PAT01'], emailVerified: true, active: true, note: 'Study centre user · Patna only' },
+    // Accounts that must be refused:
+    { email: 'priya.k@gmail.com', name: 'Priya K', role: 'employee', centres: '*', emailVerified: true, active: true, note: 'Personal email', reject: true },
+    { email: 'test@hr.motion.ac.in', name: 'Subdomain test', role: 'employee', centres: '*', emailVerified: true, active: true, note: 'Subdomain', reject: true },
+    { email: 'admin@motion.ac.in.example.com', name: 'Lookalike test', role: 'employee', centres: '*', emailVerified: true, active: true, note: 'Lookalike domain', reject: true },
+    { email: 'new.joiner@motion.ac.in', name: 'New Joiner', role: 'employee', centres: '*', emailVerified: false, active: true, note: 'Unverified email', reject: true },
+    { email: 'left.company@motioniitjee.com', name: 'Former Staff', role: 'employee', centres: '*', emailVerified: true, active: false, note: 'Inactive account', reject: true }
+  ];
+
+  const CENTRES = [
+    { id: 'RAN01', name: 'Motion Study Centre - Ranchi', city: 'Ranchi', state: 'Jharkhand', readiness: '4 of 7 steps done' },
+    { id: 'PAT01', name: 'Motion Study Centre - Patna', city: 'Patna', state: 'Bihar', readiness: '6 of 7 steps done' },
+    { id: 'JAI02', name: 'Motion Study Centre - Jaipur Vaishali Nagar', city: 'Jaipur', state: 'Rajasthan', readiness: '7 of 7 steps done' },
+    { id: 'IND01', name: 'Motion Study Centre - Indore', city: 'Indore', state: 'Madhya Pradesh', readiness: '2 of 7 steps done' }
+  ];
+  const cName = id => (CENTRES.find(c => c.id === id) || {}).name || id;
+
+  const TICKETS = [
+    { id: 'BR-0080', title: 'Façade signage replacement', centre: 'RAN01', status: 'Overdue', assignee: 'asha.verma@motion.ac.in', due: '2026-12-15' },
+    { id: 'BR-0081', title: 'Classroom wall branding — 3 rooms', centre: 'RAN01', status: 'Open', assignee: 'rohit.sharma@motioniitjee.com', due: '2027-01-05' },
+    { id: 'BR-0074', title: 'Reception standee artwork approval', centre: 'PAT01', status: 'Overdue', assignee: 'asha.verma@motion.ac.in', due: '2026-12-10' },
+    { id: 'BR-0069', title: 'Flex banner reprint after storm damage', centre: 'PAT01', status: 'In progress', assignee: 'neha.singh@motioniitjee.com', due: '2026-12-28' },
+    { id: 'BR-0052', title: 'Glow sign installation', centre: 'JAI02', status: 'Closed', assignee: 'asha.verma@motion.ac.in', due: '2026-11-20' },
+    { id: 'BR-0088', title: 'Lift lobby branding quote', centre: 'IND01', status: 'Pending', assignee: 'asha.verma@motion.ac.in', due: '2026-12-30' }
+  ];
+
+  // Stage names follow the Readiness Tower's workflow (sql/17_readiness.sql).
+  const TASKS = [
+    { id: 'T-RAN01-PC', step: 'Program Creation', centre: 'RAN01', status: 'Done', owner: 'Academic Ops' },
+    { id: 'T-RAN01-RO', step: 'Royalty settlement', centre: 'RAN01', status: 'Overdue', owner: 'Finance' },
+    { id: 'T-RAN01-KT', step: 'Kits dispatch', centre: 'RAN01', status: 'Pending', owner: 'Logistics' },
+    { id: 'T-RAN01-WP', step: 'Website Push', centre: 'RAN01', status: 'Pending', owner: 'Digital' },
+    { id: 'T-PAT01-OR', step: 'Order', centre: 'PAT01', status: 'Pending', owner: 'Logistics' },
+    { id: 'T-IND01-ST', step: 'Set', centre: 'IND01', status: 'Overdue', owner: 'Academic Ops' }
+  ];
+
+  const PAGES = [
+    { title: 'Motion Education — home', url: 'https://motion.ac.in/', keywords: 'home motion kota neet iit jee coaching' },
+    { title: 'Student and parent login', url: 'https://learning.motion.ac.in/', keywords: 'student parent login learning portal' }
+  ];
+
+  const inScope = (user, centreId) => user.centres === '*' || (user.centres || []).includes(centreId);
+  const words = f => f.terms;
+  const hit = (text, terms) => { const t = S.normalize(text); return terms.every(w => t.includes(w)); };
+
+  // Simulated network: per-connector switches used by the "Connector health" demo panel.
+  const health = { tickets: 'ok', readiness: 'ok', website: 'ok' };
+  const delay = (id, ms) => new Promise((res) => {
+    if (health[id] === 'timeout') return; // never resolves → the core times it out
+    setTimeout(res, ms);
+  });
+
+  const connectors = [
+    {
+      id: 'tickets', label: 'Ticketing', group: 'Tickets', appId: 'ticketing', timeoutMs: 1500,
+      async search(q, f, user) {
+        await delay('tickets', 120);
+        if (f.type && f.type !== 'tickets') return [];
+        const terms = words(f);
+        if (!terms.length && !f.mine && !f.status) return [];
+        return TICKETS.filter(t => inScope(user, t.centre))
+          .filter(t => !f.mine || t.assignee === user.email)
+          .filter(t => !f.status || t.status === f.status)
+          .filter(t => !terms.length || hit([t.id, t.title, cName(t.centre), t.status].join(' '), terms))
+          .map(t => ({ kind: 'ticket', id: t.id, title: t.id + ' · ' + t.title, centre: cName(t.centre), status: t.status,
+            url: TICKETING + '?ticket=' + encodeURIComponent(t.id), linkStatus: 'demo' }));
+      }
+    },
+    {
+      id: 'readiness', label: 'Readiness Tower', group: null, appId: 'readiness', timeoutMs: 1500,
+      async search(q, f, user) {
+        await delay('readiness', 180);
+        const terms = words(f);
+        if (!terms.length && !f.mine && !f.status) return [];
+        const out = [];
+        if (!f.type || f.type === 'centres') {
+          for (const c of CENTRES) if (inScope(user, c.id) && terms.length && hit([c.id, c.name, c.city, c.state].join(' '), terms))
+            out.push({ kind: 'centre', group: 'Study Centres', id: c.id, title: c.name, centre: c.city + ', ' + c.state, status: c.readiness,
+              url: TOWER + '#cs=' + c.id, linkStatus: 'demo' });
+        }
+        if (!f.type || f.type === 'tasks') {
+          for (const t of TASKS) {
+            if (!inScope(user, t.centre)) continue;
+            if (f.status && t.status !== f.status) continue;
+            if (terms.length && !hit([t.step, cName(t.centre), t.owner, t.status].join(' '), terms)) continue;
+            if (!terms.length && !f.status) continue;
+            out.push({ kind: 'task', group: 'Tasks', id: t.id, title: t.step, centre: cName(t.centre), status: t.status + ' · ' + t.owner,
+              url: TOWER + '#cs=' + t.centre, step: t.step, linkStatus: 'demo' });
+          }
+        }
+        return out;
+      }
+    },
+    {
+      id: 'website', label: 'Website', group: 'Website', appId: 'website', timeoutMs: 1500,
+      async search(q, f) {
+        await delay('website', 90);
+        const terms = words(f);
+        if (!terms.length || f.mine || f.status) return [];
+        return PAGES.filter(p => hit(p.title + ' ' + p.keywords, terms))
+          .map(p => ({ kind: 'page', id: p.url, title: p.title, url: p.url, linkStatus: 'verified' }));
+      }
+    }
+  ];
+
+  // Record-level permission check used for pasted deep links (server does this for real).
+  function canOpenRecord(user, record) {
+    if (!record) return true;
+    if (record.type === 'centre') return CENTRES.some(c => c.id === record.centreId) && inScope(user, record.centreId);
+    return true;
+  }
+  function centreName(id) { return cName(id); }
+
+  const DEMO = { USERS, CENTRES, TICKETS, TASKS, connectors, health, canOpenRecord, centreName, inScope };
+  if (typeof module !== 'undefined' && module.exports) module.exports = DEMO;
+  else root.MU_DEMO = DEMO;
+})(this);
+</script>
+<script>
+/*
+ * Motion Universe — sign-in by emailed one-time code (or the link in the same email).
+ *
+ * provider 'supabase' : real. Supabase Auth sends the email; the session is a signed JWT.
+ *                       Domain rule enforced on the server by sql/universe_auth.sql (before-user-created hook)
+ *                       and checked again here before anything is shown.
+ * provider 'demo'     : no email is sent. The code is shown on screen. Used where no backend can be reached
+ *                       (the claude.ai preview).
+ * Pick the provider in config/catalogue.js → auth.
+ */
+(function (root) {
+  'use strict';
+  const CAT = root.MU_CATALOGUE, S = root.MU_SEARCH, D = root.MU_DEMO;
+  const cfg = CAT.auth || {};
+  const live = cfg.provider === 'supabase' && cfg.supabaseUrl && cfg.supabaseKey && root.supabase;
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  const nameFrom = email => email.split('@')[0].split(/[._-]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+  const domainCheck = email => S.checkIdentity({ email, emailVerified: true, active: true, role: 'employee' }, CAT.allowedEmailDomains);
+
+  // Role and centre scope. Until a staff directory is connected every verified Motion address
+  // gets the employee role with all centres (records are sample data either way).
+  function profileFor(email, meta) {
+    const known = D.USERS.find(u => u.email === email && !u.reject);
+    if (known) return Object.assign({}, known);
+    return { email, name: (meta && (meta.full_name || meta.name)) || nameFrom(email), role: 'employee',
+      title: 'Role from staff directory pending', centres: '*', emailVerified: true, active: true };
+  }
+
+  let sb = null;
+  if (live) sb = root.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
+
+  const demo = {
+    pending: null,
+    async current() {
+      const s = store.get('mu.session');
+      if (!s) return null;
+      if (Date.now() > s.exp) { store.set('mu.expired', 1); store.del('mu.session'); return null; }
+      return s.user;
+    },
+    expired() { const s = store.get('mu.session'); return !s || Date.now() > s.exp; },
+    async sendCode(email) {
+      email = email.trim().toLowerCase();
+      const known = D.USERS.find(u => u.email === email);
+      const r = known ? S.checkIdentity(known, CAT.allowedEmailDomains) : domainCheck(email);
+      if (!r.ok) return r;
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      this.pending = { email, code, at: Date.now() };
+      return { ok: true, demoCode: code };
+    },
+    async verify(email, code) {
+      const p = this.pending;
+      if (!p || p.email !== email.trim().toLowerCase()) return { ok: false, reason: 'Request a new code.' };
+      if (Date.now() - p.at > 10 * 60e3) return { ok: false, reason: 'This code has expired. Request a new one.' };
+      if (String(code).trim() !== p.code) return { ok: false, reason: 'That code is not right. Check the email and try again.' };
+      this.pending = null;
+      return this.start(profileFor(p.email));
+    },
+    start(user) {
+      const r = S.checkIdentity(user, CAT.allowedEmailDomains);
+      if (!r.ok) return r;
+      store.set('mu.session', { user, exp: Date.now() + (cfg.sessionHours || 8) * 3600e3 });
+      store.del('mu.expired');
+      return { ok: true, user };
+    },
+    expireNow() { const s = store.get('mu.session'); if (s) { s.exp = Date.now() - 1; store.set('mu.session', s); } },
+    async signOut() { store.del('mu.session'); }
+  };
+
+  const supa = {
+    async current() {
+      const { data } = await sb.auth.getSession();
+      const u = data && data.session && data.session.user;
+      if (!u) return null;
+      const email = (u.email || '').toLowerCase();
+      // Defence in depth: the server hook already refuses other domains.
+      const r = S.checkIdentity({ email, emailVerified: !!u.email_confirmed_at, active: true, role: 'employee' }, CAT.allowedEmailDomains);
+      if (!r.ok) { await sb.auth.signOut(); return null; }
+      return profileFor(email, u.user_metadata);
+    },
+    expired() { return false; }, // supabase-js refreshes the token; a failed refresh fires SIGNED_OUT
+    async sendCode(email) {
+      email = email.trim().toLowerCase();
+      const r = domainCheck(email);
+      if (!r.ok) return r;
+      const last = store.get('mu.sent.' + email);
+      if (last && Date.now() - last < 60e3) return { ok: true, reused: true };
+      const back = location.origin + location.pathname;
+      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: back } });
+      if (!error) store.set('mu.sent.' + email, Date.now());
+      if (error) return { ok: false, reason: /rate limit|too many/i.test(error.message) ? 'Too many sign-in emails were sent in the last hour. Please try again a little later.' : /seconds/i.test(error.message) ? 'Please wait a minute before asking for another email.' : /signups? not allowed|forbidden|403/i.test(error.message) ? 'Only Motion work emails can sign in.' : error.message };
+      return { ok: true };
+    },
+    async verify(email, code) {
+      const { data, error } = await sb.auth.verifyOtp({ email: email.trim().toLowerCase(), token: String(code).trim(), type: 'email' });
+      if (error) return { ok: false, reason: /expired|invalid/i.test(error.message) ? 'That code is wrong or has expired. Request a new one.' : error.message };
+      const user = await this.current();
+      return user ? { ok: true, user } : { ok: false, reason: 'Only Motion work emails can sign in.' };
+    },
+    start() { return { ok: false, reason: 'Test accounts are only available in demo mode.' }; },
+    expireNow() {},
+    async signOut() { await sb.auth.signOut(); },
+    onSignedOut(fn) { sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') fn(); }); }
+  };
+
+  root.MU_AUTH = Object.assign(live ? supa : demo, { mode: live ? 'live' : 'demo' });
+})(this);
+</script>
+<script>
+/* Thin line icons (24px grid, 1.6 stroke), drawn for Motion Universe. */
+(function (root) {
+  const P = {
+    ticket: '<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4Z"/><path d="M14.5 6v12" stroke-dasharray="2 2"/><path d="M7.5 10h4M7.5 13.5h3"/>',
+    tower: '<path d="M12 3v3M8.5 21 11 9h2l2.5 12M9.6 16h4.8M10.3 12.5h3.4"/><path d="M7 6.5a7 7 0 0 1 10 0M5 4.2a10 10 0 0 1 14 0"/>',
+    intra: '<rect x="3.5" y="4.5" width="17" height="13" rx="2"/><path d="M8 21h8M12 17.5V21M3.5 8.5h17"/><circle cx="12" cy="13" r="2.2"/>',
+    unidesk: '<path d="m12 3.5 8.5 4.5L12 12.5 3.5 8Z"/><path d="m3.5 12 8.5 4.5 8.5-4.5M3.5 16 12 20.5l8.5-4.5"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5S9.6 5.9 12 3.5Z"/>',
+    grid: '<g fill="currentColor" stroke="none"><circle cx="5.5" cy="5.5" r="1.7"/><circle cx="12" cy="5.5" r="1.7"/><circle cx="18.5" cy="5.5" r="1.7"/><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/><circle cx="5.5" cy="18.5" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/><circle cx="18.5" cy="18.5" r="1.7"/></g>',
+    mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
+    image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="m4 17 5-5 4 4 2.5-2.5L20 18"/>',
+    people: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/>',
+    connect: '<path d="M6.5 4h3l1.5 4-2 1.3a9 9 0 0 0 5.7 5.7L16 13l4 1.5v3A2.5 2.5 0 0 1 17.5 20 14 14 0 0 1 4 6.5 2.5 2.5 0 0 1 6.5 4Z"/><path d="M15 4.5a5 5 0 0 1 4.5 4.5"/>',
+    folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="m9 13.5 2 2 4-4"/>',
+    play: '<path d="M6 4.5v15l13-7.5Z"/>',
+    phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    ext: '<path d="M13.5 4.5h6v6M19.5 4.5 11 13M18 14v4.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1H10"/>',
+    copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+    pen: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    pin: '<path d="M9 4h6l-1 5 3 3v1.5H7V12l3-3Z"/><path d="M12 13.5V20"/>',
+    up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
+    left: '<path d="m15 6-6 6 6 6"/>', right: '<path d="m9 6 6 6-6 6"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    shield: '<path d="M12 3.5 5 6v5.5c0 4.2 3 7.6 7 9 4-1.4 7-4.8 7-9V6Z"/><path d="m9 12 2 2 4-4"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>'
+  };
+  root.icon = (k, cls) => '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[k] || P.grid) + '</svg>';
+})(this);
+</script>
+<script>
+/* Motion Universe — launcher UI. Depends on MU_CATALOGUE, MU_SEARCH, MU_DEMO, icon(). */
+{
+'use strict';
+const CAT = window.MU_CATALOGUE, S = window.MU_SEARCH, D = window.MU_DEMO;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const FRAMED = (() => { try { return window.top !== window; } catch (e) { return true; } })();
+const ALL = { id: 'allapps', name: 'All Apps', icon: 'grid', description: 'Open the searchable catalogue of every Motion app.', availability: 'live', roles: ['employee', 'centre_user', 'admin'], internal: 'allapps', place: 'core', aliases: ['Apps', 'Catalogue'] };
+const APPS = CAT.apps.concat([ALL]);
+const appById = id => APPS.find(a => a.id === id);
+
+/* ---------- storage (per user, safe) ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+let me = null, prefs = null;
+const pk = () => 'mu.prefs.' + me.email, rk = () => 'mu.recent.' + me.email;
+const defaults = () => ({ order: CAT.defaultShortcuts.slice(), hidden: [], pinned: ['ticketing', 'readiness'] });
+function loadPrefs() {
+  const p = store.get(pk(), null) || defaults();
+  for (const id of CAT.defaultShortcuts) if (!p.order.includes(id)) p.order.push(id);
+  p.order = p.order.filter(appById);
+  prefs = p;
+}
+const savePrefs = () => store.set(pk(), prefs);
+const recents = () => store.get(rk(), []);
+function addRecent(item) {
+  const r = recents().filter(x => x.key !== item.key); r.unshift(item); store.set(rk(), r.slice(0, 6));
+}
+
+/* ---------- small UI helpers ---------- */
+function toast(t) {
+  const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
+}
+let lastFocus = null;
+function dialog(title, body, foot, opts = {}) {
+  closeDialog();
+  lastFocus = document.activeElement;
+  const sh = document.createElement('div'); sh.className = 'shade'; sh.id = 'shade';
+  sh.innerHTML = `<div class="dlg ${opts.wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <header>${opts.icon ? `<span class="tile" style="padding:0"><span class="ic" style="width:44px;height:44px">${icon(opts.icon)}</span></span>` : ''}<h2 id="dlgT">${esc(title)}</h2>
+    <button class="ib" id="dlgX" aria-label="Close">${icon('x')}</button></header>
+    <div class="body">${body}</div>${foot ? `<footer>${foot}</footer>` : ''}</div>`;
+  $('#layer').appendChild(sh);
+  sh.addEventListener('mousedown', e => { if (e.target === sh) closeDialog(); });
+  $('#dlgX').onclick = closeDialog;
+  const f = sh.querySelector(opts.focus || 'input,.btn.pri,.btn,button'); if (f) f.focus();
+  return sh;
+}
+function closeDialog() {
+  const sh = $('#shade'); if (sh) { sh.remove(); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+}
+function trapTab(e) {
+  const sh = $('#shade'); if (!sh || e.key !== 'Tab') return;
+  const f = [...sh.querySelectorAll('button,a[href],input,[tabindex="0"]')].filter(x => !x.disabled && x.offsetParent !== null);
+  if (!f.length) return;
+  if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+}
+const initials = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const readable = url => { try { const u = new URL(url); return u.host + (u.pathname === '/' ? '' : u.pathname.replace(/\/$/, '')) + (u.search || '') + (u.hash || ''); } catch (e) { return url; } };
+const mark = (cls = '') => CAT.brand.logoUrl
+  ? `<div class="mark lock ${cls}"><img src="${esc(CAT.brand.logoUrl)}" alt="${esc(CAT.brand.logoAlt)}"><span class="bar" aria-hidden="true"></span><span class="u">${esc(CAT.brand.productWord)}</span></div>`
+  : `<div class="mark ${cls}" role="img" aria-label="Motion Universe"><span class="m">Motion</span><span class="u">${esc(CAT.brand.productWord)}</span></div>`;
+const roleName = r => ({ employee: 'Employee', centre_user: 'Study centre user', admin: 'Administrator' }[r] || r);
+const scopeText = u => u.centres === '*' ? 'All study centres' : u.centres.map(D.centreName).join(', ');
+
+/* ---------- session ---------- */
+const AUTH = window.MU_AUTH;
+function intended() { const h = location.hash.slice(1); return h.startsWith('open-') ? h.slice(5) : null; }
+async function boot() {
+  let u = null;
+  try { u = await AUTH.current(); } catch (e) { u = null; }
+  if (!u) { me = null; return renderSignin(); }
+  me = u; loadPrefs(); renderHome();
+  const dest = intended() || store.get('mu.dest', null); store.del('mu.dest');
+  if (dest && appById(dest)) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => openApp(appById(dest)), 50); }
+}
+function sessionValid(destId) {
+  if (!me || AUTH.expired()) {
+    store.set('mu.expired', 1); store.del('mu.session'); if (me) store.del(rk()); me = null; closeDialog();
+    if (destId) history.replaceState(null, '', '#open-' + destId);
+    renderSignin(); return false;
+  }
+  return true;
+}
+async function signOut() {
+  if (me) store.del(rk());
+  await AUTH.signOut(); me = null; closeDialog(); renderSignin(true);
+}
+if (AUTH.onSignedOut) AUTH.onSignedOut(() => { if (me) { me = null; renderSignin(); } });
+
+/* ---------- sign-in screen ---------- */
+const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+function renderSignin(justOut) {
+  const dest = intended() && appById(intended());
+  const expired = store.get('mu.expired', 0);
+  const showcase = ['ticketing', 'readiness', 'intra', 'unidesk', 'zohomail', 'website'].map(appById);
+  $('#app').innerHTML = `<main class="auth">
+    <aside class="auth-art" aria-hidden="true">
+      <div class="art-in">
+        <p class="art-k">Motion Education</p>
+        <p class="art-t">Universe</p>
+        <p class="art-s">One sign-in. Every Motion app, ticket and study centre, a search away.</p>
+        <ul class="art-apps">${showcase.map(a => `<li><span>${icon(a.icon)}</span>${esc(a.name)}</li>`).join('')}</ul>
+      </div>
+    </aside>
+    <section class="auth-main"><div class="auth-card" id="authCard"></div>
+      <p class="auth-foot">${AUTH.mode === 'demo' ? 'Demo mode: emails are not sent from this preview.' : 'Secured by one-time email codes.'}</p></section>
+  </main>`;
+  const card = $('#authCard');
+  const notes = () => `${expired ? '<div class="callout warn">Your session ended. Sign in again to continue.</div>' : ''}
+    ${justOut ? '<div class="callout">You are signed out. Recent searches and cached records on this device were cleared.</div>' : ''}
+    ${dest ? `<div class="callout">After sign-in you will go straight to <b>${esc(dest.name)}</b>.</div>` : ''}`;
+  const logo = CAT.brand.logoFullUrl ? `<img class="auth-logo" src="${esc(CAT.brand.logoFullUrl)}" alt="Motion — 2X Learning Experience">` : mark();
+  const stepEmail = (val = '', err = '') => {
+    card.innerHTML = `${logo}<h1>Sign in to Universe</h1>
+      <p class="lead">Sign in with your @motion.ac.in or @motioniitjee.com work email.</p>${notes()}
+      <form id="ef" novalidate><label for="em">Work email</label>
+        <input id="em" type="email" inputmode="email" autocomplete="email" placeholder="name@motion.ac.in" value="${esc(val)}" required>
+        <div id="err" role="alert">${err ? `<div class="callout err">${esc(err)}</div>` : ''}</div>
+        <button class="btn pri wide" id="send">Email me a sign-in code</button></form>
+      <p class="fine">We email a 6-digit code and a one-tap sign-in link. No password needed.</p>
+      ${AUTH.mode === 'demo' ? `<details class="demoacc"><summary id="demoAcc">Demo accounts for testing roles</summary>
+        ${D.USERS.map((u, i) => `<button class="who ${u.reject ? 'rej' : ''}" data-i="${i}"><span class="av">${esc(initials(u.name))}</span><span><b>${esc(u.email)}</b><small>${esc(u.note)}</small></span></button>`).join('')}</details>` : ''}`;
+    const em = $('#em'); em.focus();
+    $('#ef').onsubmit = async e => {
+      e.preventDefault();
+      const email = em.value.trim();
+      if (!email) return $('#err').innerHTML = '<div class="callout err">Enter your work email.</div>';
+      const btn = $('#send'); btn.disabled = true; btn.textContent = 'Sending…';
+      let r; try { r = await AUTH.sendCode(email); } catch (x) { r = { ok: false, reason: 'Could not reach the sign-in service. Check your connection and try again.' }; }
+      if (!r.ok) return stepEmail(email, r.reason);
+      if (intended()) store.set('mu.dest', intended());
+      stepCode(email.toLowerCase(), r.demoCode);
+    };
+    card.querySelectorAll('.who').forEach(b => b.onclick = () => {
+      const u = D.USERS[+b.dataset.i]; const r = AUTH.start(u);
+      if (!r.ok) return stepEmail('', r.reason);
+      boot();
+    });
+  };
+  const stepCode = (email, demoCode, err = '') => {
+    const linkFirst = AUTH.mode === 'live' && (CAT.auth.emailMode || 'code') === 'link';
+    const form = `<form id="cf" novalidate><label for="code">6-digit code</label>
+        <input id="code" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required>
+        <div id="err" role="alert">${err ? `<div class="callout err">${esc(err)}</div>` : ''}</div>
+        <button class="btn pri wide" id="verify">Verify and continue</button></form>`;
+    card.innerHTML = `${logo}<h1>Check your email</h1>
+      ${linkFirst
+        ? `<p class="lead">We sent a sign-in link to <b>${esc(email)}</b>. Open the email on this device and click the link. You will come straight back here, signed in.</p>
+           <div class="callout">Not in your inbox after a minute? Check Spam or Promotions.</div>
+           <details class="demoacc" ${err ? 'open' : ''}><summary>Email has a 6-digit code instead?</summary>${form}</details>`
+        : `<p class="lead">We sent a 6-digit code to <b>${esc(email)}</b>. Enter it below, or tap the link in the same email.</p>
+           ${demoCode ? `<div class="callout warn">Demo mode, so no email was sent. Your code is <b class="code">${esc(demoCode)}</b></div>` : ''}${form}`}
+      <div class="row"><button class="link" id="back">Use a different email</button><button class="link" id="again" disabled>Resend in <span id="cd">60</span>s</button></div>`;
+    const code = $('#code'); if (!linkFirst || err) code.focus();
+    code.oninput = () => { code.value = code.value.replace(/\D/g, '').slice(0, 6); if (code.value.length === 6) $('#cf').requestSubmit(); };
+    let n = 60; const t = setInterval(() => { n--; const cd = $('#cd'); if (!cd) return clearInterval(t); if (n <= 0) { clearInterval(t); const a = $('#again'); a.disabled = false; a.textContent = 'Resend code'; } else cd.textContent = n; }, 1000);
+    $('#back').onclick = () => { clearInterval(t); stepEmail(email); };
+    $('#again').onclick = async () => { clearInterval(t); $('#again').disabled = true; const r = await AUTH.sendCode(email); r.ok ? stepCode(email, r.demoCode) : stepEmail(email, r.reason); };
+    $('#cf').onsubmit = async e => {
+      e.preventDefault();
+      if (code.value.length !== 6) return $('#err').innerHTML = '<div class="callout err">Enter all 6 digits.</div>';
+      const btn = $('#verify'); btn.disabled = true; btn.textContent = 'Verifying…';
+      const r = await AUTH.verify(email, code.value);
+      if (!r.ok) { clearInterval(t); return stepCode(email, demoCode, r.reason); }
+      clearInterval(t); boot();
+    };
+  };
+  stepEmail();
+}
+
+/* ---------- home ---------- */
+function shortcutTile(a) {
+  const pending = a.availability === 'link-pending', soon = a.availability === 'coming-soon';
+  const tip = esc(a.description) + (pending ? '<br><b>Link pending.</b> Select for details.' : '') + (soon ? '<br><b>Coming soon.</b> Select for a preview.' : '');
+  return `<button class="tile" data-app="${a.id}" aria-describedby="tip-${a.id}">
+    <span class="ic">${icon(a.icon)}${pending ? '<span class="dot" title="Link pending"></span>' : ''}</span>
+    <span class="lb">${esc(a.name)}</span>${soon ? '<span class="soon">Coming soon</span>' : ''}
+    <span class="tip" role="tooltip" id="tip-${a.id}">${tip}</span></button>`;
+}
+function visibleShortcuts() {
+  const pinned = prefs.order.filter(id => prefs.pinned.includes(id));
+  const rest = prefs.order.filter(id => !prefs.pinned.includes(id));
+  return pinned.concat(rest).filter(id => !prefs.hidden.includes(id)).map(appById).filter(a => a && S.canUse(a, me));
+}
+function renderHome() {
+  const hdr = ['zohomail', 'images', 'life'].map(appById).filter(a => S.canUse(a, me));
+  const up = CAT.upcomingShortcuts.map(appById).filter(a => S.canUse(a, me) && !prefs.hidden.includes(a.id));
+  $('#app').innerHTML = `<div class="home">
+    <header class="top">
+      ${hdr.map(a => `<a class="tl" href="${a.url ? esc(a.url) : '#'}" data-app="${a.id}">${esc(a.id === 'zohomail' ? 'Zoho Mail' : a.name)}</a>`).join('')}
+      <button class="ib" id="allBtn" aria-label="All Apps" title="All Apps">${icon('grid')}</button>
+      <button class="ib" id="meBtn" aria-label="Account: ${esc(me.name)}" aria-haspopup="dialog"><span class="av">${esc(initials(me.name))}</span></button>
+    </header>
+    <main class="hero">
+      <h1 class="vh">Motion Universe</h1>
+      ${mark()}
+      <p class="hello">${greet()}, ${esc(me.name.split(' ')[0])}<span aria-hidden="true"> · </span>${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <div class="sbox" id="sbox" role="combobox" aria-haspopup="listbox" aria-owns="res" aria-expanded="false">
+        <form class="sfield" id="sf" role="search" autocomplete="off">
+          ${icon('search')}
+          <label class="vh" for="q">Search</label>
+          <input id="q" type="text" spellcheck="false" placeholder="Search Motion apps, tickets, study centres or paste a link" aria-autocomplete="list" aria-controls="res" enterkeyhint="go">
+          <span class="kb" aria-hidden="true">${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</span>
+          <button type="button" class="ib clear" id="clr" aria-label="Clear search">${icon('x')}</button>
+        </form>
+        <div class="res" id="res" role="listbox" aria-label="Search results" hidden></div>
+      </div>
+      <nav aria-label="Shortcuts"><div class="sc" id="sc">${visibleShortcuts().map(shortcutTile).join('')}</div>
+      ${up.length ? `<div class="sc up" aria-label="Coming soon">${up.map(shortcutTile).join('')}</div>` : ''}</nav>
+    </main>
+    <footer class="foot">
+      <div class="g">${['playstore', 'appstore'].map(id => appById(id)).map(a => `<button class="pill" data-app="${a.id}">${icon(a.icon)} ${a.id === 'playstore' ? 'Google Play' : 'App Store'}</button>`).join('')}</div>
+      <div class="proto">Prototype with labelled sample data · <button id="stBtn">Integration status</button></div>
+      <div class="g"><button class="pill" id="czBtn">${icon('pen')} Customize Universe</button></div>
+    </footer></div>`;
+  wireHome();
+}
+function wireHome() {
+  document.querySelectorAll('[data-app]').forEach(el => {
+    el.addEventListener('click', e => { e.preventDefault(); openApp(appById(el.dataset.app), { newTab: e.ctrlKey || e.metaKey }); });
+    let lp; // long-press on touch shows details
+    el.addEventListener('touchstart', () => { lp = setTimeout(() => { lp = 'done'; details(appById(el.dataset.app)); }, 550); }, { passive: true });
+    el.addEventListener('touchend', e => { if (lp === 'done') e.preventDefault(); clearTimeout(lp); });
+    el.addEventListener('touchmove', () => clearTimeout(lp), { passive: true });
+  });
+  if (innerWidth < 640) $('#q').placeholder = 'Search apps, tickets, centres or links';
+  $('#allBtn').onclick = allApps;
+  $('#meBtn').onclick = account;
+  $('#czBtn').onclick = customize;
+  $('#stBtn').onclick = statusMatrix;
+  wireSearch();
+}
+
+/* ---------- opening apps and records ---------- */
+function navigate(url, newTab) {
+  const a = document.createElement('a'); a.href = url; a.rel = 'noopener';
+  // Same tab by default (Back works). Inside an embedded preview, same-tab would replace the preview, so use a new tab.
+  a.target = newTab || FRAMED ? '_blank' : '_self';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function openApp(a, o = {}) {
+  if (!a || !sessionValid(a.id)) return;
+  closeResults();
+  if (!S.canUse(a, me)) return dialog(a.name, `<div class="callout err">Your role (${esc(roleName(me.role))}) does not include ${esc(a.name)}.</div>`, '<button class="btn pri" id="ok">Close</button>') && ($('#ok').onclick = closeDialog);
+  if (a.internal === 'allapps') return allApps();
+  if (a.internal && a.internal.startsWith('gallery:')) { addRecent({ key: 'app:' + a.id, kind: 'app', id: a.id }); return gallery(a.internal.slice(8)); }
+  if (a.availability === 'coming-soon') return comingSoon(a);
+  if (a.availability === 'link-pending' || !a.url) return linkPending(a);
+  if (a.unverified && !o.confirmed) return unverified(a, o);
+  addRecent({ key: 'app:' + a.id, kind: 'app', id: a.id });
+  navigate(a.url, o.newTab);
+}
+function details(a) {
+  if (!a) return;
+  const st = a.availability === 'coming-soon' ? '<span class="tag soon">Coming soon</span>' : a.availability === 'link-pending' ? '<span class="tag pend">Link pending</span>' : a.unverified ? '<span class="tag pend">Link to confirm</span>' : '<span class="tag ok">Available</span>';
+  const sh = dialog(a.name, `<p>${esc(a.description)}</p>${a.descriptionStatus ? `<p class="proto">${esc(a.descriptionStatus)}</p>` : ''}
+    <dl class="kv"><dt>Status</dt><dd>${st}</dd>${a.url ? `<dt>Opens</dt><dd>${esc(readable(a.url))}</dd>` : ''}
+    <dt>Sign-in</dt><dd>${a.sso === 'n/a' ? 'Public, no sign-in' : 'Single sign-on pending'}</dd></dl>`,
+    `<button class="btn" id="cl">Close</button><button class="btn pri" id="op">Open</button>`, { icon: a.icon });
+  $('#cl', sh).onclick = closeDialog; $('#op', sh).onclick = () => { closeDialog(); openApp(a); };
+}
+function comingSoon(a) {
+  const sh = dialog(a.name, `<p style="font-size:16px">${esc(a.description)}</p>
+    ${a.descriptionStatus ? `<p class="proto">${esc(a.descriptionStatus)}</p>` : ''}
+    <dl class="kv"><dt>Availability</dt><dd><span class="tag soon" style="margin:0">Coming soon</span> · No launch date announced</dd>
+    <dt>Who it is for</dt><dd>${esc((a.roles || []).map(roleName).join(', '))}</dd></dl>
+    <p class="proto">Once it launches, it will open from here and from search with the same Motion sign-in.</p>`,
+    `<button class="btn pri" id="ok">Got it</button>`, { icon: a.icon });
+  $('#ok', sh).onclick = closeDialog;
+}
+function linkPending(a) {
+  const sh = dialog(a.name, `<div class="callout warn"><b>Link pending.</b> ${esc(a.name)} is an existing Motion app, but its verified address has not been configured in Motion Universe yet.</div>
+    <p>${esc(a.description)}</p><dl class="kv"><dt>What is missing</dt><dd>${esc(a.pendingReason)}</dd><dt>Who fixes it</dt><dd>A catalogue administrator adds the verified URL to the app's entry in config/catalogue.js.</dd></dl>`,
+    `<button class="btn pri" id="ok">Close</button>`, { icon: a.icon });
+  $('#ok', sh).onclick = closeDialog;
+}
+function unverified(a, o) {
+  const sh = dialog(a.name, `<p>${esc(a.description)}</p><dl class="kv"><dt>Opens</dt><dd>${esc(readable(a.url))}</dd></dl>
+    <div class="callout warn">${esc(a.pendingReason)}</div>`,
+    `<button class="btn" id="cl">Cancel</button><button class="btn pri" id="op">${icon('ext', 's')} Open</button>`, { icon: a.icon });
+  $('#cl', sh).onclick = closeDialog;
+  $('#op', sh).onclick = () => { closeDialog(); openApp(a, Object.assign({}, o, { confirmed: true })); };
+}
+function openRecord(it, newTab) {
+  if (!sessionValid(it.appId)) return;
+  closeResults();
+  addRecent({ key: 'rec:' + it.kind + ':' + it.id, kind: 'rec', item: it });
+  if (it.linkStatus === 'verified') return navigate(it.url, newTab);
+  const app = appById(it.appId);
+  const steps = it.kind === 'task' ? D.TASKS.filter(t => D.centreName(t.centre) === it.centre) : null;
+  const routeNote = it.kind === 'ticket' ? 'Ticketing has no record route yet, so this would open the Ticketing home page. A ticket route must be added to the Apps Script first (needs approval: live app).'
+    : it.kind === 'filter' ? 'Ticketing cannot take filters in its address yet. A "mine + overdue" route must be added to the Apps Script first (needs approval: live app).'
+    : it.kind === 'task' ? 'The Tower opens the centre drawer from #cs=. It has no step anchor yet, so the step is highlighted here. A step anchor needs a small Tower change (needs approval: live app).'
+    : 'The Tower opens the centre drawer from #cs=. The demo centre ID will not exist in live data.';
+  const sh = dialog(it.kind === 'filter' ? it.title : it.title, `<div class="callout">Demo record from ${esc(app ? app.name : it.source)}. Sample data, not from the live system.</div>
+    <dl class="kv">${it.centre ? `<dt>Study centre</dt><dd>${esc(it.centre)}</dd>` : ''}${it.status ? `<dt>Status</dt><dd>${esc(it.status)}</dd>` : ''}
+    ${it.items ? `<dt>Matches</dt><dd>${it.items.map(x => esc(x.title)).join('<br>')}</dd>` : ''}
+    <dt>Live link</dt><dd>${esc(readable(it.url))}</dd></dl>
+    ${steps ? `<div class="sec">Readiness steps for this centre</div><table><tbody>${steps.map(s => `<tr${s.step === it.step ? ' style="background:var(--amberbg)"' : ''}><td>${s.step === it.step ? '<b>' + esc(s.step) + '</b> ←' : esc(s.step)}</td><td>${esc(s.status)}</td><td>${esc(s.owner)}</td></tr>`).join('')}</tbody></table>` : ''}
+    <div class="callout warn">${esc(routeNote)}</div>`,
+    `<button class="btn" id="cp">${icon('copy', 's')} Copy link</button><button class="btn pri" id="op">${icon('ext', 's')} Open ${esc(app ? app.name : '')}</button>`, { icon: app ? app.icon : 'link' });
+  $('#cp', sh).onclick = () => copy(it.url);
+  $('#op', sh).onclick = () => { closeDialog(); navigate(it.url, newTab); };
+}
+function copy(t) {
+  try { navigator.clipboard.writeText(t).then(() => toast('Link copied'), () => toast('Copy was blocked here: ' + t)); }
+  catch (e) { toast('Copy was blocked here: ' + t); }
+}
+
+/* ---------- search ---------- */
+let reqId = 0, timer = null, view = null, filter = 'all', active = -1;
+const GROUPS = ['Apps', 'Tickets', 'Study Centres', 'Tasks', 'Website'];
+function wireSearch() {
+  const q = $('#q');
+  q.addEventListener('focus', () => { if (!q.value.trim()) showFocus(); });
+  q.addEventListener('input', () => {
+    $('#sbox').classList.toggle('has', !!q.value);
+    clearTimeout(timer); filter = 'all';
+    if (!q.value.trim()) { reqId++; return showFocus(); }
+    timer = setTimeout(() => run(q.value), 250);
+  });
+  q.addEventListener('keydown', onKey);
+  $('#sf').onsubmit = e => { e.preventDefault(); pick(active < 0 ? 0 : active, false); };
+  $('#clr').onclick = () => { q.value = ''; $('#sbox').classList.remove('has'); q.focus(); showFocus(); };
+  document.addEventListener('mousedown', outside);
+}
+function outside(e) { const b = $('#sbox'); if (b && !b.contains(e.target)) closeResults(); }
+function closeResults() { const r = $('#res'); if (!r) return; r.hidden = true; $('#sbox').classList.remove('open'); $('#sbox').setAttribute('aria-expanded', 'false'); active = -1; }
+function openResults(html) {
+  const r = $('#res'); r.innerHTML = html; r.hidden = false; $('#sbox').classList.add('open'); $('#sbox').setAttribute('aria-expanded', 'true');
+  r.querySelectorAll('.opt').forEach((o, i) => {
+    o.id = 'opt' + i;
+    o.addEventListener('click', e => { if (e.target.closest('.acts button:not(.go)')) return; pick(i, e.ctrlKey || e.metaKey); });
+  });
+  r.querySelectorAll('[data-nt]').forEach(b => b.onclick = e => { e.stopPropagation(); pick(+b.dataset.nt, true); });
+  r.querySelectorAll('[data-cp]').forEach(b => b.onclick = e => { e.stopPropagation(); copy(b.dataset.cp); });
+  r.querySelectorAll('.chip').forEach(c => c.onclick = () => { filter = c.dataset.f; renderView(); $('#q').focus(); });
+  setActive(view && view.list.length ? 0 : -1);
+}
+function setActive(i) {
+  const opts = [...document.querySelectorAll('#res .opt')];
+  opts.forEach(o => { o.classList.remove('act'); o.setAttribute('aria-selected', 'false'); });
+  active = Math.max(-1, Math.min(i, opts.length - 1));
+  if (active >= 0) { const o = opts[active]; o.classList.add('act'); o.setAttribute('aria-selected', 'true'); o.scrollIntoView({ block: 'nearest' }); $('#q').setAttribute('aria-activedescendant', o.id); }
+  else $('#q').removeAttribute('aria-activedescendant');
+}
+function onKey(e) {
+  const r = $('#res');
+  if (e.key === 'Escape') { if (r && !r.hidden) { closeResults(); } else if (e.target.value) { e.target.value = ''; $('#sbox').classList.remove('has'); } e.preventDefault(); return; }
+  if (!r || r.hidden) { if (e.key === 'ArrowDown') { e.preventDefault(); e.target.value.trim() ? run(e.target.value) : showFocus(); } return; }
+  if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+  else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); pick(active < 0 ? 0 : active, true); }
+}
+function pick(i, newTab) {
+  const cur = $('#q').value.trim();
+  if (cur && (!view || view.q !== cur)) { clearTimeout(timer); return run(cur, true); }
+  if (!view || !view.list[i]) return;
+  const it = view.list[i];
+  if (it.t === 'app') return openApp(it.app, { newTab });
+  if (it.t === 'url') {
+    if (it.r.record && !D.canOpenRecord(me, it.r.record)) return toast('You do not have access to that record.');
+    addRecent({ key: 'url:' + it.r.url, kind: 'app', id: it.r.app.id });
+    closeResults(); return navigate(it.r.url, newTab);
+  }
+  if (it.t === 'rec') return openRecord(it.item, newTab);
+}
+
+function optApp(a, i, extra) {
+  const st = a.availability === 'coming-soon' ? '<span class="tag soon">Coming soon</span>' : a.availability === 'link-pending' ? '<span class="tag pend">Link pending</span>' : '';
+  const dest = a.url ? readable(a.url) : a.internal ? 'Opens inside Motion Universe' : a.availability === 'coming-soon' ? 'Preview' : 'Link pending — select for details';
+  return `<div class="opt" role="option" aria-selected="false">
+    <span class="oi">${icon(a.icon)}</span><span class="ot"><b>${esc(a.name)}${st}</b><small>${esc(extra || dest)}</small></span>
+    <span class="acts">${a.url ? `<button class="ib" data-cp="${esc(a.url)}" aria-label="Copy link to ${esc(a.name)}" tabindex="-1">${icon('copy', 's')}</button><button class="ib nt" data-nt="${i}" aria-label="Open ${esc(a.name)} in a new tab" tabindex="-1">${icon('ext', 's')}</button>` : ''}
+    <button class="go" tabindex="-1">${a.availability === 'coming-soon' ? 'Preview' : a.availability === 'link-pending' ? 'Details' : 'Open'}</button></span></div>`;
+}
+function optRec(it, i) {
+  const app = appById(it.appId), ic = { ticket: 'ticket', centre: 'tower', task: 'clock', page: 'globe', filter: 'ticket' }[it.kind] || 'link';
+  const meta = [app ? app.name.replace(/^Motion /, '') : '', it.centre, it.status].filter(Boolean).join(' · ');
+  return `<div class="opt" role="option" aria-selected="false"><span class="oi">${icon(ic)}</span>
+    <span class="ot"><b>${esc(it.title)}${it.linkStatus === 'demo' ? '<span class="tag demo">Demo</span>' : ''}</b><small>${esc(meta || readable(it.url))}</small></span>
+    <span class="acts"><button class="ib nt" data-nt="${i}" aria-label="Open in a new tab" tabindex="-1">${icon('ext', 's')}</button><button class="go" tabindex="-1">Open</button></span></div>`;
+}
+function showFocus() {
+  const pins = prefs.pinned.map(appById).filter(a => a && S.canUse(a, me));
+  const rec = recents().map(r => r.kind === 'app' ? { t: 'app', app: appById(r.id) } : { t: 'rec', item: r.item }).filter(x => (x.app && S.canUse(x.app, me)) || x.item);
+  const list = [], parts = [];
+  if (pins.length) { parts.push('<div class="grp">Pinned</div>'); pins.forEach(a => { parts.push(optApp(a, list.length)); list.push({ t: 'app', app: a }); }); }
+  if (rec.length) { parts.push('<div class="grp">Recent</div>'); rec.forEach(x => { parts.push(x.t === 'app' ? optApp(x.app, list.length) : optRec(x.item, list.length)); list.push(x); }); }
+  if (!list.length) parts.push('<div class="msg">Type an app name, a ticket number like BR-0080, a study centre, or paste a Motion link.</div>');
+  view = { q: '', list }; openResults(parts.join(''));
+}
+async function run(raw, thenPick) {
+  const id = ++reqId, q = raw.trim();
+  const url = S.classifyUrl(q, CAT, me);
+  const apps = url.kind === 'none' ? S.matchApps(q, { apps: APPS.filter(a => a.place !== 'footer' || /app|store|play|android|ios|iphone|mobile/i.test(q)) }, me) : [];
+  let work = { results: [], filters: {} };
+  if (url.kind === 'none') {
+    view = { q, url, apps, work: null, pending: true }; renderView();
+    try { work = await S.searchWork(q, me, D.connectors); } catch (e) { work = { results: [], filters: {}, failed: true }; }
+    if (id !== reqId) return; // stale response: a newer query is in flight
+  }
+  view = { q, url, apps, work, pending: false };
+  renderView();
+  if (thenPick) pick(0, false);
+}
+function renderView() {
+  const { q, url, apps, work, pending } = view;
+  const list = [], parts = [];
+  // URL result
+  if (url.kind !== 'none') {
+    if (url.kind === 'app') {
+      const ok = !url.record || D.canOpenRecord(me, url.record);
+      parts.push(`<div class="grp">Link</div>`);
+      if (ok) {
+        const extra = url.isRecord ? 'Record link · ' + readable(url.url) : readable(url.url);
+        parts.push(optApp(url.app, list.length, extra).replace('<span class="acts">', '<span class="acts">').replace(/data-cp="[^"]*"/, `data-cp="${esc(url.url)}"`));
+        list.push({ t: 'url', r: url });
+      } else parts.push(`<div class="msg err">${esc(url.app.name)} recognised, but you do not have access to that record.</div>`);
+    } else parts.push(`<div class="msg err">${icon('shield', 's')} ${esc(url.reason)}</div>`);
+    view.list = list; return openResults(parts.join(''));
+  }
+  // Group work items
+  const groups = { Apps: apps.map(x => ({ t: 'app', app: x.app })) };
+  const down = [];
+  if (work) {
+    if (work.filters.mine && work.filters.status && (work.filters.type === 'tickets' || !work.filters.type)) {
+      const tk = work.results.find(r => r.source.id === 'tickets');
+      if (tk && tk.status === 'ok') (groups.Tickets = groups.Tickets || []).push({ t: 'rec', item: { kind: 'filter', id: 'mine-' + work.filters.status, appId: 'ticketing', title: 'Open Ticketing: my ' + work.filters.status.toLowerCase() + ' tickets', status: tk.items.length + ' match' + (tk.items.length === 1 ? '' : 'es'), items: tk.items, url: 'https://motioneducation-cmyk.github.io/crm/?assignee=me&status=' + work.filters.status.toLowerCase(), linkStatus: 'demo' } });
+    }
+    for (const r of work.results) {
+      if (r.status !== 'ok') { down.push(r.source.label); continue; }
+      for (const it of r.items) { const g = it.group || r.source.group; (groups[g] = groups[g] || []).push({ t: 'rec', item: Object.assign({ appId: r.source.appId }, it) }); }
+    }
+  }
+  const present = GROUPS.filter(g => groups[g] && groups[g].length);
+  if (present.length > 1 || filter !== 'all') parts.push(`<div class="chips" role="group" aria-label="Filter results">${['all'].concat(present).map(g => `<button class="chip" data-f="${g}" aria-pressed="${filter === g}">${g === 'all' ? 'All' : g}</button>`).join('')}</div>`);
+  for (const g of present) {
+    if (filter !== 'all' && filter !== g) continue;
+    const src = g === 'Tickets' ? 'Ticketing' : g === 'Website' ? 'motion.ac.in' : g === 'Apps' ? '' : 'Readiness Tower';
+    parts.push(`<div class="grp">${g}${src ? ` <span style="font-weight:400">· ${src}</span>` : ''}${g !== 'Apps' && g !== 'Website' ? ' <em>Demo data</em>' : ''}</div>`);
+    for (const x of groups[g].slice(0, 8)) { parts.push(x.t === 'app' ? optApp(x.app, list.length) : optRec(x.item, list.length)); list.push(x); }
+  }
+  if (pending) parts.push('<div class="note">Searching tickets, study centres and tasks…</div>');
+  if (down.length) parts.push(`<div class="msg warn">${esc(down.join(', '))} ${down.length > 1 ? 'are' : 'is'} unavailable right now. Other results are shown.</div>`);
+  if (!pending && !list.length) {
+    const all = work && work.results.length && work.results.every(r => r.status !== 'ok');
+    parts.push(all || (work && work.failed) ? '<div class="msg err">Search unavailable. Apps can still be opened from the shortcuts.</div>' : `<div class="msg">No matches for “${esc(q)}”.</div>`);
+  }
+  view.list = list; openResults(parts.join(''));
+}
+
+/* ---------- All Apps ---------- */
+function allApps() {
+  closeResults();
+  const groups = [['Motion apps', a => ['core'].includes(a.place) && a.id !== 'allapps'], ['Mail and media', a => a.place === 'header'], ['Coming soon', a => a.place === 'upcoming'], ['Mobile apps', a => a.place === 'footer']];
+  const tile = a => `<button class="tile" data-a="${a.id}"><span class="ic">${icon(a.icon)}${a.availability === 'link-pending' ? '<span class="dot"></span>' : ''}</span><span class="lb">${esc(a.name)}</span>${a.availability === 'coming-soon' ? '<span class="soon">Coming soon</span>' : a.availability === 'link-pending' ? '<span class="tag pend" style="margin:0">Link pending</span>' : ''}<small>${esc(a.description)}</small></button>`;
+  const draw = q => groups.map(([t, f]) => { const xs = CAT.apps.filter(f).filter(a => S.canUse(a, me)).filter(a => !q || S.matchApps(q, { apps: [a] }, me).length || S.normalize(a.description).includes(S.normalize(q))); return xs.length ? `<div class="sec">${t}</div><div class="aa">${xs.map(tile).join('')}</div>` : ''; }).join('') || '<p class="msg">No apps match.</p>';
+  const sh = dialog('All Apps', `<label class="vh" for="aas">Search apps</label><input class="aa-s" id="aas" placeholder="Search apps" autocomplete="off"><div id="aal">${draw('')}</div>`, '', { wide: true, focus: '#aas' });
+  const bind = () => sh.querySelectorAll('[data-a]').forEach(b => b.onclick = e => { const a = appById(b.dataset.a); closeDialog(); openApp(a, { newTab: e.ctrlKey || e.metaKey }); });
+  $('#aas', sh).oninput = e => { $('#aal', sh).innerHTML = draw(e.target.value.trim()); bind(); };
+  bind();
+}
+
+/* ---------- account ---------- */
+function account() {
+  closeResults();
+  const old = $('#acct'); if (old) { old.remove(); return; }
+  const b = $('#meBtn').getBoundingClientRect();
+  const p = document.createElement('div'); p.className = 'pop'; p.id = 'acct'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Account');
+  p.style.top = (b.bottom + 6) + 'px'; p.style.right = Math.max(12, innerWidth - b.right) + 'px';
+  p.innerHTML = `<div style="display:flex;gap:12px;align-items:center"><span class="av" style="width:48px;height:48px;font-size:18px">${esc(initials(me.name))}</span><div><b>${esc(me.name)}</b><div class="proto">${esc(me.email)}</div></div></div>
+    <dl class="kv" style="grid-template-columns:7em 1fr;font-size:13.5px"><dt>Role</dt><dd>${esc(roleName(me.role))}${me.title ? ' · ' + esc(me.title) : ''}</dd>
+    <dt>${me.centres === '*' ? 'Scope' : 'Assigned centre'}</dt><dd>${esc(scopeText(me))}</dd><dt>Sign-in</dt><dd>${AUTH.mode === 'live' ? 'Verified by email code' : 'Demo session'}</dd></dl>
+    <div class="sec" style="margin-top:6px">Demo controls</div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+      <button class="btn" id="hBtn">${icon('link', 's')} Connector health</button>
+      ${AUTH.mode === 'demo' ? `<button class="btn" id="xBtn">${icon('clock', 's')} Simulate session expiry</button>` : ''}
+      <button class="btn dang" id="soBtn">Sign out</button></div>`;
+  document.body.appendChild(p);
+  $('#hBtn').focus();
+  const close = e => { if (!p.contains(e.target) && !$('#meBtn').contains(e.target)) { p.remove(); document.removeEventListener('mousedown', close); } };
+  setTimeout(() => document.addEventListener('mousedown', close));
+  p.addEventListener('keydown', e => { if (e.key === 'Escape') { p.remove(); $('#meBtn').focus(); } });
+  $('#hBtn').onclick = () => { p.remove(); health(); };
+  if ($('#xBtn')) $('#xBtn').onclick = () => { p.remove(); AUTH.expireNow(); toast('Session expired. The next action returns to sign-in.'); };
+  $('#soBtn').onclick = () => { p.remove(); confirmSignOut(); };
+}
+function confirmSignOut() {
+  const sh = dialog('Sign out of Motion Universe?', `<p>Signing out ends your Motion Universe session on this device and clears your recent searches and cached records here. Your shortcut layout is kept.</p>
+    <div class="callout"><b>Connected sessions.</b> Single sign-on is not live yet, so each app still keeps its own sign-in:<br>
+    · Motion Ticketing 360° — your Google session stays signed in.<br>· Motion Readiness Tower — sign out inside the Tower.<br>· Zoho Mail — sign out inside Zoho.<br>
+    Once corporate SSO is connected, signing out here will also end the identity-provider session, and every app will ask for sign-in again.</div>`,
+    `<button class="btn" id="cl">Cancel</button><button class="btn pri" id="so">Sign out</button>`);
+  $('#cl', sh).onclick = closeDialog; $('#so', sh).onclick = signOut;
+}
+function health() {
+  const row = c => `<tr><td><b>${esc(c.label)}</b></td><td>${['ok', 'timeout'].map(s => `<label class="sw"><input type="radio" name="h-${c.id}" value="${s}" ${D.health[c.id] === s ? 'checked' : ''}> ${s === 'ok' ? 'Working' : 'Times out'}</label>`).join(' ')}</td></tr>`;
+  const sh = dialog('Connector health (demo)', `<p>Make a search source time out, then search again to see how the results page handles it.</p><table><tbody>${D.connectors.map(row).join('')}</tbody></table>`,
+    `<button class="btn pri" id="ok">Done</button>`);
+  sh.querySelectorAll('input[type=radio]').forEach(r => r.onchange = () => { D.health[r.name.slice(2)] = r.value; });
+  $('#ok', sh).onclick = closeDialog;
+}
+
+/* ---------- customize ---------- */
+function customize() {
+  closeResults();
+  const ids = () => prefs.order.concat(CAT.upcomingShortcuts).filter(id => S.canUse(appById(id), me));
+  const draw = () => ids().map((id, i, arr) => { const a = appById(id), off = prefs.hidden.includes(id), pin = prefs.pinned.includes(id), up = CAT.upcomingShortcuts.includes(id);
+    return `<li class="${off ? 'off' : ''}"><span class="ic" style="color:var(--navy)">${icon(a.icon)}</span><span class="nm">${esc(a.name)}${up ? ' <span class="tag soon">Coming soon</span>' : ''}</span>
+    <label class="sw"><input type="checkbox" data-show="${id}" ${off ? '' : 'checked'}> Show</label>
+    ${up ? '' : `<label class="sw"><input type="checkbox" data-pin="${id}" ${pin ? 'checked' : ''}> Pin</label>
+    <button class="ib" data-mv="${id}" data-d="-1" aria-label="Move ${esc(a.name)} up" ${i === 0 ? 'disabled' : ''}>${icon('up', 's')}</button>
+    <button class="ib" data-mv="${id}" data-d="1" aria-label="Move ${esc(a.name)} down" ${i >= prefs.order.length - 1 ? 'disabled' : ''}>${icon('down', 's')}</button>`}</li>`; }).join('');
+  const sh = dialog('Customize Universe', `<p class="proto" style="margin-top:0">Pinned apps come first and appear when you click into search. Changes save to your account on this device.</p><ul class="cz" id="cz">${draw()}</ul>`,
+    `<button class="btn" id="rs">Restore defaults</button><button class="btn pri" id="dn">Done</button>`);
+  const rebind = (focusSel) => {
+    $('#cz', sh).innerHTML = draw();
+    sh.querySelectorAll('[data-show]').forEach(c => c.onchange = () => { const id = c.dataset.show; prefs.hidden = c.checked ? prefs.hidden.filter(x => x !== id) : prefs.hidden.concat(id); commit('[data-show="' + id + '"]'); });
+    sh.querySelectorAll('[data-pin]').forEach(c => c.onchange = () => { const id = c.dataset.pin; prefs.pinned = c.checked ? prefs.pinned.concat(id) : prefs.pinned.filter(x => x !== id); commit('[data-pin="' + id + '"]'); });
+    sh.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const id = b.dataset.mv, d = +b.dataset.d, o = prefs.order, i = o.indexOf(id), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; commit('[data-mv="' + id + '"][data-d="' + d + '"]'); });
+    if (focusSel) { const f = sh.querySelector(focusSel); (f && !f.disabled ? f : sh.querySelector('#dn')).focus(); }
+  };
+  const commit = sel => { savePrefs(); refreshShortcuts(); rebind(sel); };
+  $('#rs', sh).onclick = () => { prefs = defaults(); commit('#rs'); toast('Default shortcuts restored'); };
+  $('#dn', sh).onclick = closeDialog;
+  rebind();
+}
+function refreshShortcuts() {
+  const q = $('#q') ? $('#q').value : '';
+  renderHome(); if (q) { $('#q').value = q; $('#sbox').classList.add('has'); }
+}
+
+/* ---------- integration status ---------- */
+const STATUS = [
+  ['Motion Ticketing 360°', ['Verified', 'URL reachable; opens the Apps Script web app.'], ['Pending', 'Uses its own Google sign-in. Needs Google Workspace or IdP federation to the corporate identity provider.'], ['Demo', 'Needs an authorised server-side search function in the Apps Script (read-only, role-checked).'], ['Pending', 'No ticket or filter route exists in the app yet. Approval needed to change the live app.']],
+  ['Motion Readiness Tower', ['Verified', 'URL reachable.'], ['Pending', 'Uses Supabase email sign-in. Needs a Supabase SAML/OIDC provider linked to the corporate IdP.'], ['Demo', 'Needs a ct_search RPC that applies the existing role and centre checks.'], ['Demo', '#cs=<centre> route exists in the Tower code. Step anchor missing.']],
+  ['Motion Intra 360°', ['Pending', 'Destination URL not found in any readable configuration.'], ['Pending', 'Sign-in method unknown.'], ['Not applicable', 'No content source confirmed.'], ['Pending', 'URL format unknown.']],
+  ['Unidesk', ['Pending', 'Tenant URL not supplied.'], ['Pending', 'SSO support (OIDC or SAML) not confirmed.'], ['Pending', 'Needs API credentials and a record search endpoint.'], ['Pending', 'Record URL format unknown.']],
+  ['Motion Education website', ['Verified', 'https://motion.ac.in/ is the canonical address.'], ['Not applicable', 'Public site.'], ['Demo', 'Two pages indexed by hand. Needs a sitemap feed.'], ['Verified', 'Public page links open as-is.']],
+  ['Zoho Mail', ['Demo', 'mail.zoho.in assumed. Confirm the data centre.'], ['Pending', 'Needs SAML set up in Zoho Directory against the corporate IdP.'], ['Not applicable', 'Inbox search stays inside Zoho, as the brief asks.'], ['Not applicable', '—']],
+  ['Images / Life at Motion', ['Demo', 'Sample albums. No approved media library or gallery feed was found on motion.ac.in.'], ['Not applicable', 'Public content.'], ['Pending', 'Needs the approved media library feed.'], ['Pending', 'Needs original page URLs for each photo.']],
+  ['Google Play / App Store', ['Demo', 'Motion Learning app listings found on motion.ac.in. Confirm the intended product and publisher.'], ['Not applicable', '—'], ['Not applicable', '—'], ['Not applicable', '—']],
+  ['Motion Connect 360° / Audit Folder', ['Not applicable', 'Coming soon: preview only.'], ['Not applicable', '—'], ['Not applicable', '—'], ['Not applicable', '—']],
+  ['Motion Universe sign-in', ['Demo', 'Demo identity provider with the real domain rules.'], ['Pending', 'Needs the approved corporate IdP (OIDC/SAML) client and a server session check.'], ['—', ''], ['Demo', 'Destination kept through sign-in (#open-<app>).']]
+];
+function statusMatrix() {
+  const cls = s => s === 'Verified' ? 'ok' : s === 'Demo' ? 'demo' : s === 'Pending' ? 'pend' : '';
+  const cell = ([s, n]) => `<td>${s && s !== '—' ? `<span class="tag ${cls(s)}" style="margin:0">${esc(s)}</span>` : '—'}${n ? `<small>${esc(n)}</small>` : ''}</td>`;
+  dialog('Integration status', `<p class="proto" style="margin-top:0">A working shortcut is not a live integration. Each column is assessed separately.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>App</th><th>Opening the app</th><th>Single sign-on</th><th>Record search</th><th>Direct record links</th></tr></thead>
+    <tbody>${STATUS.map(r => `<tr><td><b>${esc(r[0])}</b></td>${r.slice(1).map(cell).join('')}</tr>`).join('')}</tbody></table></div>`, '', { wide: true });
+}
+
+/* ---------- gallery ---------- */
+const ALBUMS = {
+  images: [['Campus', ['Kota campus entrance', 'Library reading hall', 'Smart classroom', 'Main auditorium', 'Science lab', 'Reception area']],
+           ['Results', ['Toppers felicitation', 'Results day', 'Faculty with achievers', 'Award ceremony']]],
+  life: [['Events', ['Annual day', 'Sports meet', 'Science exhibition', 'Guest lecture']], ['Celebrations', ['Diwali at Motion', 'Holi celebrations', 'Independence Day', 'Teachers Day']], ['Teams', ['Academic team', 'Operations team', 'Study centre partners meet', 'Digital team']]]
+};
+const HUES = ['#213F7F', '#14254F', '#E85B29', '#3D5A9E', '#7A2E1A', '#2C6E7F', '#5B3F8C', '#8C5A1E'];
+function gallery(which, tabIdx = 0, q = '') {
+  const albums = ALBUMS[which], title = which === 'images' ? 'Images' : 'Life at Motion Education';
+  const photos = albums.flatMap(([alb, xs], ai) => xs.map((cap, i) => ({ alb, ai, cap, hue: HUES[(ai * 3 + i) % HUES.length] })));
+  const shown = () => photos.filter(p => (q ? S.normalize(p.cap + ' ' + p.alb).includes(S.normalize(q)) : p.ai === tabIdx));
+  const body = () => `<div class="callout warn" style="margin-top:0">Sample albums. The approved media library is not connected, so these tiles stand in for real photos.</div>
+    <label class="vh" for="gq">Search photos</label><input class="aa-s" id="gq" placeholder="Search photos" value="${esc(q)}" autocomplete="off">
+    ${q ? '' : `<div class="tabs" role="tablist">${albums.map(([a], i) => `<button class="chip" role="tab" data-t="${i}" aria-pressed="${i === tabIdx}" aria-selected="${i === tabIdx}">${esc(a)}</button>`).join('')}</div>`}
+    <div class="gal">${shown().map((p, i) => `<button class="ph" data-p="${i}" aria-label="${esc(p.cap)}, view full screen"><div class="img" style="background:linear-gradient(135deg,${p.hue},#0F1526)">${icon('image')}</div><span>${esc(p.cap)}</span></button>`).join('') || '<p class="msg">No photos match.</p>'}</div>
+    <div class="sec">Approved links</div><ul>${CAT.approvedLinks.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a></li>`).join('')}</ul>`;
+  const sh = dialog(title, body(), '', { wide: true, focus: '#gq' });
+  const bind = () => {
+    sh.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tabIdx = +b.dataset.t; $('.body', sh).innerHTML = body(); bind(); });
+    sh.querySelectorAll('[data-p]').forEach(b => b.onclick = () => viewer(shown(), +b.dataset.p, b));
+    const g = $('#gq', sh); g.oninput = () => { q = g.value; const pos = g.selectionStart; $('.body', sh).innerHTML = body(); bind(); const n = $('#gq', sh); n.focus(); n.setSelectionRange(pos, pos); };
+  };
+  bind();
+}
+function viewer(list, i, from) {
+  const v = document.createElement('div'); v.className = 'viewer'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Photo viewer');
+  const draw = () => { const p = list[i]; v.innerHTML = `<div class="vbar"><p><b>${esc(p.cap)}</b> · ${esc(p.alb)} · ${i + 1} of ${list.length}</p><button class="ib" id="vx" aria-label="Close viewer">${icon('x')}</button></div>
+    <div class="vimg"><div style="background:linear-gradient(135deg,${p.hue},#0F1526)" role="img" aria-label="${esc(p.cap)} (sample placeholder)">${icon('image')}</div></div>
+    <div class="vbar"><button class="ib" id="vp" aria-label="Previous photo">${icon('left')}</button><p style="text-align:center">Sample image · original page link appears here once the media library is connected</p><button class="ib" id="vn" aria-label="Next photo">${icon('right')}</button></div>`;
+    $('#vx', v).onclick = close; $('#vp', v).onclick = () => go(-1); $('#vn', v).onclick = () => go(1); $('#vx', v).focus(); };
+  const go = d => { i = (i + d + list.length) % list.length; draw(); };
+  const close = () => { v.remove(); document.removeEventListener('keydown', key, true); from && from.focus(); };
+  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); };
+  document.addEventListener('keydown', key, true);
+  document.body.appendChild(v); draw();
+}
+
+/* ---------- global keys ---------- */
+document.addEventListener('keydown', e => {
+  trapTab(e);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { const q = $('#q'); if (q) { e.preventDefault(); closeDialog(); q.focus(); q.select(); } }
+  else if (e.key === 'Escape' && $('#shade') && !document.querySelector('.viewer')) closeDialog();
+});
+window.addEventListener('hashchange', () => { const d = intended(); if (d && me && appById(d)) { history.replaceState(null, '', location.pathname + location.search); openApp(appById(d)); } });
+boot();
+}
+</script>
+</body>
+</html>
