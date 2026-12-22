@@ -286,7 +286,7 @@ async function markDone(taskId, version, btn) {
   const t = allTasks().find(x => x.id === taskId); if (!t) return;
   openModal(`<div class="mh"><h2>Mark Done — ${esc(SN[t.stage])}</h2><button class="x" onclick="closeModal()">✕</button></div>
    <div class="mb form"><p><b>${esc(t.row.name)}</b> · ${esc(t.row.ctype)} · ${esc(t.row.session)}</p>
-   ${t.status === 'waiting' ? `<div class="note info">An earlier step is not done yet. You can still tick yours. The earlier step(s) stay with their owners and their 4-working-hour timer starts now.</div>` : ''}
+   ${t.status === 'waiting' ? `<div class="note info">This step is not open yet. You can still tick it — every step is independent.</div>` : ''}
    <p class="mut small">If you tick by mistake you can undo it for 10 minutes. Your name and the exact server time are recorded. The next stage owner is notified automatically${S.ds !== 'live' ? ' (simulated in ' + (S.ds === 'demo' ? 'demo' : 'test') + ' data — nothing is sent)' : ''}.</p>
    <label>Remarks (optional)</label><textarea class="inp" id="rmk" style="min-height:60px"></textarea>
    <label>Evidence link (optional)</label><input class="inp" id="evd" placeholder="https://…"></div>

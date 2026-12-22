@@ -30,7 +30,7 @@ function filterRows(f = S.filters) {
     if (q && !(r.name.toLowerCase().includes(q) || r.code.toLowerCase().includes(q) || (r.city || '').toLowerCase().includes(q))) return false;
     if (f.ctype && r.ctype !== f.ctype) return false;
     if (f.tag && r.tag !== f.tag) return false;
-    if (f.wf && r.wf !== f.wf) return false;
+    if (f.wf && (f.wf === 'not_started' ? (r.wf && r.wf !== 'not_started') : r.wf !== f.wf)) return false;
     if (f.order === 'done' && r.tasks.ORDER?.status !== 'completed') return false;
     if (f.order === 'pending' && (!r.tasks.ORDER || r.tasks.ORDER.status === 'completed')) return false;
     if (f.esc && !r.open_escalations) return false;
@@ -44,66 +44,93 @@ function drill(f) { go('tracker', f); }
 const FLABEL = { q: 'Search', ctype: 'Type', tag: 'Tag', wf: 'Workflow', stage: 'Open at', owner: 'With', dept: 'Department', sla: 'Timing', aging: 'Time open', blocked: 'Blocked', esc: 'Followed up', order: 'Order', anyowner: 'Mapped to' };
 function fval(k, v) { if (k === 'stage') return SN[v]; if (k === 'owner' || k === 'anyowner') return pname(v); if (k === 'sla') return { ok: 'Within SLA', overdue_any: 'Overdue (all)', ovd: 'Overdue < 1 day', crit: '≥ 1 working day' }[v]; if (k === 'aging') return AGING.find(a => a.k === v)?.l; if (k === 'wf') return { not_started: 'Not started', in_progress: 'In progress', completed: 'Complete' }[v]; if (v === true) return 'Yes'; return v; }
 
-/* ---------------- Dashboard ---------------- */
+/* ---------------- Dashboard (v2.14 · management view) ----------------
+   Three summary cards — Overall · Study Centers · SIP. The chosen card drives everything below it:
+   step-wise progress, who has work pending, states and centers furthest behind, daily ticks.
+   Every number opens the matching centers in the Task Tracker. */
 function viewDashboard(v) {
-  const R = rows(), T = allTasks(), act = T.filter(t => t.status === 'active');
-  const st = R.map(r => stepsOf(r)), ns = R.filter(r => !r.wf || r.wf === 'not_started').length;
-  const ready = R.filter(r => r.wf === 'completed').length, stepsDone = st.reduce((a, x) => a + x.done, 0), stepsAll = st.reduce((a, x) => a + x.total, 0);
-  const openCenters = new Set(act.map(t => t.row.cs_id)).size, long = act.filter(t => pendDays(t) >= 3);
-  const avgOpen = act.length ? act.reduce((a, t) => a + pendDays(t), 0) / act.length : 0;
-  const pct = (a, b) => b ? Math.round(a * 100 / b) : 0, J = o => esc(JSON.stringify(o));
-  const IC = { c: '<path d="M4 20V6l8-3 8 3v14M9 20v-5h6v5M8 9h.01M12 9h.01M16 9h.01M8 12h.01M16 12h.01"/>', ok: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>', o: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', w: '<path d="M12 3 2 21h20L12 3z"/><path d="M12 10v4M12 17.5h.01"/>' };
-  const tile = (val, label, sub, f, ic, cls) => `<button class="dk ${cls}" data-f="${J(f)}" data-tip="${esc(sub + '\nClick to see these centers')}"><span class="dki"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC[ic]}</svg></span><span class="dkt"><b class="dv">${val}</b><span class="dl">${label}</span></span></button>`;
+  const ALL = rows().filter(r => !r.upcoming), T0 = allTasks().filter(t => !t.row.upcoming);
+  const pct = (a, b) => b ? Math.round(a * 100 / b) : 0, J = o => esc(JSON.stringify(o)), N = n => n.toLocaleString('en-IN');
+  const isDone = t => t.status === 'completed' || t.na_marked, appl = t => t.status !== 'na' || t.na_marked;
+  const tdy = dtDay(Date.now());
+  const SEG = { all: { l: 'Overall', f: {}, test: () => true }, sc: { l: 'Study Centers', f: { ctype: 'Study Center' }, test: r => r.ctype !== 'SIP' }, sip: { l: 'SIP', f: { ctype: 'SIP' }, test: r => r.ctype === 'SIP' } };
+  const sum = k => {
+    const R = ALL.filter(SEG[k].test), T = T0.filter(t => SEG[k].test(t.row) && appl(t));
+    const started = R.filter(r => r.wf && r.wf !== 'not_started');
+    const done = T.filter(isDone).length, open = T.filter(t => !isDone(t)), nomap = open.filter(t => !t.owner).length;
+    return { k, R, T, centers: R.length, started: started.length, ns: R.length - started.length, ready: R.filter(r => r.wf === 'completed').length,
+      done, all: T.length, open: open.length, nomap, today: T.filter(t => isDone(t) && t.completed_at && dtDay(t.completed_at) === tdy).length };
+  };
+  const X = { all: sum('all'), sc: sum('sc'), sip: sum('sip') };
+  if (!SEG[S.dseg]) S.dseg = 'all';
+  const k = S.dseg, Z = X[k], F = o => J(Object.assign({}, SEG[k].f, o));
   const viewNote = S.me.view_all ? '' : `<div class="note info">You see the Study Centers assigned to you (${esc(ROLE_NAME[S.me.role] || '')}).</div>`;
-  const hr = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }) % 24;
-  const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'short' });
-  const mineOpen = S.me.pid ? act.filter(t => t.owner === S.me.pid).length : 0;
-  let html = viewNote + `<div class="hero"><div class="hdt">${today}</div><div class="hh">${hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}, ${esc((S.me.name || '').split(' ')[0])}</div>
-   <div class="hs">${pct(stepsDone, stepsAll)}% of all steps done · ${act.length} open step${act.length === 1 ? '' : 's'}${long.length ? ` · ${long.length} open 3+ days` : ''}</div>
-   <div class="hbs">${S.me.pid ? `<button class="hbtn" id="hmine">My tasks · ${mineOpen} ›</button>` : ''}${long.length ? `<button class="hbtn" data-f="${J({ aged: true })}">Open 3+ days · ${long.length} ›</button>` : ''}</div></div>
-   <div class="dks">
-    ${tile(R.length, 'Study Centers', `${R.filter(r => r.ctype !== 'SIP').length} Study Centers · ${R.filter(r => r.ctype === 'SIP').length} SIP${ns ? ` · ${ns} not started` : ''}`, {}, 'c', 'b')}
-    ${tile(ready, 'Fully ready', `${pct(ready, R.length)}% of centers have every step done`, { wf: 'completed' }, 'ok', 'g')}
-    ${tile(act.length, 'Open steps', `at ${openCenters} centers · ${avgOpen < 1 ? 'mostly opened today' : 'open ' + avgOpen.toFixed(1) + ' days on average'}`, { _act: true }, 'o', 'a')}
-    ${tile(long.length, 'Open 3+ days', long.length ? `at ${new Set(long.map(t => t.row.cs_id)).size} centers · worth a nudge` : 'nothing is waiting long', { aged: true }, 'w', 'r')}
-  </div>`;
-  // step progress: done / open / waiting per step
-  const fun = STAGES.map(s => { const ts = T.filter(t => t.stage === s && (t.status !== 'na' || t.na_marked)); const d = ts.filter(t => t.status === 'completed' || t.na_marked).length, o = ts.filter(t => t.status === 'active'), w = ts.filter(t => t.status === 'waiting').length;
-    return { s, n: ts.length, d, o: o.length, w, avg: o.length ? o.reduce((a, t) => a + pendDays(t), 0) / o.length : 0 }; });
-  html += `<div class="slab">Where open steps are</div><div class="wstrip">${fun.map((f, i) => `<button class="wsc" style="--c:${['#2BA4DA', '#E0453A', '#1F6FD8', '#EE5A2A', '#13A38B', '#B4530F'][i]}" data-f="${J({ ['s_' + f.s]: 'action' })}" data-tip="${esc(SN[f.s] + ': ' + f.o + ' open' + (f.o ? ' · avg ' + f.avg.toFixed(1) + ' days' : '') + '\nClick to see these centers')}"><b>${f.o}</b><span>${SN[f.s]}</span></button>`).join('')}</div>`;
-  html += dailyCard(T, J);
-  const seg = (f, k, n, cls, label) => n ? `<i class="${cls}" style="flex:${n}" data-f="${J({ ['s_' + f.s]: k })}" data-tip="${esc(SN[f.s] + '\n' + n + ' ' + label + ' (' + pct(n, f.n) + '%)\nClick to see these centers')}"></i>` : '';
-  html += `<div class="card dc"><div class="dh"><h3>Step progress</h3><div class="lg"><span><i class="sw g"></i>Done</span><span><i class="sw b"></i>Open now</span><span><i class="sw w"></i>Waiting for an earlier step</span></div></div>
-   <div class="sp7">${fun.map(f => `<div class="spr"><div class="spn"><b>${SN[f.s]}</b><span>${f.o ? `${f.o} open · ${f.avg < 1 ? 'opened today' : 'avg ' + f.avg.toFixed(1) + ' days'}` : f.d === f.n && f.n ? 'all done' : '&nbsp;'}</span></div>
-     <div class="sbar">${seg(f, 'done', f.d, 'g', 'done')}${seg(f, 'action', f.o, 'b', 'open now')}${seg(f, 'waiting', f.w, 'w', 'waiting')}</div>
-     <div class="spv"><b>${pct(f.d, f.n)}%</b> done</div></div>`).join('')}</div></div>`;
-  // centers by steps done (0..7)
-  const bins = [0, 1, 2, 3, 4, 5, 6].map(n => ({ n, c: R.filter((r, i) => st[i].done === n && st[i].total).length })), maxB = Math.max(1, ...bins.map(b => b.c));
-  html += `<div class="grid g2"><div class="card dc"><div class="dh"><h3>Centers by steps done</h3><span class="small mut">how far each center has got · SIP has 4 steps</span></div>
-   <div class="cols">${bins.map(b => `<button class="col" data-f="${J({ steps: 'eq:' + b.n })}" data-tip="${esc(b.c + ' centers with ' + b.n + ' step' + (b.n === 1 ? '' : 's') + ' done\nClick to see them')}"><span class="cv">${b.c || ''}</span><i style="height:${b.c ? Math.max(4, b.c * 100 / maxB) : 0}%" class="${b.n === 6 ? 'g' : ''}"></i><span class="cx">${b.n}</span></button>`).join('')}</div>
-   <div class="small mut" style="text-align:center;margin-top:4px">steps done</div></div>`;
-  // state-wise readiness
-  const states = [...new Set(R.map(r => r.state || '—'))].map(sn => { const rs = R.filter(r => (r.state || '—') === sn), ss = rs.map(r => stepsOf(r)); const d = ss.reduce((a, x) => a + x.done, 0), t = ss.reduce((a, x) => a + x.total, 0);
-    return { sn, c: rs.length, p: pct(d, t), r: rs.filter(r => r.wf === 'completed').length, o: rs.reduce((a, r) => a + STAGES.filter(s => r.tasks?.[s]?.status === 'active').length, 0) }; }).sort((a, b) => b.c - a.c);
-  html += `<div class="card dc"><div class="dh"><h3>State-wise readiness</h3><span class="small mut">steps done as % of all steps</span></div><div class="stl">
-   ${states.map(x => `<button class="str" data-f="${J({ state: x.sn })}" data-tip="${esc(x.sn + '\n' + x.c + ' centers · ' + x.r + ' fully ready\n' + x.o + ' open steps')}"><span class="stn">${x.sn === '—' ? '<span class="mut">State not set</span>' : esc(x.sn)}</span><span class="stc">${x.c}</span><span class="sbar one"><i class="g" style="flex:${x.p}"></i><i class="w" style="flex:${100 - x.p}"></i></span><b>${x.p}%</b></button>`).join('')}</div></div></div>`;
-  // open steps by person
-  const owners = [...new Set(act.map(t => t.owner || ''))].map(o => { const a = act.filter(t => (t.owner || '') === o); return { o, a, n: a.length, l: a.filter(t => pendDays(t) >= 3).length, max: a.reduce((m, t) => Math.max(m, pendDays(t)), 0) }; }).sort((a, b) => b.n - a.n);
-  const maxO = Math.max(1, ...owners.map(x => x.n));
-  html += `<div class="grid g2" style="margin-top:12px"><div class="card dc"><div class="dh"><h3>Open steps by person</h3><span class="small mut">click a name to see their centers</span></div><div class="pl2">
-   ${owners.map(x => `<div class="pr2" data-f="${J(x.o ? { owner: x.o } : { _act: true })}"><div class="pn2"><b>${x.o ? esc(pname(x.o)) : '<span class="nm">Not mapped</span>'}</b><span>${[...new Set(x.a.map(t => SHORT[t.stage]))].join(' · ')}</span></div>
-     <span class="sbar one" data-tip="${esc((x.o ? pname(x.o) : 'Not mapped') + '\n' + STAGES.filter(s => x.a.some(t => t.stage === s)).map(s => SN[s] + ': ' + x.a.filter(t => t.stage === s).length).join('\n') + '\nLongest open: ' + daysWord(x.max))}"><i class="b" style="flex:${x.n}"></i><i class="e" style="flex:${maxO - x.n}"></i></span>
-     <span class="pv2"><b>${x.n}</b>${x.l ? ` <em>${x.l} for 3+ days</em>` : ''}</span>${S.me.escalate && x.o && x.l ? `<button class="btn sm" data-esc="${esc(x.o)}">Follow up</button>` : '<span></span>'}</div>`).join('') || '<div class="mut small">No open steps.</div>'}</div></div>`;
-  // longest open steps
-  const lg = act.slice().sort((a, b) => pendDays(b) - pendDays(a) || String(a.activated_at).localeCompare(String(b.activated_at))).slice(0, 10);
-  html += `<div class="card dc"><div class="dh"><h3>Longest open steps</h3><span class="small mut">click to open the center</span></div><div class="list">
-   ${lg.map(t => `<div class="li" data-cs="${t.row.cs_id}" style="cursor:pointer"><div class="t"><b>${esc(t.row.name)}</b><span>${SN[t.stage]} · ${t.owner ? esc(pname(t.owner)) : 'not mapped'}</span></div>${pendCap(t)}</div>`).join('') || '<div class="mut small">No open steps.</div>'}</div></div></div>
-   <p class="small mut" style="margin-top:10px">Live figures for session ${esc((S.me.sessions || []).find(s => s.id === S.session)?.name || '')}. Days are calendar days (IST). A step marked N/A counts as done.</p>`;
+  const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' });
+  const sess = (S.me.sessions || []).find(s => s.id === S.session)?.name || '';
+
+  // ---- 1. summary cards ----
+  const ring = p => `<svg class="mrg" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="t"/><circle cx="22" cy="22" r="18" class="v" stroke-dasharray="${(p * 1.131).toFixed(1)} 113.1"/></svg>`;
+  const card = x => `<div class="msc ${x.k === k ? 'on' : ''}" data-seg="${x.k}" role="button" tabindex="0" aria-pressed="${x.k === k}">
+     <div class="msh"><span class="msl">${SEG[x.k].l}</span><span class="msn">${N(x.centers)} centers</span></div>
+     <div class="msm"><div class="msr">${ring(pct(x.done, x.all))}<b>${pct(x.done, x.all)}%</b></div>
+      <div class="msk"><button class="msbig" data-f="${J(Object.assign({}, SEG[x.k].f, { wf: 'completed' }))}" data-tip="Centers with every step done · click to see them">${N(x.ready)}<small> / ${N(x.centers)}</small></button><span class="mslab">fully ready</span>
+       <span class="mssub">${N(x.done)} of ${N(x.all)} steps done</span></div></div>
+     <div class="msf">
+      <button class="mf" data-f="${J(Object.assign({}, SEG[x.k].f, { _act: true }))}" data-tip="Centers with at least one open step"><b>${N(x.open)}</b>open steps</button>
+      ${x.nomap ? `<button class="mf warn" data-f="${J(Object.assign({}, SEG[x.k].f, { _nomap: true }))}" data-tip="Open steps with no person mapped — assign someone"><b>${N(x.nomap)}</b>not mapped</button>` : ''}
+      <span class="mf st" data-tip="Steps ticked today (IST)"><b>${N(x.today)}</b>ticked today</span>
+      ${x.ns ? `<button class="mf" data-f="${J(Object.assign({}, SEG[x.k].f, { wf: 'not_started' }))}" data-tip="Workflow not started yet"><b>${N(x.ns)}</b>not started</button>` : ''}
+     </div></div>`;
+  let html = viewNote + `<div class="mhd"><div><h2>Academic Year Readiness <small>${esc(sess)}</small></h2><span class="mut small">${today} · live</span></div>
+    <span class="small mut">Pick a card to see its details · click any number to open those centers</span></div>
+   <div class="mseg">${card(X.all)}${card(X.sc)}${card(X.sip)}</div>`;
+
+  // ---- 2. step-wise progress for the chosen segment ----
+  const steps = STAGES.map(s => { const ts = Z.T.filter(t => t.stage === s); const d = ts.filter(isDone).length, o = ts.filter(t => !isDone(t)); return { s, n: ts.length, d, o: o.length, nm: o.filter(t => !t.owner).length }; }).filter(x => x.n);
+  const seg = (x, key, n, cls, lab) => n ? `<i class="${cls}" style="flex:${n}" data-f="${F({ ['s_' + x.s]: key })}" data-tip="${esc(SN[x.s] + '\n' + n + ' ' + lab + '\nClick to see these centers')}"></i>` : '';
+  html += `<div class="mgrid"><div class="card dc"><div class="dh"><h3>Step-wise progress <small>${SEG[k].l}</small></h3><div class="lg"><span><i class="sw g"></i>Done</span><span><i class="sw b"></i>Open</span><span><i class="sw r0"></i>Person not mapped</span></div></div>
+   <div class="msteps">${steps.map(x => `<div class="mst"><div class="mstn"><b>${SN[x.s]}</b><span>${DEPT[x.s]}</span></div>
+     <div class="sbar">${seg(x, 'done', x.d, 'g', 'done')}${seg(x, 'action', x.o - x.nm, 'b', 'open')}${seg(x, 'nomap', x.nm, 'r0', 'with no person mapped')}</div>
+     <button class="mstv" data-f="${F({ ['s_' + x.s]: 'action' })}" data-tip="${esc(x.o + ' open · click to see them')}"><b>${pct(x.d, x.n)}%</b><span>${x.d}/${x.n}</span></button></div>`).join('')}</div></div>`;
+
+  // ---- 3. who has work pending (talk-to list) ----
+  const RD = { finance: 'Finance', ops_poc: 'Operations', ops_manager: 'Operations', csm: 'Marketing & Sales', csm_manager: 'Marketing & Sales', management: 'Management', sysadmin: 'Management' };
+  const P = {};
+  for (const t of Z.T) { const o = t.owner || ''; const p = P[o] || (P[o] = { o, tot: 0, done: 0, open: 0, st: {}, today: 0, last: '' }); p.tot++; if (isDone(t)) p.done++; else { p.open++; p.st[t.stage] = (p.st[t.stage] || 0) + 1; } }
+  for (const t of Z.T) if (isDone(t) && t.completed_at) { const p = P[t.completed_by || t.owner || '']; if (!p) continue; const d = dtDay(t.completed_at); if (d === tdy) p.today++; if (d > p.last) p.last = d; }
+  const PL = Object.values(P).filter(p => p.o || p.open).sort((a, b) => b.open - a.open || pct(a.done, a.tot) - pct(b.done, b.tot));
+  const lastTxt = d => !d ? '<span class="mut">no tick yet</span>' : d === tdy ? 'today' : dayLbl(d);
+  html += `<div class="card dc"><div class="dh"><h3>Who has work pending <small>${SEG[k].l}</small></h3><span class="small mut">most open steps first · click a name to see their centers</span></div>
+   <div class="scroll"><table class="mtb"><thead><tr><th>Person</th><th class="num">Open</th><th>Progress on their steps</th><th class="num">Today</th><th>Last tick</th>${S.me.escalate ? '<th></th>' : ''}</tr></thead><tbody>
+   ${PL.map(p => { const pc = pct(p.done, p.tot), team = p.o ? (RD[S.board?.people?.[p.o]?.role] || '') : '';
+     return `<tr><td><button class="lnk2" data-f="${p.o ? F({ owner: p.o }) : F({ _act: true })}">${p.o ? esc(pname(p.o)) : '<span class="nm">Not mapped</span>'}</button><small>${esc(team)}${team && p.open ? ' · ' : ''}${STAGES.filter(s => p.st[s]).map(s => SHORT[s] + ' ' + p.st[s]).join(' · ')}</small></td>
+      <td class="num"><b class="${p.open ? '' : 'mut'}">${p.open}</b></td>
+      <td><div class="pgb"><span class="sbar one">${p.done ? `<i class="g" style="flex:${p.done}"></i>` : ''}${p.tot - p.done ? `<i class="e" style="flex:${p.tot - p.done}"></i>` : ''}</span><span class="pgt">${pc}% · ${p.done}/${p.tot}</span></div></td>
+      <td class="num">${p.today || '<span class="mut">0</span>'}</td><td class="small">${p.o ? lastTxt(p.last) : ''}</td>
+      ${S.me.escalate ? `<td>${p.o && p.open ? `<button class="btn sm" data-esc="${esc(p.o)}">Follow up</button>` : ''}</td>` : ''}</tr>`; }).join('') || `<tr><td colspan="6" class="mut">Nothing pending.</td></tr>`}
+   </tbody></table></div></div></div>`;
+
+  // ---- 4. where to focus: states and centers furthest behind ----
+  const started = Z.R.filter(r => r.wf && r.wf !== 'not_started');
+  const states = [...new Set(started.map(r => r.state || '—'))].map(sn => { const rs = started.filter(r => (r.state || '—') === sn), ss = rs.map(r => stepsOf(r)); const d = ss.reduce((a, x) => a + x.done, 0), t = ss.reduce((a, x) => a + x.total, 0);
+    return { sn, c: rs.length, p: pct(d, t), r: rs.filter(r => r.wf === 'completed').length }; }).sort((a, b) => a.p - b.p || b.c - a.c);
+  const behind = started.filter(r => r.wf !== 'completed').map(r => ({ r, x: stepsOf(r) })).sort((a, b) => pct(a.x.done, a.x.total) - pct(b.x.done, b.x.total) || a.r.name.localeCompare(b.r.name)).slice(0, 8);
+  html += `<div class="grid g2" style="margin-top:14px"><div class="card dc"><div class="dh"><h3>State-wise readiness</h3><span class="small mut">lowest first · steps done %</span></div><div class="stl">
+    ${states.map(x => `<button class="str" data-f="${F({ state: x.sn })}" data-tip="${esc(x.sn + '\n' + x.c + ' centers · ' + x.r + ' fully ready\nClick to see them')}"><span class="stn">${x.sn === '—' ? '<span class="mut">State not set</span>' : esc(x.sn)}</span><span class="stc">${x.c}</span><span class="sbar one">${x.p ? `<i class="g" style="flex:${x.p}"></i>` : ''}${100 - x.p ? `<i class="w" style="flex:${100 - x.p}"></i>` : ''}</span><b>${x.p}%</b></button>`).join('') || '<div class="mut small">No centers started yet.</div>'}</div></div>
+   <div class="card dc"><div class="dh"><h3>Centers furthest behind</h3><span class="small mut">fewest steps done · click to open</span></div><div class="list">
+    ${behind.map(({ r, x }) => { const op = STAGES.filter(s => r.tasks?.[s] && !isDone(r.tasks[s]) && appl(r.tasks[s]));
+      return `<div class="li" data-cs="${r.cs_id}" style="cursor:pointer"><div class="t"><b>${esc(r.name)}</b><span>${[r.ctype === 'SIP' ? 'SIP' : '', r.state || ''].filter(Boolean).join(' · ')}${op.length ? ' · open: ' + op.map(s => SHORT[s]).join(', ') : ''}</span></div><span class="steps">${x.done}/${x.total}</span></div>`; }).join('') || '<div class="mut small">Every started center is fully ready. ✓</div>'}</div></div></div>`;
+
+  // ---- 5. daily ticks by person (same segment) ----
+  html += dailyCard(Z.T);
+  html += `<p class="small mut" style="margin-top:10px">Live figures for session ${esc(sess)}. Every step is independent and can be ticked any time. A step marked N/A counts as done. Upcoming centers (not opened yet) are not counted.</p>`;
+
   v.innerHTML = html;
+  v.querySelectorAll('[data-seg]').forEach(el => { const pick = () => { S.dseg = el.dataset.seg; render(); }; el.onclick = pick; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }; });
   v.querySelectorAll('[data-f]').forEach(el => el.onclick = e => { e.stopPropagation(); drill(JSON.parse(el.dataset.f)); });
   v.querySelectorAll('[data-cs]').forEach(el => el.onclick = () => openCenter(el.dataset.cs));
-  if ($('#hmine')) $('#hmine').onclick = () => go('mytasks');
-  v.querySelectorAll('[data-esc]').forEach(el => el.onclick = e => { e.stopPropagation(); escalate(act.filter(t => t.owner === el.dataset.esc && pendDays(t) >= 3).map(t => t.id)); });
+  dailyWire(v);
+  v.querySelectorAll('[data-esc]').forEach(el => el.onclick = e => { e.stopPropagation(); escalate(Z.T.filter(t => t.owner === el.dataset.esc && t.status === 'active').map(t => t.id)); });
 }
 
 /* Tracker: see js/tracker.js */
@@ -127,7 +154,7 @@ function viewMyTasks(v) {
      const pr = t.predecessors;
      return `<div class="li"><input type="checkbox" class="mtd" data-id="${t.id}" data-v="${t.version}" style="width:20px;height:20px;accent-color:var(--tint)" aria-label="Mark Done" ${t.can_done ? '' : 'disabled'}>
       <div class="t" data-cs="${t.row.cs_id}" style="cursor:pointer"><b>${SN[t.stage]} — ${esc(t.row.name)}</b><span>${esc(t.row.ctype)} · ${esc(t.row.tag)} · due ${fmtFull(t.due_at)}${t.owner !== me ? ' · owner ' + esc(pname(t.owner)) : ''}${nx && t.row.tasks[nx] ? ' · next: ' + SN[nx] + (t.stage === 'PROG' ? ', Kits and Set Settlement' : '') : ''}</span></div>${capHtml(t)}</div>`; }).join('') || '<p class="mut">Nothing pending with you right now. ✓</p>'}</div></div>
-   ${next.length ? `<div class="card" style="margin-top:12px"><h3>Coming next <small>waiting for an earlier stage — not counted against you</small></h3><div class="list">${next.slice(0, 60).map(t => `<div class="li">${t.can_done ? `<input type="checkbox" class="mtd" data-id="${t.id}" data-v="${t.version}" style="width:20px;height:20px;accent-color:var(--tint)" aria-label="Already done? Tick it" title="Already done? You can tick it now">` : ''}<div class="t" data-cs="${t.row.cs_id}" style="cursor:pointer"><b>${SN[t.stage]} — ${esc(t.row.name)}</b><span>Waiting for ${esc(waitingFor(t.row, t.stage))} · already done? tick it</span></div><span class="cap wait">Waiting</span></div>`).join('')}</div></div>` : ''}`;
+   ${next.length ? `<div class="card" style="margin-top:12px"><h3>Coming next <small>not open yet</small></h3><div class="list">${next.slice(0, 60).map(t => `<div class="li">${t.can_done ? `<input type="checkbox" class="mtd" data-id="${t.id}" data-v="${t.version}" style="width:20px;height:20px;accent-color:var(--tint)" aria-label="Already done? Tick it" title="Already done? You can tick it now">` : ''}<div class="t" data-cs="${t.row.cs_id}" style="cursor:pointer"><b>${SN[t.stage]} — ${esc(t.row.name)}</b><span>Waiting for ${esc(waitingFor(t.row, t.stage))} · already done? tick it</span></div><span class="cap wait">Waiting</span></div>`).join('')}</div></div>` : ''}`;
   v.querySelectorAll('.mtd').forEach(c => c.onchange = () => { if (c.checked) markDone(c.dataset.id, +c.dataset.v, c); });
   v.querySelectorAll('[data-cs]').forEach(el => el.onclick = () => openCenter(el.dataset.cs));
   if ($('#team')) $('#team').onchange = e => { S.showTeam = e.target.checked; render(); };
@@ -159,11 +186,15 @@ function viewReports(v) {
     return { o, done: done.length, within, pct: done.length ? Math.round(within * 100 / done.length) : null, avg: done.length ? done.reduce((a, t) => a + t.elapsed, 0) / done.length : null, act: act.length, ovd: act.filter(t => t.elapsed > t.sla).length }; })
     .sort((a, b) => b.ovd - a.ovd);
   const stageRep = STAGES.map(s => { const done = T.filter(t => t.stage === s && t.status === 'completed'); return { s, n: done.length, within: done.filter(t => t.elapsed <= t.sla).length, avg: done.length ? done.reduce((a, t) => a + t.elapsed, 0) / done.length : null }; });
-  v.innerHTML = `<div class="fbar"><button class="btn pri" id="x1">Export full tracker (.xlsx)</button><button class="btn" id="x2">Export (.csv)</button><button class="btn" id="x3">Export person SLA report (.xlsx)</button><button class="btn" onclick="window.print()">Print</button></div>
+  const DD = dailyData(T);
+  v.innerHTML = `<div class="fbar"><button class="btn pri" id="x4">Export daily ticks (.xlsx)</button><button class="btn" id="x1">Export full tracker (.xlsx)</button><button class="btn" id="x2">Export (.csv)</button><button class="btn" id="x3">Export person SLA report (.xlsx)</button><button class="btn" onclick="window.print()">Print</button></div>
+   ${DD.groups.length ? `<div class="card dc dly" style="margin-bottom:12px"><div class="dh"><h3>Daily ticks by person</h3><span class="small mut">centers each person ticked on each date (IST), from the first tick to today</span></div>${dailyGrid(DD)}</div>` : ''}
    <div class="grid g2"><div class="card"><h3>Person-wise SLA performance <small>completed tasks · working hours</small></h3><div class="scroll"><table class="tbl"><tr><th>Person</th><th>Completed</th><th>Within SLA</th><th>Avg time</th><th>Pending</th><th>Overdue</th></tr>
     ${rowsP.map(p => `<tr><td>${esc(pname(p.o))}</td><td>${p.done}</td><td>${p.pct == null ? '—' : p.pct + '%'}</td><td>${dur(p.avg)}</td><td>${p.act}</td><td ${p.ovd ? 'style="color:var(--r);font-weight:600"' : ''}>${p.ovd}</td></tr>`).join('')}</table></div></div>
    <div class="card"><h3>Stage SLA performance</h3><table class="tbl"><tr><th>Stage</th><th>Completed</th><th>Within SLA</th><th>Avg working time</th></tr>${stageRep.map(r => `<tr><td>${SN[r.s]}</td><td>${r.n}</td><td>${r.n ? Math.round(r.within * 100 / r.n) + '%' : '—'}</td><td>${dur(r.avg)}</td></tr>`).join('')}</table>
    <p class="small mut">“Completed” counts the actual completer (backup completions count for the person who did the work). Session reports for archived sessions: choose the session at the top.</p></div></div>`;
+  $('#x4').onclick = exportDaily; dailyWire(v);
+  v.querySelectorAll('.dly [data-f]').forEach(el => el.onclick = e => { e.stopPropagation(); drill(JSON.parse(el.dataset.f)); });
   $('#x1').onclick = () => exportRows(rows(), 'xlsx'); $('#x2').onclick = () => exportRows(rows(), 'csv');
   $('#x3').onclick = () => { const ws = XLSX.utils.json_to_sheet(rowsP.map(p => ({ Person: pname(p.o), Completed: p.done, 'Within SLA %': p.pct, 'Avg working hours': p.avg == null ? '' : +(p.avg / 60).toFixed(2), Pending: p.act, Overdue: p.ovd }))); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Person SLA'); XLSX.writeFile(wb, `Person_SLA_${S.ds}.xlsx`); };
 }
@@ -183,35 +214,54 @@ async function viewActivity(v) {
   } catch (e) { v.innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
 }
 
-/* ---------- daily ticks by person (v2.13): how many steps each person ticked Done per day, and how far along they are ---------- */
-function dailyCard(T, J) {
-  const key = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-  const days = [...Array(7)].map((_, i) => key(Date.now() - (6 - i) * 864e5)), tK = days[6], yK = days[5];
-  const dname = k => new Date(k + 'T12:00:00+05:30').toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'Asia/Kolkata' });
-  const by = {};
-  for (const t of T) {
-    if (!t.owner || (t.status === 'na' && !t.na_marked)) continue;
-    const p = by[t.owner] || (by[t.owner] = { o: t.owner, tot: 0, done: 0, open: 0, todo: 0, d: Object.fromEntries(days.map(k => [k, 0])), st: {} });
-    p.tot++; p.st[t.stage] = (p.st[t.stage] || 0) + 1;
-    if (t.status === 'completed' || t.na_marked) { p.done++; const k = t.completed_at ? key(t.completed_at) : null; if (k && k in p.d) p.d[k]++; }
-    else if (t.status === 'active') p.open++; else p.todo++;
-  }
-  const P = Object.values(by); if (!P.length) return '';
-  const RD = { finance: 'Finance', ops_poc: 'Operations', ops_manager: 'Operations', csm: 'Marketing & Sales', csm_manager: 'Marketing & Sales' };
-  P.forEach(p => { const main = Object.entries(p.st).sort((a, b) => b[1] - a[1])[0][0]; p.dept = RD[S.board?.people?.[p.o]?.role] || DEPT[main] || 'Other'; p.wk = days.reduce((a, k) => a + p.d[k], 0); p.t = p.d[tK]; p.y = p.d[yK]; });
-  const maxD = Math.max(1, ...P.flatMap(p => days.map(k => p.d[k])));
-  const eta = p => { const left = p.tot - p.done; if (!left) return '<span class="dg">All done</span>'; const rate = p.wk / 7; if (!rate) return '<span class="mut">no ticks this week</span>'; const n = Math.ceil(left / rate); return `~${n} day${n === 1 ? '' : 's'}`; };
-  const delta = (a, b) => a > b ? `<span class="up" data-tip="${a - b} more than yesterday">▲${a - b}</span>` : '';
-  const row = p => { const pc = p.tot ? Math.round(p.done * 100 / p.tot) : 0;
-    return `<tr><td class="pn"><button class="lnk2" data-f="${J({ owner: p.o })}" data-tip="${esc(pname(p.o) + '\nClick to see their open steps')}">${esc(pname(p.o))}</button><small>${Object.keys(p.st).sort((a, b) => STAGES.indexOf(a) - STAGES.indexOf(b)).map(s => SHORT[s]).join(' · ')}</small></td>
-     <td class="num"><b class="${p.t ? 'hot' : 'zero'}">${p.t}</b>${delta(p.t, p.y)}</td><td class="num">${p.y}</td>
-     <td><div class="spk" data-tip="${esc(pname(p.o) + ' · steps ticked Done\n' + days.map(k => dname(k) + ': ' + p.d[k]).join('\n'))}">${days.map(k => `<i class="${k === tK ? 't' : ''}" style="height:${p.d[k] ? Math.max(12, p.d[k] * 100 / maxD) : 4}%${p.d[k] ? '' : ';opacity:.35'}"></i>`).join('')}</div><span class="wk">${p.wk} this week</span></td>
-     <td><div class="pgb" data-tip="${esc(p.done + ' of ' + p.tot + ' steps done · ' + p.open + ' open now · ' + p.todo + ' not open yet')}"><span class="sbar one">${p.done ? `<i class="g" style="flex:${p.done}"></i>` : ''}${p.open ? `<i class="b" style="flex:${p.open}"></i>` : ''}${p.todo ? `<i class="w" style="flex:${p.todo}"></i>` : ''}</span><span class="pgt">${p.done}/${p.tot} · ${pc}%</span></div></td>
-     <td class="num">${p.open}</td><td class="num eta">${eta(p)}</td></tr>`; };
-  const groups = ['Operations', 'Finance', 'Marketing & Sales', 'Other'].map(g => ({ g, L: P.filter(p => p.dept === g).sort((a, b) => b.t - a.t || b.wk - a.wk || pname(a.o).localeCompare(pname(b.o))) })).filter(x => x.L.length);
-  const sum = (L, f) => L.reduce((a, p) => a + f(p), 0);
-  const allT = sum(P, p => p.t), allY = sum(P, p => p.y);
-  return `<div class="card dc dly"><div class="dh"><h3>Daily ticks by person</h3><span class="small mut">steps ticked Done each day (IST) on each person's own steps · today <b>${allT}</b> · yesterday <b>${allY}</b></span></div>
-   <div class="dtw"><table class="dtb"><thead><tr><th>Person</th><th class="num">Today</th><th class="num">Yesterday</th><th>Last 7 days</th><th>Progress</th><th class="num">Open now</th><th class="num" data-tip="Days to finish their remaining steps at this week's pace">Finish at this pace</th></tr></thead>
-   <tbody>${groups.map(x => `<tr class="grp"><td>${esc(x.g)} <span class="mut">· ${x.L.length} ${x.L.length === 1 ? 'person' : 'people'}</span></td><td class="num">${sum(x.L, p => p.t)}</td><td class="num">${sum(x.L, p => p.y)}</td><td><span class="wk">${sum(x.L, p => p.wk)} this week</span></td><td><span class="pgt">${sum(x.L, p => p.done)}/${sum(x.L, p => p.tot)} done</span></td><td class="num">${sum(x.L, p => p.open)}</td><td></td></tr>${x.L.map(row).join('')}`).join('')}</tbody></table></div></div>`;
+/* ---------- daily ticks by person (v2.14): centers each person ticked on each date, from the first tick to today ---------- */
+const dtDay = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const dayLbl = k => new Date(k + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: 'Asia/Kolkata' });
+const dayWk = k => new Date(k + 'T12:00:00+05:30').toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'Asia/Kolkata' });
+function dailyData(T) {
+  const ticks = T.filter(t => (t.status === 'completed' || t.na_marked) && t.completed_at);
+  const today = dtDay(Date.now());
+  let first = ticks.reduce((m, t) => { const k = dtDay(t.completed_at); return k < m ? k : m; }, today);
+  const days = []; for (let d = new Date(first + 'T12:00:00+05:30'); dtDay(d) <= today && days.length < 400; d = new Date(d.getTime() + 864e5)) days.push(dtDay(d));
+  const RD = { finance: 'Finance', ops_poc: 'Operations', ops_manager: 'Operations', csm: 'Marketing & Sales', csm_manager: 'Marketing & Sales', management: 'Management', sysadmin: 'Management' };
+  const P = {}, get = o => P[o] || (P[o] = { o, by: {}, done: 0, tot: 0, open: 0, st: {} });
+  for (const t of T) { if (!t.owner || (t.status === 'na' && !t.na_marked)) continue; const p = get(t.owner); p.tot++; p.st[t.stage] = 1; if (t.status === 'completed' || t.na_marked) p.done++; else if (t.status === 'active') p.open++; }
+  for (const t of ticks) { const p = get(t.completed_by || t.owner), k = dtDay(t.completed_at); const c = p.by[k] || (p.by[k] = { cs: new Map(), s: 0 }); c.s++; c.cs.set(t.row.cs_id, t.row.name); }
+  const L = Object.values(P).filter(p => p.o);
+  L.forEach(p => { p.dept = RD[S.board?.people?.[p.o]?.role] || 'Other'; p.totC = days.reduce((a, k) => a + (p.by[k] ? p.by[k].cs.size : 0), 0); p.totS = days.reduce((a, k) => a + (p.by[k] ? p.by[k].s : 0), 0); });
+  const order = ['Operations', 'Finance', 'Marketing & Sales', 'Management', 'Other'];
+  const groups = order.map(g => ({ g, L: L.filter(p => p.dept === g).sort((a, b) => b.totC - a.totC || pname(a.o).localeCompare(pname(b.o))) })).filter(x => x.L.length);
+  return { days, today, groups, ticks };
+}
+function dailyGrid(D) {
+  const J = o => esc(JSON.stringify(o));
+  const { days, today, groups } = D;
+  const cell = (p, k) => { const c = p.by[k]; if (!c) return `<td class="dz${k === today ? ' td' : ''}">·</td>`;
+    const names = [...c.cs.values()]; return `<td class="dn1${k === today ? ' td' : ''}" data-tip="${esc(pname(p.o) + ' · ' + dayWk(k) + ' ' + dayLbl(k) + '\n' + c.cs.size + ' center' + (c.cs.size === 1 ? '' : 's') + ' · ' + c.s + ' step' + (c.s === 1 ? '' : 's') + ' ticked\n' + names.slice(0, 12).join(', ') + (names.length > 12 ? ' …' : ''))}"><b>${c.cs.size}</b></td>`; };
+  const gsum = (L, k) => { const m = new Set(); L.forEach(p => p.by[k] && p.by[k].cs.forEach((v, id) => m.add(id))); return m.size; };
+  const all = groups.flatMap(x => x.L);
+  const head = `<tr><th class="dp">Person</th><th class="dtt" data-tip="Centers ticked, added up over all days">Total</th>${days.map(k => `<th class="dd${k === today ? ' td' : ''}"><span>${k === today ? 'Today' : dayWk(k)}</span>${dayLbl(k)}</th>`).join('')}<th class="dpg">Their steps done</th></tr>`;
+  const prow = p => { const pc = p.tot ? Math.round(p.done * 100 / p.tot) : 0;
+    return `<tr><td class="dp"><button class="lnk2" data-f="${J({ owner: p.o })}" data-tip="${esc(pname(p.o) + '\nClick to see their open steps')}">${esc(pname(p.o))}</button><small>${STAGES.filter(s => p.st[s]).map(s => SHORT[s]).join(' · ') || 'ticked on behalf of others'}</small></td>
+      <td class="dtt"><b>${p.totC}</b></td>${days.map(k => cell(p, k)).join('')}<td class="dpg">${p.tot ? `<div class="pgb" data-tip="${esc(p.done + ' of ' + p.tot + ' of their steps done · ' + p.open + ' open')}"><span class="sbar one">${p.done ? `<i class="g" style="flex:${p.done}"></i>` : ''}${p.tot - p.done ? `<i class="b" style="flex:${p.tot - p.done}"></i>` : ''}</span><span class="pgt">${p.done}/${p.tot} · ${pc}%</span></div>` : '<span class="mut small">—</span>'}</td></tr>`; };
+  const grow = (label, L, cls) => `<tr class="${cls}"><td class="dp">${label}</td><td class="dtt"><b>${days.reduce((a, k) => a + gsum(L, k), 0)}</b></td>${days.map(k => { const n = gsum(L, k); return `<td class="${n ? '' : 'dz'}${k === today ? ' td' : ''}">${n || '·'}</td>`; }).join('')}<td class="dpg"><span class="pgt">${L.reduce((a, p) => a + p.done, 0)}/${L.reduce((a, p) => a + p.tot, 0)} done</span></td></tr>`;
+  return `<div class="dgw"><table class="dgt"><thead>${head}</thead><tbody>${grow('All teams <span class="mut">· centers ticked</span>', all, 'gall')}${groups.map(x => grow(esc(x.g) + ` <span class="mut">· ${x.L.length} ${x.L.length === 1 ? 'person' : 'people'}</span>`, x.L, 'grp') + x.L.map(prow).join('')).join('')}</tbody></table></div>`;
+}
+function dailyCard(T) {
+  const D = dailyData(T); if (!D.groups.length) return '';
+  const tC = new Set(D.ticks.filter(t => dtDay(t.completed_at) === D.today).map(t => t.row.cs_id)).size;
+  return `<div class="card dc dly"><div class="dh"><h3>Daily ticks by person</h3><span class="small mut">number of centers each person ticked on each date (IST) · today ${tC} center${tC === 1 ? '' : 's'}</span><button class="btn sm" data-dlx="1" style="margin-left:auto">Download (.xlsx)</button></div>${dailyGrid(D)}</div>`;
+}
+function dailyWire(v) {
+  v.querySelectorAll('.dgw').forEach(w => { w.scrollLeft = w.scrollWidth; });
+  v.querySelectorAll('[data-daily]').forEach(el => el.onclick = () => $('.dly')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  v.querySelectorAll('[data-dlx]').forEach(el => el.onclick = e => { e.stopPropagation(); exportDaily(); });
+}
+function exportDaily() {
+  const D = dailyData(allTasks()), wb = XLSX.utils.book_new();
+  const grid = D.groups.flatMap(x => x.L.map(p => { const o = { Team: x.g, Person: pname(p.o), 'Steps done (own)': p.done, 'Steps total (own)': p.tot, 'Total centers ticked': p.totC }; D.days.forEach(k => { o[dayLbl(k) + ' ' + k.slice(0, 4)] = p.by[k] ? p.by[k].cs.size : 0; }); return o; }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(grid), 'Centers ticked per day');
+  const det = D.ticks.slice().sort((a, b) => String(a.completed_at).localeCompare(String(b.completed_at))).map(t => ({ 'Date (IST)': dtDay(t.completed_at), 'Time (IST)': fmt(t.completed_at, false), 'Ticked by': pname(t.completed_by || t.owner), 'Step owner': t.owner ? pname(t.owner) : '', 'Study Center': t.row.name, 'Center code': t.row.code, State: t.row.state || '', Step: SN[t.stage], Result: t.na_marked ? 'N/A (not required)' : 'Done' }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(det), 'Every tick');
+  XLSX.writeFile(wb, `Readiness_Tower_daily_ticks_${D.today}.xlsx`);
 }

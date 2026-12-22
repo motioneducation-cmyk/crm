@@ -234,7 +234,7 @@ function setCenterActive(c, on) {
 async function startWorkflows(ids) {
   ids = ids.filter(Boolean); if (!ids.length) return;
   openModal(`<div class="mh"><h2>Start 2027-28 workflow</h2><button class="x" onclick="closeModal()">✕</button></div>
-   <div class="mb"><p>Start the task workflow for <b>${ids.length}</b> Study Center${ids.length > 1 ? 's' : ''}. The first step (Website Push, or Royalty Updation with Kits and Set Settlement for SIP) becomes actionable and its 4-working-hour SLA starts now.</p>
+   <div class="mb"><p>Start the task workflow for <b>${ids.length}</b> Study Center${ids.length > 1 ? 's' : ''}. Every step opens at once (each is independent; SIP has no Website Push or Program Creation) and each 4-working-hour SLA starts now.</p>
    <div class="note">Email and WhatsApp are not switched on yet, so owners get the task in their portal inbox only — no real message is sent.</div></div>
    <div class="mf"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="wgo">Start workflow</button></div>`);
   $('#wgo').onclick = async () => {

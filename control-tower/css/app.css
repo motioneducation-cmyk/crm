@@ -484,3 +484,72 @@ body{background:var(--bg)}
 .dtb .pgt{color:#4B5563;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dtb .eta{color:#4B5563}
 .dtb .dg{color:#16A34A;font-weight:600}
+
+/* v2.14: independent steps, plain Open, date-wise daily ticks grid */
+.tk .ost{color:#1D4ED8}
+.dly .dh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dgw{overflow-x:auto;border:1px solid #EEF0F4;border-radius:10px;margin-top:6px}
+.dgt{border-collapse:separate;border-spacing:0;font-size:13px;width:max-content;min-width:100%}
+.dgt th,.dgt td{padding:8px 10px;border-bottom:1px solid #F0F2F6;text-align:center;white-space:nowrap;background:#fff}
+.dgt thead th{font-size:11.5px;font-weight:600;color:#6B7280;position:sticky;top:0;z-index:2}
+.dgt th.dd span{display:block;font-size:10.5px;font-weight:500;color:#9AA3B2}
+.dgt th.dd,.dgt td.dn1,.dgt td.dz{min-width:54px}
+.dgt .td{background:#F2F6FF}
+.dgt thead th.td{color:#1D4ED8}
+.dgt th.td span{color:#1D4ED8;font-weight:650}
+.dgt td.dn1 b{color:#15803D;font-size:14px}
+.dgt td.dz{color:#C9CFD8}
+.dgt .dp{position:sticky;left:0;z-index:1;text-align:left;min-width:180px;max-width:220px;border-right:1px solid #EEF0F4}
+.dgt thead .dp{z-index:3}
+.dgt .dp small{display:block;color:#8A93A3;font-size:11px;margin-top:1px}
+.dgt .dtt{position:sticky;left:180px;z-index:1;min-width:58px;border-right:1px solid #EEF0F4;color:var(--ink)}
+.dgt thead .dtt{z-index:3}
+.dgt .dpg{position:sticky;right:0;z-index:1;min-width:200px;text-align:left;border-left:1px solid #EEF0F4}
+.dgt thead .dpg{z-index:3}
+.dgt tr.grp td{background:#F6F8FC;font-weight:650;color:var(--ink);font-size:12.5px}
+.dgt tr.gall td{background:#EEF3FF;font-weight:700;color:var(--navy2)}
+.dgt tr.grp td.td,.dgt tr.gall td.td{background:#E6EEFF}
+.dgt .lnk2{background:none;border:0;padding:0;font:inherit;font-weight:650;color:var(--ink);cursor:pointer;text-align:left}
+.dgt .lnk2:hover{color:var(--navy2);text-decoration:underline}
+.dgt .pgb{display:flex;align-items:center;gap:8px}
+.dgt .pgb .sbar{flex:1;min-width:70px}
+.dgt .pgt{color:#4B5563;font-size:12px;font-variant-numeric:tabular-nums}
+
+/* v2.14 · management dashboard: Overall / Study Centers / SIP */
+.mhd{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:2px 2px 14px}
+.mhd h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.6px;color:var(--ink)}.mhd h2 small{font-size:14px;font-weight:600;color:var(--mut);margin-left:6px}
+.mseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.msc{background:#fff;border-radius:20px;box-shadow:var(--sh);padding:16px 18px;cursor:pointer;border:2px solid transparent;transition:transform .15s var(--ease),box-shadow .15s,border-color .15s;outline:none}
+.msc:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(16,24,40,.10)}
+.msc:focus-visible{border-color:#9DB4E8}
+.msc.on{border-color:var(--navy2);box-shadow:0 10px 28px rgba(30,58,120,.18)}
+.msh{display:flex;justify-content:space-between;align-items:center}
+.msl{font-size:15px;font-weight:750;color:var(--ink)}.msc.on .msl{color:var(--navy2)}
+.msn{font-size:12px;font-weight:600;color:var(--mut);background:#F2F4F8;border-radius:20px;padding:3px 9px}
+.msm{display:flex;align-items:center;gap:16px;margin:12px 0 12px}
+.msr{position:relative;width:78px;height:78px;flex:none}.msr b{position:absolute;inset:0;display:grid;place-items:center;font-size:19px;font-weight:800;letter-spacing:-.5px;color:var(--ink)}
+.mrg{width:78px;height:78px;transform:rotate(-90deg)}.mrg circle{fill:none;stroke-width:5.5}.mrg .t{stroke:#EDF0F5}.mrg .v{stroke:#22A35A;stroke-linecap:round}
+.msk{display:flex;flex-direction:column;min-width:0}
+.msbig{font-size:30px;font-weight:800;letter-spacing:-.8px;line-height:1.05;color:var(--ink)}.msbig small{font-size:16px;font-weight:650;color:var(--mut);letter-spacing:0}
+.mslab{font-size:13px;font-weight:650;color:var(--ink2)}.mssub{font-size:12px;color:var(--mut);margin-top:3px}
+.msf{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #F0F2F6;padding-top:10px}
+.mf{display:flex;flex-direction:column;align-items:flex-start;background:#F6F8FC;border:0;border-radius:11px;padding:6px 10px;font:inherit;font-size:11.5px;color:var(--mut);cursor:pointer;min-width:62px;transition:background .15s}
+.mf b{font-size:16px;color:var(--ink);font-weight:750}.mf:hover{background:#E9EFFB}.mf.st{cursor:default}.mf.st:hover{background:#F6F8FC}
+.mgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:14px}
+.msteps{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.mst{display:grid;grid-template-columns:150px 1fr 70px;align-items:center;gap:12px}
+.mstn b{display:block;font-size:13px;color:var(--ink)}.mstn span{font-size:11px;color:var(--mut)}
+.mst .sbar{height:12px}.mst .sbar i{cursor:pointer}
+.mstv{background:none;border:0;font:inherit;text-align:right;cursor:pointer;padding:0}.mstv b{display:block;font-size:15px;color:var(--ink)}.mstv span{font-size:11px;color:var(--mut)}
+.sbar i.r0,.sw.r0{background:#F4A26B}
+.mtb{width:100%;border-collapse:collapse;font-size:13px}
+.mtb th{font-size:11.5px;color:#6B7280;font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid #EEF0F4}
+.mtb td{padding:9px 8px;border-bottom:1px solid #F3F4F7;vertical-align:middle}
+.mtb .num{text-align:right;font-variant-numeric:tabular-nums}.mtb td.num b{font-size:15px}
+.mtb small{display:block;color:#8A93A3;font-size:11px;margin-top:2px}
+.mtb .lnk2{background:none;border:0;padding:0;font:inherit;font-weight:650;color:var(--ink);cursor:pointer;text-align:left}.mtb .lnk2:hover{color:var(--navy2);text-decoration:underline}
+.mtb .pgb{display:flex;align-items:center;gap:8px;min-width:150px}.mtb .pgb .sbar{flex:1}.mtb .pgt{font-size:12px;color:#4B5563;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:1100px){.mgrid{grid-template-columns:1fr}}
+@media (max-width:900px){.mseg{grid-template-columns:1fr}.mst{grid-template-columns:110px 1fr 54px}}
+.msbig{background:none;border:0;padding:0;font-family:inherit;text-align:left;cursor:pointer}.msbig:hover{color:var(--navy2)}
+.mf.warn{background:#FFF3EA}.mf.warn b{color:#B4530F}.mf.warn:hover{background:#FFE7D5}

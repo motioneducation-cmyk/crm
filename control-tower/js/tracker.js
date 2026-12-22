@@ -26,8 +26,9 @@ function royDays(r) {                                   // whole days, Program C
   return { days: dayDiff(base, done ? t.completed_at : new Date()), done, sip };
 }
 const daysWord = n => n === 0 ? 'today' : n === 1 ? '1 day' : n + ' days';
-// which earlier steps a step waits for (Website Push marked N/A is passed through)
-function depsOf(r, s) {
+// v2.14: every step is independent — no step waits for another (kept for the Royalty-days figure only)
+function depsOf(r, s) { return []; }
+function depsOfOld(r, s) {
   const sip = r.ctype === 'SIP', d = { PROG: ['WEB'], ROY: sip ? [] : ['PROG'], KITS: sip ? [] : ['PROG'], SETS: sip ? [] : ['PROG'], ORDER: ['KITS', 'SETS'] }[s] || [];
   return d.flatMap(x => r.tasks?.[x]?.na_marked ? depsOf(r, x) : [x]).filter(x => r.tasks?.[x] && !(r.tasks[x].status === 'na' && !r.tasks[x].na_marked));
 }
@@ -51,15 +52,11 @@ function stepTip(r, s, t) {
     L.push('With ' + (t.owner ? pname(t.owner) : 'nobody yet — person not mapped') + ' once it opens');
     return L.join('\n');
   }
-  const n = pendDays(t);
-  L.push('With ' + (t.owner ? pname(t.owner) : 'nobody — person not mapped'));
-  L.push('Open since ' + fmtFull(t.activated_at) + ' · ' + (n ? n + (n === 1 ? ' day' : ' days') : 'today'));
-  if (done.length) L.push('Counted from: ' + done.map(x => SN[deps.find(d => r.tasks[d] === x)] + ' done by ' + pname(x.completed_by) + ' on ' + fmt(x.completed_at)).join(', '));
-  else if (!deps.length) L.push('Counted from: ' + start);
-  else L.push('Opened early because a later step was ticked first');
+  L.push('Open · with ' + (t.owner ? pname(t.owner) : 'nobody — person not mapped'));
+  L.push('Can be ticked any time; it does not wait for any other step');
   return L.join('\n');
 }
-function pendCap(t) { const n = pendDays(t); return `<span class="cap open"><i class="odot ${n >= 3 ? 'warm' : ''}"></i>Open · ${daysWord(n)}</span>`; }
+function pendCap(t) { return `<span class="cap open">Open</span>`; }
 // one line beside the name: who it is pending with and for how long
 function withLine(r) {
   if (!r.wf || r.wf === 'not_started') return '';
@@ -91,6 +88,7 @@ function trackerRows() {
   const f = S.filters;
   let list = filterRows(f);
   if (f._act) list = list.filter(r => rowInfo(r).active.length);
+  if (f._nomap) list = list.filter(r => STAGES.some(s => cellState(r, s) === 'nomap'));
   if (f.state) list = list.filter(r => (r.state || '—') === f.state);
   if (f.steps) list = list.filter(r => stepsTest(f.steps, stepsOf(r)));
   if (f.aged) list = list.filter(r => STAGES.some(s => r.tasks?.[s]?.status === 'active' && pendDays(r.tasks[s]) >= 3));
@@ -124,6 +122,7 @@ function viewTracker(v) {
   for (const [k, val] of Object.entries(f)) {
     if (val === undefined || val === '' || val === false) continue;
     if (k === '_act') { chipList.push([k, 'Has a step with action required']); continue; }
+    if (k === '_nomap') { chipList.push([k, 'Has a step with no person mapped']); continue; }
     if (k === 'q') chipList.push([k, `“${val}”`]);
     else if (k === 'state') chipList.push([k, 'State: ' + val]);
     else if (k === 'steps') chipList.push([k, stepsLabel(val)]);
@@ -282,11 +281,11 @@ function trRow(r) {
     if (t.status === 'completed') return `<td class="sc"><div class="cell dn" data-tip="${tip}"><span class="cd">✓ ${fmt(t.completed_at).split(',')[0]}</span>${t.can_undo ? `<span class="cdt"><button class="undo" onclick="event.stopPropagation();undoDone('${t.id}')">Undo</button></span>` : ''}</div></td>`;
     if (t.na_marked) return `<td class="sc"><div class="cell" data-tip="${tip}"><span class="cq">N/A · not required</span>${t.can_na ? `<button class="undo" data-na="${t.id}" data-on="0" data-cn="${cn}">Undo N/A</button>` : ''}</div></td>`;
     if (t.status === 'na') return `<td class="sc"><div class="cell" data-tip="${tip}"><span class="cq">N/A</span></div></td>`;
-    if (t.status === 'waiting') { const ck = t.can_done ? `<label class="chk ck soft" title="Tick to mark Done — allowed even before the earlier step"><input type="checkbox" data-id="${t.id}" data-v="${t.version}"><i></i></label>` : '<span class="ck0"></span>';
-      return `<td class="sc"><div class="oc" data-tip="${tip}">${ck}<div class="ot"><span class="ost todo">To do</span>${pick(t.owner ? esc(pname(t.owner)) : '<span class="nm">Not mapped</span>')}</div></div></td>`; }
+    if (t.status === 'waiting') { const ck = t.can_done ? `<label class="chk ck" title="Tick to mark Done"><input type="checkbox" data-id="${t.id}" data-v="${t.version}"><i></i></label>` : '<span class="ck0"></span>';
+      return `<td class="sc"><div class="oc" data-tip="${tip}">${ck}<div class="ot"><span class="ost">Open</span>${pick(t.owner ? esc(pname(t.owner)) : '<span class="nm">Not mapped</span>')}</div></div></td>`; }
     const n = pendDays(t), ck = t.can_done ? `<label class="chk ck" title="Tick to mark Done"><input type="checkbox" data-id="${t.id}" data-v="${t.version}"><i></i></label>` : '<span class="ck0"></span>';
     const na = s === 'WEB' && t.can_na ? `<button class="nalnk" data-na="${t.id}" data-on="1" data-cn="${cn}" title="Website push is not needed for this center">Mark N/A</button>` : '';
-    return `<td class="sc"><div class="oc" data-tip="${tip}">${ck}<div class="ot"><span class="ost ${n >= 3 ? 'warm' : ''}">Open · ${daysWord(n)}</span>${pick(t.owner ? esc(pname(t.owner)) : '<span class="nm">Not mapped</span>')}${na}</div></div></td>`;
+    return `<td class="sc"><div class="oc" data-tip="${tip}">${ck}<div class="ot"><span class="ost">Open</span>${pick(t.owner ? esc(pname(t.owner)) : '<span class="nm">Not mapped</span>')}${na}</div></div></td>`;
   };
   const opt = { session: () => `<td>${esc(r.session)}</td>`, ops: () => `<td>${esc(pname(r.ops))}</td>`, csm: () => `<td>${r.ctype === 'SIP' ? '<span class="mut">N/A</span>' : esc(pname(r.csm))}</td>`,
     fin: () => `<td class="small">R: ${esc(pname(r.roy))}<br>K: ${esc(pname(r.kits))} · S: ${esc(pname(r.sets))}</td>`,
@@ -305,8 +304,8 @@ function trRow(r) {
 /* ---------- Website Push N/A ---------- */
 function setNA(taskId, on, centerName) {
   openModal(`<div class="mh"><h2>${on ? 'Website Push not required' : 'Undo N/A'} — ${esc(centerName)}</h2><button class="x" onclick="closeModal()">✕</button></div>
-   <div class="mb form">${on ? '<p>Website Push is marked <b>N/A</b> for this center and counts as done. Program Creation opens straight away.</p><label>Reason (optional)</label><input class="inp" id="nar" placeholder="e.g. Website already live">'
-     : '<p>Website Push becomes a normal step again. Its 4-working-hour timer starts now. Steps that already opened stay as they are.</p>'}</div>
+   <div class="mb form">${on ? '<p>Website Push is marked <b>N/A</b> for this center and counts as done.</p><label>Reason (optional)</label><input class="inp" id="nar" placeholder="e.g. Website already live">'
+     : '<p>Website Push becomes a normal open step again.</p>'}</div>
    <div class="mf"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="naok">${on ? 'Mark N/A' : 'Undo N/A'}</button></div>`);
   $('#naok').onclick = async () => {
     const b = $('#naok'); b.disabled = true;
