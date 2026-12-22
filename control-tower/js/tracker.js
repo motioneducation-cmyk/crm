@@ -2,14 +2,14 @@
 'use strict';
 
 const OPT = [['session', 'Session'], ['ops', 'Ops POC'], ['csm', 'CSM'], ['fin', 'Finance owners'], ['stage', 'Open steps'], ['owner', 'With'], ['sla', 'Timing'], ['pending', 'Time open'], ['upd', 'Last update'], ['esc', 'Follow-ups']];
-const COLS = ['WEB', 'PROG', 'ROY', 'KITS', 'SETS', 'ORDER'];
+const COLS = ['WEB', 'PROG', 'ROY', 'KITS', 'SET1', 'SETS', 'ORDER'];
 const ST_OPTS = [['done', 'Done'], ['action', 'Action required'], ['waiting', 'Waiting for an earlier step'], ['na', 'N/A'], ['nomap', 'Person not mapped'], ['notstarted', 'Workflow not started']];
 const SORTS = [['attention', 'Needs attention first'], ['name', 'Name A–Z'], ['name_d', 'Name Z–A'], ['code', 'Code'], ['steps_d', 'Most steps done'], ['steps_a', 'Fewest steps done'], ['state', 'State'], ['roy_d', 'Days since Program Creation'], ['upd', 'Recently updated']];
 const STEP_OPS = [['eq', '='], ['ge', '≥'], ['le', '≤'], ['gt', '>'], ['lt', '<']];
 
 /* ---------- per-row helpers ---------- */
 function stepsOf(r) {                                   // N/A marked by a person counts as done; structural N/A (SIP) is not a step
-  const total = r.ctype === 'SIP' ? 4 : 6;
+  const total = r.ctype === 'SIP' ? 5 : 7;
   if (!r.wf || r.wf === 'not_started') return { done: 0, total };
   let done = 0, n = 0;
   for (const s of STAGES) { const t = r.tasks[s]; if (!t) continue; if (t.status === 'na' && !t.na_marked) continue; n++; if (t.status === 'completed' || t.na_marked) done++; }
@@ -53,7 +53,7 @@ function stepTip(r, s, t) {
     return L.join('\n');
   }
   L.push('Open · with ' + (t.owner ? pname(t.owner) : 'nobody — person not mapped'));
-  L.push('Can be ticked any time; it does not wait for any other step');
+  if (t.raised) L.push('Raised to Finance by ' + pname(t.raised_by) + ' on ' + fmt(t.raised_at));
   return L.join('\n');
 }
 function pendCap(t) { return `<span class="cap open">Open</span>`; }
@@ -95,7 +95,7 @@ function trackerRows() {
   if (f.mine && S.me.pid) list = list.filter(r => STAGES.some(s => r.tasks?.[s]?.owner === S.me.pid) || [r.ops, r.csm, r.roy, r.kits, r.sets].includes(S.me.pid));
   for (const s of COLS) {
     const p = f['p_' + s], st = f['s_' + s];
-    if (p) list = list.filter(r => { const t = r.tasks?.[s]; const o = t ? t.owner : ({ FEES: r.csm, WEB: r.ops, PROG: r.ops, ORDER: r.ops, ROY: r.roy, KITS: r.kits, SETS: r.sets }[s]); return p === '__none' ? !o && cellState(r, s) !== 'na' : o === p; });
+    if (p) list = list.filter(r => { const t = r.tasks?.[s]; const o = t ? t.owner : ({ FEES: r.csm, WEB: r.ops, PROG: r.ops, SET1: r.ops, ORDER: r.sets, ROY: r.roy, KITS: r.kits, SETS: r.sets }[s]); return p === '__none' ? !o && cellState(r, s) !== 'na' : o === p; });
     if (st) list = list.filter(r => cellState(r, s) === st);
   }
   const by = S.sort || 'attention', nm = r => (r.name || '').toLowerCase();
@@ -157,9 +157,9 @@ function viewTracker(v) {
     <th class="f3" rowspan="2">${hf('name', 'Study Center')}<span class="nres" id="nres" title="Drag to resize the frozen columns · double-click to reset"></span></th>
     <th rowspan="2">${hf('WEB', 'Website Push')}</th><th rowspan="2">${hf('PROG', 'Program Creation')}</th>
     <th rowspan="2">${hf('ROY', 'Royalty Updation', avg == null ? '' : `<div class="hsub" data-tip="Average whole days from Program Creation to Royalty Updation for the ${rd.length} Study Centers shown.\nFinished: days taken · still open: days so far">avg ${avg.toFixed(1)} days after Program Creation</div>`)}</th>
-    <th colspan="2" class="grp">Settlement</th><th rowspan="2">${hf('ORDER', 'Study Material Order')}</th>
+    <th colspan="3" class="grp">Settlement</th><th rowspan="2">${hf('ORDER', 'Study Material Order')}</th>
     ${OPT.filter(o => S.optCols.has(o[0])).map(o => `<th rowspan="2">${o[1]}</th>`).join('')}</tr>
-    <tr class="r2"><th>${hf('KITS', 'Kits Settlement')}</th><th>${hf('SETS', 'Set Settlement')}</th></tr></thead><tbody>
+    <tr class="r2"><th>${hf('KITS', 'Admission Form Settlement')}</th><th>${hf('SET1', 'Set 1 Settlement')}</th><th>${hf('SETS', 'Set 2 Settlement')}</th></tr></thead><tbody>
     ${pageRows.map(r => trRow(r)).join('') || `<tr><td colspan="20" class="mut" style="padding:20px">No Study Centers match these filters.</td></tr>`}</tbody></table></div>
    ${pages > 1 ? `<div class="pager">Page ${S.page + 1} of ${pages} <button class="btn sm" id="pp" ${S.page ? '' : 'disabled'}>‹ Prev</button><button class="btn sm" id="pn" ${S.page < pages - 1 ? '' : 'disabled'}>Next ›</button></div>` : ''}</div>`;
   const bar = v.querySelector('.tbar'), hs = $('#hslot'); if (hs && bar) hs.replaceChildren(bar);
@@ -181,7 +181,8 @@ function viewTracker(v) {
   tb.onclick = e => {
     const chk = e.target.closest('.chk input'); if (chk) { e.stopPropagation(); if (chk.checked) markDone(chk.dataset.id, +chk.dataset.v, chk); return; }
     if (e.target.closest('.chk')) return;
-    const na = e.target.closest('[data-na]'); if (na) { e.stopPropagation(); setNA(na.dataset.na, na.dataset.on === '1', na.dataset.cn); return; }
+    const na = e.target.closest('[data-na]'); if (na) { e.stopPropagation(); e.preventDefault(); setNA(na.dataset.na, na.dataset.on === '1', na.dataset.cn, na.dataset.sn); return; }
+    const rz = e.target.closest('[data-raise]'); if (rz) { e.stopPropagation(); raiseFin(rz.dataset.raise, rz.dataset.on === '1', rz.dataset.cn); return; }
     const sl = e.target.closest('.rsel'); if (sl) { e.stopPropagation(); const id = sl.dataset.cs; sl.checked ? S.sel.add(id) : S.sel.delete(id); sl.closest('tr').classList.toggle('sel', sl.checked); clearTimeout(S._selT); S._selT = setTimeout(render, 400); return; }
     const tr = e.target.closest('tr[data-cs]'); if (tr) openCenter(tr.dataset.cs);
   };
@@ -202,7 +203,7 @@ function colPop(btn) {
   let html = '';
   const sortBtns = list => `<div class="pg"><div class="pl">Sort</div><div class="pchips">${list.map(([k, l]) => `<button class="pc ${S.sort === k ? 'on' : ''}" data-sort="${k}">${l}</button>`).join('')}</div></div>`;
   if (isStage) {
-    const kind = { FEES: 'csm', WEB: 'ops', PROG: 'ops', ORDER: 'ops', ROY: 'roy', KITS: 'kits', SETS: 'sets' }[col];
+    const kind = { FEES: 'csm', WEB: 'ops', PROG: 'ops', SET1: 'ops', ORDER: 'sets', ROY: 'roy', KITS: 'kits', SETS: 'sets' }[col];
     const ids = new Set(); rows().forEach(r => { const t = r.tasks?.[col]; const o = t ? t.owner : r[kind]; if (o) ids.add(o); });
     const ppl = [...ids].map(id => [id, pname(id)]).sort((a, b) => a[1].localeCompare(b[1]));
     const cur = f['p_' + col] || '', cs = f['s_' + col] || '';
@@ -267,10 +268,10 @@ function nameResizer() {
 // a center whose 2027-28 workflow has not been started yet: one clear line instead of seven empty cells
 function notStartedCell(r) {
   if (r.wf && r.wf !== 'not_started') return '';
-  if (r.upcoming) return `<td colspan="6" class="nsc"><span class="nstart">Not started yet — upcoming center (not in the Master Sheet yet)</span>${M.data?.can_edit ? ` <button class="btn sm pri" onclick="event.stopPropagation();activateUpcoming('${r.row_key}','${esc(r.name).replace(/'/g, '')}')">Activate</button>` : ''}</td>`;
-  const miss = []; if (!r.ops) miss.push('Ops POC'); if (r.ctype !== 'SIP' && !r.csm) miss.push('CSM'); if (!r.roy) miss.push('Royalty owner'); if (!r.kits) miss.push('Kits owner'); if (!r.sets) miss.push('Set owner');
+  if (r.upcoming) return `<td colspan="7" class="nsc"><span class="nstart">Not started yet — upcoming center (not in the Master Sheet yet)</span>${M.data?.can_edit ? ` <button class="btn sm pri" onclick="event.stopPropagation();activateUpcoming('${r.row_key}','${esc(r.name).replace(/'/g, '')}')">Activate</button>` : ''}</td>`;
+  const miss = []; if (!r.ops) miss.push('Ops POC'); if (r.ctype !== 'SIP' && !r.csm) miss.push('CSM'); if (!r.roy) miss.push('Royalty owner'); if (!r.kits) miss.push('Admission Form owner'); if (!r.sets) miss.push('Set 2 owner');
   const msg = 'Workflow not started yet' + (miss.length ? ` — <b>${esc(miss.join(', '))}</b> not mapped` : '');
-  return `<td colspan="6" class="nsc"><span class="nstart ${miss.length ? '' : 'ready'}">${msg}</span>${M.data?.can_edit && r.active !== false ? ` <button class="btn sm pri" onclick="event.stopPropagation();startWorkflows(['${r.cs_id}'])">Start workflow</button>` : ''}</td>`;
+  return `<td colspan="7" class="nsc"><span class="nstart ${miss.length ? '' : 'ready'}">${msg}</span>${M.data?.can_edit && r.active !== false ? ` <button class="btn sm pri" onclick="event.stopPropagation();startWorkflows(['${r.cs_id}'])">Start workflow</button>` : ''}</td>`;
 }
 function trRow(r) {
   const ri = rowInfo(r), oc = S.optCols, st = stepsOf(r), cn = esc(r.name).replace(/'/g, '');
@@ -281,14 +282,15 @@ function trRow(r) {
     if (t.status === 'completed') return `<td class="sc"><div class="cell dn" data-tip="${tip}"><span class="cd">✓ ${fmt(t.completed_at).split(',')[0]}</span>${t.can_undo ? `<span class="cdt"><button class="undo" onclick="event.stopPropagation();undoDone('${t.id}')">Undo</button></span>` : ''}</div></td>`;
     if (t.na_marked) return `<td class="sc"><div class="cell" data-tip="${tip}"><span class="cq">N/A · not required</span>${t.can_na ? `<button class="undo" data-na="${t.id}" data-on="0" data-cn="${cn}">Undo N/A</button>` : ''}</div></td>`;
     if (t.status === 'na') return `<td class="sc"><div class="cell" data-tip="${tip}"><span class="cq">N/A</span></div></td>`;
-    if (t.status === 'waiting') { const ck = t.can_done ? `<label class="chk ck" title="Tick to mark Done"><input type="checkbox" data-id="${t.id}" data-v="${t.version}"><i></i></label>` : '<span class="ck0"></span>';
-      return `<td class="sc"><div class="oc" data-tip="${tip}">${ck}<div class="ot"><span class="ost">Open</span>${pick(t.owner ? esc(pname(t.owner)) : '<span class="nm">Not mapped</span>')}</div></div></td>`; }
-    const n = pendDays(t), ck = t.can_done ? `<label class="chk ck" title="Tick to mark Done"><input type="checkbox" data-id="${t.id}" data-v="${t.version}"><i></i></label>` : '<span class="ck0"></span>';
-    const na = s === 'WEB' && t.can_na ? `<button class="nalnk" data-na="${t.id}" data-on="1" data-cn="${cn}" title="Website push is not needed for this center">Mark N/A</button>` : '';
-    return `<td class="sc"><div class="oc" data-tip="${tip}">${ck}<div class="ot"><span class="ost">Open</span>${pick(t.owner ? esc(pname(t.owner)) : '<span class="nm">Not mapped</span>')}${na}</div></div></td>`;
+    const ck = t.can_done ? `<label class="chk ck" title="Tick to mark Done"><input type="checkbox" data-id="${t.id}" data-v="${t.version}"><i></i></label>` : '<span class="ck0"></span>';
+    const nab = t.can_na ? `<label class="nack" data-na="${t.id}" data-on="1" data-cn="${cn}" data-sn="${esc(SN[s])}" title="Not required for this center — mark N/A"><input type="checkbox" tabindex="-1"><i></i>N/A</label>` : '';
+    let rz = '';
+    if (s === 'SET1') rz = t.raised ? `<span class="rzd">Raised to Finance</span>${t.can_raise ? `<button class="rzb back" data-raise="${t.id}" data-on="0" data-cn="${cn}">Take back</button>` : ''}`
+      : (t.can_raise ? `<button class="rzb" data-raise="${t.id}" data-on="1" data-cn="${cn}" title="Send this step to Finance (${esc(pname(r.sets || r.kits || r.roy))})">Raise to Finance ›</button>` : '');
+    return `<td class="sc"><div class="oc ${t.raised ? 'raised' : ''}" data-tip="${tip}"><div class="cks">${ck}${nab}</div><div class="ot"><span class="ost">Open</span>${pick(t.owner ? esc(pname(t.owner)) : '<span class="nm">Not mapped</span>')}${rz}</div></div></td>`;
   };
   const opt = { session: () => `<td>${esc(r.session)}</td>`, ops: () => `<td>${esc(pname(r.ops))}</td>`, csm: () => `<td>${r.ctype === 'SIP' ? '<span class="mut">N/A</span>' : esc(pname(r.csm))}</td>`,
-    fin: () => `<td class="small">R: ${esc(pname(r.roy))}<br>K: ${esc(pname(r.kits))} · S: ${esc(pname(r.sets))}</td>`,
+    fin: () => `<td class="small">Royalty: ${esc(pname(r.roy))}<br>Adm. Form: ${esc(pname(r.kits))} · Set 2: ${esc(pname(r.sets))}</td>`,
     stage: () => `<td>${ri.active.map(s => SHORT[s]).join(', ') || (r.wf === 'completed' ? '<span class="cap done">Complete</span>' : '—')}</td>`,
     owner: () => `<td>${ri.owners.map(o => esc(pname(o))).join('<br>') || '—'}</td>`,
     sla: () => `<td>${ri.worst.t ? capHtml(ri.worst.t, true) : '—'}</td>`,
@@ -301,16 +303,31 @@ function trRow(r) {
    ${notStartedCell(r) || COLS.map(cell).join('')}${OPT.filter(o => oc.has(o[0])).map(o => opt[o[0]]()).join('')}</tr>`;
 }
 
-/* ---------- Website Push N/A ---------- */
-function setNA(taskId, on, centerName) {
-  openModal(`<div class="mh"><h2>${on ? 'Website Push not required' : 'Undo N/A'} — ${esc(centerName)}</h2><button class="x" onclick="closeModal()">✕</button></div>
-   <div class="mb form">${on ? '<p>Website Push is marked <b>N/A</b> for this center and counts as done.</p><label>Reason (optional)</label><input class="inp" id="nar" placeholder="e.g. Website already live">'
-     : '<p>Website Push becomes a normal open step again.</p>'}</div>
+/* ---------- N/A on any step ---------- */
+function setNA(taskId, on, centerName, stageName) {
+  const sn = stageName || 'This step';
+  openModal(`<div class="mh"><h2>${on ? 'Mark N/A' : 'Undo N/A'} — ${esc(centerName)}</h2><button class="x" onclick="closeModal()">✕</button></div>
+   <div class="mb form">${on ? `<p><b>${esc(sn)}</b> is not required for this center. It is marked <b>N/A</b> and counts as done.</p><label>Reason (optional)</label><input class="inp" id="nar" placeholder="e.g. not applicable this year">`
+     : `<p><b>${esc(sn)}</b> becomes a normal open step again.</p>`}</div>
    <div class="mf"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="naok">${on ? 'Mark N/A' : 'Undo N/A'}</button></div>`);
   $('#naok').onclick = async () => {
     const b = $('#naok'); b.disabled = true;
-    try { const r = await rpc('ct_set_na', { p_ds: S.ds, p_task: taskId, p_na: on, p_reason: on ? ($('#nar').value.trim() || null) : null });
-      closeModal(); toast(on ? 'Website Push marked N/A' + (r.activated?.length ? ' · next step opened' : '') : 'N/A removed'); await loadBoard(); }
+    try { await rpc('ct_set_na', { p_ds: S.ds, p_task: taskId, p_na: on, p_reason: on ? ($('#nar').value.trim() || null) : null });
+      closeModal(); toast(on ? sn + ' marked N/A' : 'N/A removed'); await loadBoard(); }
+    catch (e) { errToast(e); b.disabled = false; }
+  };
+}
+/* ---------- Set 1 Settlement: raise to Finance / take back ---------- */
+function raiseFin(taskId, on, centerName) {
+  const r = rows().find(x => x.tasks?.SET1?.id === taskId), fin = r ? pname(r.sets || r.kits || r.roy) : 'Finance';
+  openModal(`<div class="mh"><h2>${on ? 'Raise to Finance' : 'Take back'} — ${esc(centerName)}</h2><button class="x" onclick="closeModal()">✕</button></div>
+   <div class="mb form">${on ? `<p>Set 1 Settlement moves to <b>${esc(fin)}</b> (Finance), who can then tick it. You can take it back later.</p><label>Note for Finance (optional)</label><input class="inp" id="rzn" placeholder="e.g. payment details shared on mail">`
+     : `<p>Set 1 Settlement comes back to the Operations POC <b>${esc(r ? pname(r.ops) : '')}</b>.</p>`}</div>
+   <div class="mf"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="rzok">${on ? 'Raise to Finance' : 'Take back'}</button></div>`);
+  $('#rzok').onclick = async () => {
+    const b = $('#rzok'); b.disabled = true;
+    try { await rpc('ct_raise_finance', { p_ds: S.ds, p_task: taskId, p_raise: on, p_note: on ? ($('#rzn').value.trim() || null) : null });
+      closeModal(); toast(on ? 'Raised to ' + fin : 'Taken back'); await loadBoard(); }
     catch (e) { errToast(e); b.disabled = false; }
   };
 }

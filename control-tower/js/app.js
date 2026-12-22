@@ -3,10 +3,10 @@
 const C = window.CT_CONFIG;
 const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
 const S = { me: null, ds: null, session: null, board: null, view: 'dashboard', filters: {}, sel: new Set(), page: 0, optCols: null, loading: false, lastLoad: 0 };
-const STAGES = ['WEB', 'PROG', 'ROY', 'KITS', 'SETS', 'ORDER'];
-const SN = { FEES: 'Fees Finalization', WEB: 'Website Push', PROG: 'Program Creation', ROY: 'Royalty Updation', KITS: 'Kits Settlement', SETS: 'Set Settlement', ORDER: 'Study Material Order Status' };
-const SHORT = { FEES: 'Fees', WEB: 'Website', PROG: 'Program', ROY: 'Royalty', KITS: 'Kits', SETS: 'Set', ORDER: 'Order' };
-const DEPT = { FEES: 'Marketing & Sales', WEB: 'Operations', PROG: 'Operations', ROY: 'Finance', KITS: 'Finance', SETS: 'Finance', ORDER: 'Finance' };
+const STAGES = ['WEB', 'PROG', 'ROY', 'KITS', 'SET1', 'SETS', 'ORDER'];
+const SN = { FEES: 'Fees Finalization', WEB: 'Website Push', PROG: 'Program Creation', ROY: 'Royalty Updation', KITS: 'Admission Form Settlement', SET1: 'Set 1 Settlement', SETS: 'Set 2 Settlement', ORDER: 'Study Material Order Status' };
+const SHORT = { FEES: 'Fees', WEB: 'Website', PROG: 'Program', ROY: 'Royalty', KITS: 'Adm. Form', SET1: 'Set 1', SETS: 'Set 2', ORDER: 'Order' };
+const DEPT = { FEES: 'Marketing & Sales', WEB: 'Operations', PROG: 'Operations', ROY: 'Finance', KITS: 'Finance', SET1: 'Operations', SETS: 'Finance', ORDER: 'Finance' };
 const ROLE_NAME = { management: 'Management', ops_manager: 'Ops Manager', ops_poc: 'Operations POC', finance: 'Finance', csm: 'CSM', csm_manager: 'CSM Manager', sysadmin: 'System Admin', other: 'Other', none: 'No role' };
 
 /* ---------- helpers ---------- */
@@ -338,7 +338,7 @@ async function refreshDrawer() {
   $('#dh').innerHTML = `<div style="min-width:0"><h2>${esc(r.name)}</h2><div class="mut small">${esc(r.code)} · ${esc(r.ctype)} · ${esc(r.tag)} · ${esc(r.session)}${r.session_status === 'closed' ? ' (archived, read-only)' : ''}</div>
     <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><div class="prog" style="width:140px"><i style="width:${ri.pct}%"></i></div><span class="small">${ri.done}/${ri.applicable} steps done</span>
     ${(m.escalate) && ri.active.length ? `<button class="btn sm" id="escthis">Send a follow-up</button>` : ''}</div></div><button class="x" onclick="closeDrawer()" aria-label="Close">✕</button>`;
-  const ownersLine = `<div class="small mut" style="margin-bottom:10px">Ops POC: <b>${esc(pname(r.ops))}</b> · CSM: <b>${r.ctype === 'SIP' ? 'N/A (SIP)' : esc(pname(r.csm))}</b> · Finance: Royalty <b>${esc(pname(r.roy))}</b>, Kits <b>${esc(pname(r.kits))}</b>, Set <b>${esc(pname(r.sets))}</b></div>`;
+  const ownersLine = `<div class="small mut" style="margin-bottom:10px">Ops POC: <b>${esc(pname(r.ops))}</b> · CSM: <b>${r.ctype === 'SIP' ? 'N/A (SIP)' : esc(pname(r.csm))}</b> · Finance: Royalty <b>${esc(pname(r.roy))}</b>, Admission Form <b>${esc(pname(r.kits))}</b>, Set 2 <b>${esc(pname(r.sets))}</b> · Set 1: Ops POC</div>`;
   const stg = STAGES.map(s => {
     const t = r.tasks[s]; if (!t) return `<div class="stg"><div class="hd"><b>${SN[s]}</b><span class="cap wait">Workflow not activated</span></div></div>`;
     const st = tstate(t);

@@ -43,7 +43,7 @@ function admOverview(a) {
 function admSessions(a) {
   const ss = S.me.sessions || [], cur = ss.find(s => s.id === S.session);
   const pending = rows().filter(r => r.wf === 'not_started');
-  const need = r => { const miss = []; if (!r.ops) miss.push('Ops POC'); if (r.ctype !== 'SIP' && !r.csm) miss.push('CSM'); if (!r.roy) miss.push('Royalty owner'); if (!r.kits) miss.push('Kits owner'); if (!r.sets) miss.push('Set owner'); return miss; };
+  const need = r => { const miss = []; if (!r.ops) miss.push('Ops POC'); if (r.ctype !== 'SIP' && !r.csm) miss.push('CSM'); if (!r.roy) miss.push('Royalty owner'); if (!r.kits) miss.push('Admission Form owner'); if (!r.sets) miss.push('Set 2 owner'); return miss; };
   a.innerHTML = `<div class="grid g2"><div class="card"><h3>Academic sessions <small>${esc(S.ds)} data</small></h3><table class="tbl"><tr><th>Session</th><th>Status</th><th></th></tr>
    ${ss.map(s => `<tr><td>${esc(s.name)} ${s.is_default ? '<span class="cap info">default</span>' : ''}</td><td>${s.status === 'closed' ? '<span class="cap wait">Archived (read-only)</span>' : '<span class="cap done">Active</span>'}</td><td>${s.status === 'active' && S.me.sysadmin ? `<button class="btn sm" data-close="${s.id}">Close & archive</button>` : ''}</td></tr>`).join('')}</table>
    <h3 style="margin-top:14px">New session (year-on-year)</h3><div class="form"><label>Session name</label><input class="inp" id="nsn" placeholder="e.g. 2028-29"><label>Clone Study Centers and owner mappings from</label>

@@ -30,7 +30,7 @@ function cleanName(n) { return String(n || '').replace(/\s*\((franchisee?|sip)\)
 function telLinks(v) { if (!v) return '—'; return esc(v).split(/\s*[,/]\s*/).map(p => { const d = p.replace(/[^\d+]/g, ''); return d.length >= 10 ? `<a href="tel:${d}">${p}</a> <a class="wa" href="https://wa.me/${d.replace(/^\+/, '')}" target="_blank" rel="noopener" title="WhatsApp">WA</a>` : p; }).join(', '); }
 
 /* ---------------- Study Centers ---------------- */
-function missingOwners(c) { const m = []; if (!c.ops) m.push('Ops POC'); if (c.ctype !== 'SIP' && !c.csm) m.push('CSM'); if (!c.roy) m.push('Royalty'); if (!c.kits) m.push('Kits'); if (!c.sets) m.push('Set'); return m; }
+function missingOwners(c) { const m = []; if (!c.ops) m.push('Ops POC'); if (c.ctype !== 'SIP' && !c.csm) m.push('CSM'); if (!c.roy) m.push('Royalty'); if (!c.kits) m.push('Admission Form'); if (!c.sets) m.push('Set 2'); return m; }
 function centerFilter() {
   const f = M.f, q = f.q.toLowerCase().trim();
   return (M.data?.centers || []).filter(c => {
@@ -162,7 +162,7 @@ function openMasterCenter(rk) {
      ${c.pending ? '<div class="note info" style="margin:10px 0 0">A change from the portal is on its way to the Master Sheet (within 5 minutes).</div>' : ''}</div></div>
    <div class="group"><div class="gh">Owners · ${esc(c.session || '2027-28')}</div><div class="gb"><dl class="dl">
      <dt>Operations POC</dt><dd>${owner(c.ops)}</dd><dt>CSM</dt><dd>${c.ctype === 'SIP' ? '<span class="mut">Not needed for SIP</span>' : owner(c.csm)}</dd>
-     <dt>Royalty</dt><dd>${owner(c.roy)}</dd><dt>Kits settlement</dt><dd>${owner(c.kits)}</dd><dt>Set settlement</dt><dd>${owner(c.sets)}</dd></dl></div></div>
+     <dt>Royalty</dt><dd>${owner(c.roy)}</dd><dt>Admission Form settlement</dt><dd>${owner(c.kits)}</dd><dt>Set 2 settlement</dt><dd>${owner(c.sets)}</dd></dl></div></div>
    <div class="group"><div class="gh">Directors</div><div class="gb"><dl class="dl">
      ${[1, 2].map(n => I['Director ' + n + ' Name'] || I['Director ' + n + ' Contact'] ? row(I['Director ' + n + ' Name'] || 'Director ' + n, telLinks(I['Director ' + n + ' Contact'])) : '').join('')}${row('Other directors', esc(I['Other Directors'] || ''))}
      ${!I['Director 1 Name'] && !I['Director 1 Contact'] ? '<dd class="mut">No director details in the source sheets.</dd>' : ''}</dl></div></div>
@@ -206,8 +206,8 @@ function editCenter(c) {
      <div><label>Operations POC</label><select class="inp" id="e_ops">${personOptions(ops, v.ops)}</select></div>
      <div><label>CSM</label><select class="inp" id="e_csm">${personOptions(['csm', 'csm_manager'], v.csm)}</select></div>
      <div><label>Royalty owner</label><select class="inp" id="e_roy">${personOptions(fin, v.roy)}</select></div>
-     <div><label>Kits settlement owner</label><select class="inp" id="e_kits">${personOptions(fin, v.kits)}</select></div>
-     <div><label>Set settlement owner</label><select class="inp" id="e_sets">${personOptions(fin, v.sets)}</select></div>
+     <div><label>Admission Form settlement owner</label><select class="inp" id="e_kits">${personOptions(fin, v.kits)}</select></div>
+     <div><label>Set 2 settlement owner</label><select class="inp" id="e_sets">${personOptions(fin, v.sets)}</select></div>
      <div><label>Active</label><select class="inp" id="e_active"><option ${v.active === 'Yes' ? 'selected' : ''}>Yes</option><option ${v.active === 'No' ? 'selected' : ''}>No</option></select></div>
      <div class="span2"><label>Remarks</label><textarea class="inp" id="e_remarks" style="min-height:60px">${esc(v.remarks)}</textarea></div>
     </div></div>
@@ -289,7 +289,7 @@ function openPerson(id) {
      <label class="sw"><input type="checkbox" id="ax2" ${p.view_all ? 'checked' : ''}><i></i><span><b>Sees all centers</b><small>Otherwise only their own centers</small></span></label>
      <label class="sw"><input type="checkbox" id="ax3" ${p.editor ? 'checked' : ''}><i></i><span><b>Can edit master data</b><small>Add / edit centers and people (writes to the Master Sheet)</small></span></label>
      <div class="acts"><button class="btn pri" id="axsave">Save access</button></div></div></div>` : ''}
-   <div class="group"><div class="gh">Study Centers (${mine.length})</div><div class="gb">${mine.length ? `<div class="list">${mine.slice(0, 200).map(c => `<div class="li click" data-rk="${esc(c.row_key)}"><div class="t"><b>${esc(cleanName(c.name))}</b><span>${esc(c.code)} · ${[c.ops === p.id ? 'Ops POC' : '', c.csm === p.id ? 'CSM' : '', c.roy === p.id ? 'Royalty' : '', c.kits === p.id ? 'Kits' : '', c.sets === p.id ? 'Set' : ''].filter(Boolean).join(', ')}</span></div>›</div>`).join('')}</div>` : '<p class="mut small">No active centers mapped.</p>'}</div></div>`;
+   <div class="group"><div class="gh">Study Centers (${mine.length})</div><div class="gb">${mine.length ? `<div class="list">${mine.slice(0, 200).map(c => `<div class="li click" data-rk="${esc(c.row_key)}"><div class="t"><b>${esc(cleanName(c.name))}</b><span>${esc(c.code)} · ${[c.ops === p.id ? 'Ops POC' : '', c.csm === p.id ? 'CSM' : '', c.roy === p.id ? 'Royalty' : '', c.kits === p.id ? 'Admission Form' : '', c.sets === p.id ? 'Set 2' : ''].filter(Boolean).join(', ')}</span></div>›</div>`).join('')}</div>` : '<p class="mut small">No active centers mapped.</p>'}</div></div>`;
   if ($('#pedit')) $('#pedit').onclick = () => editPerson(p);
   if ($('#axsave')) $('#axsave').onclick = async () => { try { await rpc('ct_admin_set_access', { p_email: p.email, p_escalate: $('#ax1').checked, p_view_all: $('#ax2').checked, p_editor: $('#ax3').checked }); toast('Access saved for ' + p.name); await loadMaster(); openPerson(p.id); } catch (e) { errToast(e); } };
   $('#db').querySelectorAll('[data-rk]').forEach(x => x.onclick = () => openMasterCenter(x.dataset.rk));
@@ -359,9 +359,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setTimeout(checkAppVersion, 5000);
 
 /* ---------------- pick a person for one step (Ravindra / Tejendra Sir) ---------------- */
-const STAGE_KIND = { FEES: 'csm', WEB: 'ops', PROG: 'ops', ORDER: 'sets', ROY: 'roy', KITS: 'kits', SETS: 'sets' };
+const STAGE_KIND = { FEES: 'csm', WEB: 'ops', PROG: 'ops', SET1: 'ops', ORDER: 'sets', ROY: 'roy', KITS: 'kits', SETS: 'sets' };
 const KIND_ROLES = { ops: ['ops_poc', 'ops_manager'], csm: ['csm', 'csm_manager'], roy: ['finance'], kits: ['finance'], sets: ['finance'] };
-const KIND_LABEL = { ops: 'Operations POC', csm: 'CSM', roy: 'Royalty owner', kits: 'Kits settlement owner', sets: 'Set settlement owner' };
+const KIND_LABEL = { ops: 'Operations POC', csm: 'CSM', roy: 'Royalty owner', kits: 'Admission Form settlement owner', sets: 'Set 2 settlement owner' };
 async function pickPerson(csId, kind, current, centerName, stageName) {
   if (!M.data) await loadMaster();
   const all = (M.data.people || []).filter(p => p.active && /@/.test(p.id));
