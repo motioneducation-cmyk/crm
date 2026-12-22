@@ -1,0 +1,91 @@
+# Motion Universe — handover
+
+Read this first if you are picking up Motion Universe (for example, in a new Claude chat).
+
+- **Live site:** https://motioneducation-cmyk.github.io/crm/universe/
+- **Code:** `universe/index.html` in this repo (`motioneducation-cmyk/crm`). The whole app is in that one file.
+- **Status (22 Dec 2026):** live. Real email sign-in works through the Readiness Tower's Supabase project. Apps open from the page. Tickets, study centres and tasks in search are still **sample data**.
+
+## What it is
+
+Motion Universe is the start page for Motion Education employees and study centre users. It is laid out like a Chrome new-tab page. Users sign in once with a work email, then find and open any Motion app, ticket, study centre or pasted link from one search box.
+
+- **Brand:** Motion red logo, navy `#14254F`, royal `#213F7F`, orange `#E85B29`, surface `#F4F6FB`, Inter font.
+- **Shortcuts:** Motion Ticketing 360°, Motion Readiness Tower, Motion Intra 360° (link pending), Unidesk (link pending), Motion Education website and All Apps.
+- **Coming soon:** Motion Connect 360° and Motion Audit Folder.
+- **Top bar:** Zoho Mail, Images, Life at Motion Education, the All Apps button and the user's avatar.
+- **Footer:** Google Play and App Store links, and the Customize Universe button.
+
+## How the file is organised
+
+`universe/index.html` is built from separate source files. Inside it, in order:
+
+1. The `<style>` block is the whole stylesheet (`css/universe.css`). Colour tokens are at the top. It supports light and dark mode.
+2. A script with the sign-in settings (`window.MU_AUTH_CONFIG`). It sets `provider: 'supabase'`, the Tower's Supabase URL and **publishable** key, and `emailMode: 'link'`.
+3. The Supabase JS library: `@supabase/supabase-js@2.45.4` from jsDelivr, the same version as the Tower.
+4. `MU_CATALOGUE` is the **single app catalogue**. It drives the shortcuts, All Apps, search, link recognition and role checks, so **adding an app means adding one entry here.**
+   - Logos are embedded here as `data:` PNGs.
+   - Each app has `availability`: `live`, `link-pending` or `coming-soon`.
+5. `MU_SEARCH` is the search core, with no page code:
+   - the domain check (`checkIdentity`);
+   - app matching with aliases (it handles "360" with or without the ° sign);
+   - link recognition (`classifyUrl`): exact host match, path matched on whole segments, longest path wins, lookalike and unsafe links blocked;
+   - query parsing without AI ("my overdue tickets");
+   - searching all sources in parallel, with timeouts.
+6. `MU_DEMO` holds the **demo** connectors: sample users, centres, tickets and Tower tasks. Replace these with real server-side search later.
+7. `MU_AUTH` is sign-in. It has two modes: `live` (Supabase email link or 6-digit code) and `demo` (the code is shown on screen; only used in the claude.ai preview).
+8. `icon()` is a set of thin line icons.
+9. The app itself:
+   - sign-in screen;
+   - home page;
+   - search results (keyboard: Ctrl/Cmd+K, arrow keys, Enter, Esc);
+   - All Apps, Customize (pin, hide, reorder, per user), account menu and sign-out;
+   - Integration status table;
+   - gallery with sample albums.
+
+**Editing:** change `universe/index.html` directly and commit to `main`. GitHub Pages republishes in about a minute. Upload only inside `universe/`, because the CRM's own `index.html` is at the repo root.
+
+The original multi-file source, with tests (43 search checks, 60 browser checks and 14 live-sign-in checks run against a stand-in Supabase), `CONFIGURATION.md`, `GO-LIVE.md` and `TEST-REPORT.md`, is in `Motion-Universe-source.zip`. Ask for it from whoever handed this over.
+
+## Sign-in setup (done)
+
+Universe uses the **Readiness Tower's Supabase project** (`motion-control-tower`, ref `namzpdkocxmgoxkqjizf`). Universe and the Tower are on the same site, so they share one browser session: signing in to one also signs you in to the other.
+
+These settings have already been changed in that project:
+
+- **SQL function `public.mu_before_user_created`:** new accounts are allowed only for exact `@motion.ac.in` / `@motioniitjee.com` addresses, or for people the Tower already allows (`ct_team_email()`: an active Stakeholder Directory person or a system admin). Existing accounts are untouched.
+- **Authentication → Hooks:** "Before User Created" calls that function and is **enabled**.
+- **Authentication → URL Configuration:** the redirect URL `https://motioneducation-cmyk.github.io/crm/universe/**` was added.
+
+The page also checks the domain in the browser before sending any email, and signs out any session whose email is not on the two domains.
+
+## Still to do
+
+1. **Email sender (most urgent).**
+   - The project uses Supabase's built-in mailer, which is limited to **2 emails per hour for the whole project** (Tower included) and cannot be raised.
+   - Fix: Authentication → Emails → SMTP Settings → connect a Zoho mailbox, for example `noreply@motion.ac.in`. Use `smtppro.zoho.in`, port 465 and the mailbox's app password.
+   - Then raise Authentication → Rate Limits → email to about 100 per hour.
+   - Optionally, add `{{ .Token }}` to the Magic Link email template, so emails show a 6-digit code as well as the link.
+2. **Real search data.**
+   - Ticketing: a read-only, role-checked search in its Apps Script.
+   - Tower: a `ct_search` RPC that reuses the existing access checks.
+   - Website: read the sitemap.
+   - Then remove `MU_DEMO`.
+3. **Record links.**
+   - Ticketing has no `?ticket=` or filter route yet.
+   - The Tower supports `#cs=<centre>`, but has no step anchor.
+   - Both are changes to live apps, so get approval first.
+4. **Missing links:** the Intra 360° and Unidesk URLs and their sign-in method.
+5. **To confirm:**
+   - the Zoho Mail data centre (`mail.zoho.in` is assumed);
+   - whether the store listings (Motion Learning App) are the app meant for staff;
+   - an approved photo library for Images / Life at Motion (sample albums for now).
+6. **Roles:** every verified Motion address currently gets the "employee" role with all centres. Connect a staff directory for real roles and centre scope.
+7. **Other apps:** Zoho Mail, Intra 360° and Unidesk still have their own sign-ins. Connecting them to one corporate login (OIDC/SAML) is a later step.
+
+## Rules this project follows
+
+- Don't modify the existing live apps (CRM, Readiness Tower, Infra 360 / blueprint) without approval. Universe lives only in `universe/`.
+- Never put passwords, the service-role key or other secrets in this public repo. The Supabase publishable key is public by design.
+- Label sample data as sample. Don't call an integration live until it has been tested against the real system.
+- No paid APIs or third-party automation services. Reuse the existing infrastructure (GitHub Pages and Supabase).
