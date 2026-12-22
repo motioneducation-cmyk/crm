@@ -4,7 +4,7 @@ Read this first if you are picking up Motion Universe (for example, in a new Cla
 
 - **Live site:** https://motioneducation-cmyk.github.io/crm/universe/
 - **Code:** `universe/index.html` in this repo (`motioneducation-cmyk/crm`). The whole app is in that one file.
-- **Status (22 Dec 2026):** live. Real email sign-in works through the Readiness Tower's Supabase project. Apps open from the page. Tickets, study centres and tasks in search are still **sample data**.
+- **Status (22 Dec 2026):** live. Real email sign-in works through the Readiness Tower's Supabase project. Apps open from the page. Study centres and tasks in search are **live** from the Readiness Tower, limited to what the signed-in user may see. Ticket search is not connected yet.
 
 ## What it is
 
@@ -32,7 +32,7 @@ Motion Universe is the start page for Motion Education employees and study centr
    - link recognition (`classifyUrl`): exact host match, path matched on whole segments, longest path wins, lookalike and unsafe links blocked;
    - query parsing without AI ("my overdue tickets");
    - searching all sources in parallel, with timeouts.
-6. `MU_DEMO` holds the **demo** connectors: sample users, centres, tickets and Tower tasks. Replace these with real server-side search later.
+6. `MU_DEMO` holds the **demo** connectors: sample users, centres, tickets and Tower tasks. Used only in demo mode. In live mode `MU_WORK` (after `MU_AUTH`) replaces them: it calls the Tower's `ct_me` and `ct_board` read-only with the user's own session, cached for 60 seconds.
 7. `MU_AUTH` is sign-in. It has two modes: `live` (Supabase email link or 6-digit code) and `demo` (the code is shown on screen; only used in the claude.ai preview).
 8. `icon()` is a set of thin line icons.
 9. The app itself:
@@ -57,7 +57,7 @@ These settings have already been changed in that project:
 - **Authentication → Hooks:** "Before User Created" calls that function and is **enabled**.
 - **Authentication → URL Configuration:** the redirect URL `https://motioneducation-cmyk.github.io/crm/universe/**` was added.
 
-The page also checks the domain in the browser before sending any email, and signs out any session whose email is not on the two domains.
+The page also checks the domain in the browser before sending any email, and refuses entry to any session whose email is not on the two domains. It does not end that session, because the Tower shares it. Signing out of Universe also signs the user out of the Tower in that browser.
 
 ## Still to do
 
@@ -68,9 +68,9 @@ The page also checks the domain in the browser before sending any email, and sig
    - Optionally, add `{{ .Token }}` to the Magic Link email template, so emails show a 6-digit code as well as the link.
 2. **Real search data.**
    - Ticketing: a read-only, role-checked search in its Apps Script.
-   - Tower: a `ct_search` RPC that reuses the existing access checks.
+   - Tower: done (see `MU_WORK`). A smaller `ct_search` RPC would be lighter than loading the full board; optional.
    - Website: read the sitemap.
-   - Then remove `MU_DEMO`.
+   - Demo mode still needs `MU_DEMO`; live mode uses only its website connector.
 3. **Record links.**
    - Ticketing has no `?ticket=` or filter route yet.
    - The Tower supports `#cs=<centre>`, but has no step anchor.

@@ -590,7 +590,7 @@ window.MU_AUTH_CONFIG = {
     const runs = connectors.map(c =>
       withTimeout(Promise.resolve().then(() => c.search(query, filters, user)), c.timeoutMs || 3000)
         .then(items => ({ source: c, status: 'ok', items: items || [] }))
-        .catch(e => ({ source: c, status: e && e.code === 'TIMEOUT' ? 'timeout' : 'error', items: [] }))
+        .catch(e => ({ source: c, status: e && e.code === 'TIMEOUT' ? 'timeout' : e && e.code === 'NOACCESS' ? 'noaccess' : 'error', items: [] }))
     );
     const results = await Promise.all(runs);
     return { filters, results };
@@ -762,7 +762,7 @@ window.MU_AUTH_CONFIG = {
   // Role and centre scope. Until a staff directory is connected every verified Motion address
   // gets the employee role with all centres (records are sample data either way).
   function profileFor(email, meta) {
-    const known = D.USERS.find(u => u.email === email && !u.reject);
+    const known = !live && D.USERS.find(u => u.email === email && !u.reject);
     if (known) return Object.assign({}, known);
     return { email, name: (meta && (meta.full_name || meta.name)) || nameFrom(email), role: 'employee',
       title: 'Role from staff directory pending', centres: '*', emailVerified: true, active: true };
@@ -816,7 +816,7 @@ window.MU_AUTH_CONFIG = {
       const email = (u.email || '').toLowerCase();
       // Defence in depth: the server hook already refuses other domains.
       const r = S.checkIdentity({ email, emailVerified: !!u.email_confirmed_at, active: true, role: 'employee' }, CAT.allowedEmailDomains);
-      if (!r.ok) { await sb.auth.signOut(); return null; }
+      if (!r.ok) return null; // shared with the Readiness Tower: refuse entry here, but leave that session alone
       return profileFor(email, u.user_metadata);
     },
     expired() { return false; }, // supabase-js refreshes the token; a failed refresh fires SIGNED_OUT
@@ -840,11 +840,97 @@ window.MU_AUTH_CONFIG = {
     },
     start() { return { ok: false, reason: 'Test accounts are only available in demo mode.' }; },
     expireNow() {},
-    async signOut() { await sb.auth.signOut(); },
+    client: sb,
+    async signOut() { await sb.auth.signOut({ scope: 'local' }); }, // this browser only, not the user's other devices
     onSignedOut(fn) { sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') fn(); }); }
   };
 
   root.MU_AUTH = Object.assign(live ? supa : demo, { mode: live ? 'live' : 'demo' });
+})(this);
+</script>
+<script>
+/*
+ * Motion Universe — LIVE search for the Readiness Tower.
+ * Uses the signed-in user's own session and the Tower's existing ct_me / ct_board functions, which
+ * return only the centres that user may see. Read-only: it never writes and never registers a user.
+ * In live mode the sample tickets, centres and tasks are not used at all.
+ */
+(function (root) {
+  'use strict';
+  const A = root.MU_AUTH, S = root.MU_SEARCH, D = root.MU_DEMO;
+  if (!A || A.mode !== 'live') { root.MU_WORK = { live: false, connectors: D.connectors, canOpenRecord: D.canOpenRecord, clear() {} }; return; }
+  const TOWER = 'https://motioneducation-cmyk.github.io/crm/control-tower/', TTL = 60e3;
+  let cache = null, gen = 0;
+  const rpc = async (fn, args) => { const { data, error } = await A.client.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; };
+  const noAccess = () => Object.assign(new Error('no access'), { code: 'NOACCESS' });
+  async function load() {
+    const me = await rpc('ct_me', { p_ds: 'live' });
+    if (!me || !me.registered || !me.approved) throw noAccess();
+    if (me.dataset !== 'live') throw new Error('Tower is not showing live data');
+    const ss = me.sessions || [], sess = ss.find(x => x.is_default) || ss.find(x => x.status === 'active') || ss[0];
+    if (!sess) return { rows: [], people: {}, stages: [], pid: me.pid };
+    const b = await rpc('ct_board', { p_ds: 'live', p_session: sess.id });
+    return { rows: (b.rows || []).filter(x => x.active !== false), people: b.people || {}, stages: b.stages || [], pid: b.ctx && b.ctx.pid };
+  }
+  function board() {
+    if (cache && Date.now() - cache.at < TTL) return cache.p;
+    const c = { at: Date.now(), p: load() }, g = gen;
+    cache = c;
+    c.p.catch(() => { if (g === gen && cache === c) cache = null; });
+    return c.p;
+  }
+  function stateOf(t) {
+    if (!t || t.status === 'na') return null;
+    if (t.status === 'completed') return 'Done';
+    if (t.status === 'waiting') return 'Waiting';
+    return t.elapsed > t.sla ? 'Overdue' : 'Open';
+  }
+  function fits(want, t, st) {
+    if (!want) return true;
+    if (want === 'Blocked') return !!t.blocked && t.status === 'active';
+    if (want === 'Closed') return st === 'Done';
+    if (want === 'Overdue') return st === 'Overdue';
+    if (want === 'Pending') return st !== 'Done';
+    return t.status === 'active'; // open, in progress
+  }
+  const hit = (text, terms) => { const t = S.normalize(text); return terms.every(w => t.includes(w)); };
+  const RANK = { Overdue: 0, Open: 1, Waiting: 2, Done: 3 };
+  const tower = {
+    id: 'readiness', label: 'Readiness Tower', group: null, appId: 'readiness', timeoutMs: 12000,
+    async search(q, f) {
+      if (f.type === 'tickets' || (!f.terms.length && !f.mine && !f.status)) return [];
+      const b = await board(), centres = [], tasks = [];
+      for (const r of b.rows) {
+        const steps = b.stages.map(s => ({ s, t: r.tasks && r.tasks[s.code] })).map(x => Object.assign(x, { st: stateOf(x.t) })).filter(x => x.st);
+        const text = [r.name, r.code, r.city, r.state].join(' ');
+        const link = TOWER + '#cs=' + encodeURIComponent(r.cs_id);
+        if (f.type !== 'tasks' && !f.mine && !f.status && hit(text, f.terms)) {
+          const done = steps.filter(x => x.st === 'Done').length, late = steps.filter(x => x.st === 'Overdue').length;
+          const started = r.wf && r.wf !== 'not_started';
+          centres.push({ kind: 'centre', group: 'Study Centres', id: r.cs_id, title: r.name, centre: [r.city, r.state].filter(Boolean).join(', '),
+            status: !started ? 'Not started' : done + ' of ' + steps.length + ' steps done' + (late ? ' · ' + late + ' overdue' : ''), url: link, linkStatus: 'verified' });
+        }
+        if (f.type === 'centres') continue;
+        for (const x of steps) {
+          if (f.mine && (!b.pid || x.t.owner !== b.pid)) continue;
+          if (!fits(f.status, x.t, x.st)) continue;
+          if (!f.status && f.mine && x.st === 'Done') continue;
+          const owner = (b.people[x.t.owner] || {}).name || 'No owner';
+          if (f.terms.length && !hit([x.s.name, text, owner].join(' '), f.terms)) continue;
+          tasks.push({ kind: 'task', group: 'Tasks', id: x.t.id, title: x.s.name, centre: r.name, status: x.st + (x.t.blocked ? ' · Blocked' : '') + ' · ' + owner,
+            url: link, linkStatus: 'verified', rank: RANK[x.st], due: x.t.due_at || '9' });
+        }
+      }
+      tasks.sort((a, c) => a.rank - c.rank || String(a.due).localeCompare(String(c.due)));
+      return centres.concat(tasks);
+    }
+  };
+  root.MU_WORK = {
+    live: true,
+    connectors: [tower, D.connectors.find(c => c.id === 'website')],
+    canOpenRecord: () => true, // the Tower itself checks access when the link opens
+    clear() { gen++; cache = null; }
+  };
 })(this);
 </script>
 <script>
@@ -884,7 +970,7 @@ window.MU_AUTH_CONFIG = {
 /* Motion Universe — launcher UI. Depends on MU_CATALOGUE, MU_SEARCH, MU_DEMO, icon(). */
 {
 'use strict';
-const CAT = window.MU_CATALOGUE, S = window.MU_SEARCH, D = window.MU_DEMO;
+const CAT = window.MU_CATALOGUE, S = window.MU_SEARCH, D = window.MU_DEMO, W = window.MU_WORK;
 const $ = (s, r = document) => r.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FRAMED = (() => { try { return window.top !== window; } catch (e) { return true; } })();
@@ -958,7 +1044,9 @@ async function boot() {
   let u = null;
   try { u = await AUTH.current(); } catch (e) { u = null; }
   if (!u) { me = null; return renderSignin(); }
-  me = u; loadPrefs(); renderHome();
+  me = u; loadPrefs();
+  if (W.live) store.set(rk(), recents().filter(x => !(x.item && x.item.linkStatus === 'demo'))); // drop old sample records
+  renderHome();
   const dest = intended() || store.get('mu.dest', null); store.del('mu.dest');
   if (dest && appById(dest)) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => openApp(appById(dest)), 50); }
 }
@@ -972,9 +1060,9 @@ function sessionValid(destId) {
 }
 async function signOut() {
   if (me) store.del(rk());
-  await AUTH.signOut(); me = null; closeDialog(); renderSignin(true);
+  await AUTH.signOut(); W.clear(); me = null; closeDialog(); renderSignin(true);
 }
-if (AUTH.onSignedOut) AUTH.onSignedOut(() => { if (me) { me = null; renderSignin(); } });
+if (AUTH.onSignedOut) AUTH.onSignedOut(() => { W.clear(); if (me) { me = null; renderSignin(); } });
 
 /* ---------- sign-in screen ---------- */
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
@@ -1099,7 +1187,7 @@ function renderHome() {
     </main>
     <footer class="foot">
       <div class="g">${['playstore', 'appstore'].map(id => appById(id)).map(a => `<button class="pill" data-app="${a.id}">${icon(a.icon)} ${a.id === 'playstore' ? 'Google Play' : 'App Store'}</button>`).join('')}</div>
-      <div class="proto">Prototype with labelled sample data · <button id="stBtn">Integration status</button></div>
+      <div class="proto">${W.live ? '' : 'Prototype with labelled sample data · '}<button id="stBtn">Integration status</button></div>
       <div class="g"><button class="pill" id="czBtn">${icon('pen')} Customize Universe</button></div>
     </footer></div>`;
   wireHome();
@@ -1248,7 +1336,7 @@ function pick(i, newTab) {
   const it = view.list[i];
   if (it.t === 'app') return openApp(it.app, { newTab });
   if (it.t === 'url') {
-    if (it.r.record && !D.canOpenRecord(me, it.r.record)) return toast('You do not have access to that record.');
+    if (it.r.record && !W.canOpenRecord(me, it.r.record)) return toast('You do not have access to that record.');
     addRecent({ key: 'url:' + it.r.url, kind: 'app', id: it.r.app.id });
     closeResults(); return navigate(it.r.url, newTab);
   }
@@ -1276,7 +1364,7 @@ function showFocus() {
   const list = [], parts = [];
   if (pins.length) { parts.push('<div class="grp">Pinned</div>'); pins.forEach(a => { parts.push(optApp(a, list.length)); list.push({ t: 'app', app: a }); }); }
   if (rec.length) { parts.push('<div class="grp">Recent</div>'); rec.forEach(x => { parts.push(x.t === 'app' ? optApp(x.app, list.length) : optRec(x.item, list.length)); list.push(x); }); }
-  if (!list.length) parts.push('<div class="msg">Type an app name, a ticket number like BR-0080, a study centre, or paste a Motion link.</div>');
+  if (!list.length) parts.push('<div class="msg">Type an app name, a study centre or a step, or paste a Motion link.</div>');
   view = { q: '', list }; openResults(parts.join(''));
 }
 async function run(raw, thenPick) {
@@ -1286,7 +1374,7 @@ async function run(raw, thenPick) {
   let work = { results: [], filters: {} };
   if (url.kind === 'none') {
     view = { q, url, apps, work: null, pending: true }; renderView();
-    try { work = await S.searchWork(q, me, D.connectors); } catch (e) { work = { results: [], filters: {}, failed: true }; }
+    try { work = await S.searchWork(q, me, W.connectors); } catch (e) { work = { results: [], filters: {}, failed: true }; }
     if (id !== reqId) return; // stale response: a newer query is in flight
   }
   view = { q, url, apps, work, pending: false };
@@ -1299,7 +1387,7 @@ function renderView() {
   // URL result
   if (url.kind !== 'none') {
     if (url.kind === 'app') {
-      const ok = !url.record || D.canOpenRecord(me, url.record);
+      const ok = !url.record || W.canOpenRecord(me, url.record);
       parts.push(`<div class="grp">Link</div>`);
       if (ok) {
         const extra = url.isRecord ? 'Record link · ' + readable(url.url) : readable(url.url);
@@ -1311,13 +1399,14 @@ function renderView() {
   }
   // Group work items
   const groups = { Apps: apps.map(x => ({ t: 'app', app: x.app })) };
-  const down = [];
+  const down = []; let locked = false;
   if (work) {
     if (work.filters.mine && work.filters.status && (work.filters.type === 'tickets' || !work.filters.type)) {
       const tk = work.results.find(r => r.source.id === 'tickets');
       if (tk && tk.status === 'ok') (groups.Tickets = groups.Tickets || []).push({ t: 'rec', item: { kind: 'filter', id: 'mine-' + work.filters.status, appId: 'ticketing', title: 'Open Ticketing: my ' + work.filters.status.toLowerCase() + ' tickets', status: tk.items.length + ' match' + (tk.items.length === 1 ? '' : 'es'), items: tk.items, url: 'https://motioneducation-cmyk.github.io/crm/?assignee=me&status=' + work.filters.status.toLowerCase(), linkStatus: 'demo' } });
     }
     for (const r of work.results) {
+      if (r.status === 'noaccess') { locked = true; continue; }
       if (r.status !== 'ok') { down.push(r.source.label); continue; }
       for (const it of r.items) { const g = it.group || r.source.group; (groups[g] = groups[g] || []).push({ t: 'rec', item: Object.assign({ appId: r.source.appId }, it) }); }
     }
@@ -1327,10 +1416,12 @@ function renderView() {
   for (const g of present) {
     if (filter !== 'all' && filter !== g) continue;
     const src = g === 'Tickets' ? 'Ticketing' : g === 'Website' ? 'motion.ac.in' : g === 'Apps' ? '' : 'Readiness Tower';
-    parts.push(`<div class="grp">${g}${src ? ` <span style="font-weight:400">· ${src}</span>` : ''}${g !== 'Apps' && g !== 'Website' ? ' <em>Demo data</em>' : ''}</div>`);
+    parts.push(`<div class="grp">${g}${src ? ` <span style="font-weight:400">· ${src}</span>` : ''}${groups[g].length > 8 ? ` <span style="font-weight:400">· first 8 of ${groups[g].length}</span>` : ''}${!W.live && g !== 'Apps' && g !== 'Website' ? ' <em>Demo data</em>' : ''}</div>`);
     for (const x of groups[g].slice(0, 8)) { parts.push(x.t === 'app' ? optApp(x.app, list.length) : optRec(x.item, list.length)); list.push(x); }
   }
-  if (pending) parts.push('<div class="note">Searching tickets, study centres and tasks…</div>');
+  if (pending) parts.push('<div class="note">Searching study centres and tasks…</div>');
+  if (!pending && W.live && work && (work.filters.type === 'tickets' || /^br-?\d+$/i.test(q))) parts.push('<div class="msg">Ticket search is not connected yet. Open Motion Ticketing 360° and search there.</div>');
+  if (locked) parts.push('<div class="msg warn">Your account has no Readiness Tower access yet, so study centres and tasks are not shown. Open the Tower once to request it.</div>');
   if (down.length) parts.push(`<div class="msg warn">${esc(down.join(', '))} ${down.length > 1 ? 'are' : 'is'} unavailable right now. Other results are shown.</div>`);
   if (!pending && !list.length) {
     const all = work && work.results.length && work.results.every(r => r.status !== 'ok');
@@ -1361,24 +1452,24 @@ function account() {
   p.innerHTML = `<div style="display:flex;gap:12px;align-items:center"><span class="av" style="width:48px;height:48px;font-size:18px">${esc(initials(me.name))}</span><div><b>${esc(me.name)}</b><div class="proto">${esc(me.email)}</div></div></div>
     <dl class="kv" style="grid-template-columns:7em 1fr;font-size:13.5px"><dt>Role</dt><dd>${esc(roleName(me.role))}${me.title ? ' · ' + esc(me.title) : ''}</dd>
     <dt>${me.centres === '*' ? 'Scope' : 'Assigned centre'}</dt><dd>${esc(scopeText(me))}</dd><dt>Sign-in</dt><dd>${AUTH.mode === 'live' ? 'Verified by email code' : 'Demo session'}</dd></dl>
-    <div class="sec" style="margin-top:6px">Demo controls</div>
+    ${W.live ? '' : '<div class="sec" style="margin-top:6px">Demo controls</div>'}
     <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
-      <button class="btn" id="hBtn">${icon('link', 's')} Connector health</button>
+      ${W.live ? '' : `<button class="btn" id="hBtn">${icon('link', 's')} Connector health</button>`}
       ${AUTH.mode === 'demo' ? `<button class="btn" id="xBtn">${icon('clock', 's')} Simulate session expiry</button>` : ''}
       <button class="btn dang" id="soBtn">Sign out</button></div>`;
   document.body.appendChild(p);
-  $('#hBtn').focus();
+  ($('#hBtn') || $('#soBtn')).focus();
   const close = e => { if (!p.contains(e.target) && !$('#meBtn').contains(e.target)) { p.remove(); document.removeEventListener('mousedown', close); } };
   setTimeout(() => document.addEventListener('mousedown', close));
   p.addEventListener('keydown', e => { if (e.key === 'Escape') { p.remove(); $('#meBtn').focus(); } });
-  $('#hBtn').onclick = () => { p.remove(); health(); };
+  if ($('#hBtn')) $('#hBtn').onclick = () => { p.remove(); health(); };
   if ($('#xBtn')) $('#xBtn').onclick = () => { p.remove(); AUTH.expireNow(); toast('Session expired. The next action returns to sign-in.'); };
   $('#soBtn').onclick = () => { p.remove(); confirmSignOut(); };
 }
 function confirmSignOut() {
   const sh = dialog('Sign out of Motion Universe?', `<p>Signing out ends your Motion Universe session on this device and clears your recent searches and cached records here. Your shortcut layout is kept.</p>
     <div class="callout"><b>Connected sessions.</b> Single sign-on is not live yet, so each app still keeps its own sign-in:<br>
-    · Motion Ticketing 360° — your Google session stays signed in.<br>· Motion Readiness Tower — sign out inside the Tower.<br>· Zoho Mail — sign out inside Zoho.<br>
+    · Motion Ticketing 360° — your Google session stays signed in.<br>· Motion Readiness Tower — ${W.live ? 'shares this sign-in, so it is signed out in this browser too.' : 'sign out inside the Tower.'}<br>· Zoho Mail — sign out inside Zoho.<br>
     Once corporate SSO is connected, signing out here will also end the identity-provider session, and every app will ask for sign-in again.</div>`,
     `<button class="btn" id="cl">Cancel</button><button class="btn pri" id="so">Sign out</button>`);
   $('#cl', sh).onclick = closeDialog; $('#so', sh).onclick = signOut;
@@ -1422,8 +1513,8 @@ function refreshShortcuts() {
 
 /* ---------- integration status ---------- */
 const STATUS = [
-  ['Motion Ticketing 360°', ['Verified', 'URL reachable; opens the Apps Script web app.'], ['Pending', 'Uses its own Google sign-in. Needs Google Workspace or IdP federation to the corporate identity provider.'], ['Demo', 'Needs an authorised server-side search function in the Apps Script (read-only, role-checked).'], ['Pending', 'No ticket or filter route exists in the app yet. Approval needed to change the live app.']],
-  ['Motion Readiness Tower', ['Verified', 'URL reachable.'], ['Pending', 'Uses Supabase email sign-in. Needs a Supabase SAML/OIDC provider linked to the corporate IdP.'], ['Demo', 'Needs a ct_search RPC that applies the existing role and centre checks.'], ['Demo', '#cs=<centre> route exists in the Tower code. Step anchor missing.']],
+  ['Motion Ticketing 360°', ['Verified', 'URL reachable; opens the Apps Script web app.'], ['Pending', 'Uses its own Google sign-in. Needs Google Workspace or IdP federation to the corporate identity provider.'], ['Pending', 'Needs an authorised server-side search function in the Apps Script (read-only, role-checked).'], ['Pending', 'No ticket or filter route exists in the app yet. Approval needed to change the live app.']],
+  ['Motion Readiness Tower', ['Verified', 'URL reachable.'], ['Verified', 'Shares this page\'s email sign-in in the same browser.'], ['Verified', 'Live centres and steps, limited to what the Tower lets you see.'], ['Verified', 'Opens the study centre. A link to one step needs a small Tower change.']],
   ['Motion Intra 360°', ['Pending', 'Destination URL not found in any readable configuration.'], ['Pending', 'Sign-in method unknown.'], ['Not applicable', 'No content source confirmed.'], ['Pending', 'URL format unknown.']],
   ['Unidesk', ['Pending', 'Tenant URL not supplied.'], ['Pending', 'SSO support (OIDC or SAML) not confirmed.'], ['Pending', 'Needs API credentials and a record search endpoint.'], ['Pending', 'Record URL format unknown.']],
   ['Motion Education website', ['Verified', 'https://motion.ac.in/ is the canonical address.'], ['Not applicable', 'Public site.'], ['Demo', 'Two pages indexed by hand. Needs a sitemap feed.'], ['Verified', 'Public page links open as-is.']],
@@ -1431,7 +1522,7 @@ const STATUS = [
   ['Images / Life at Motion', ['Demo', 'Sample albums. No approved media library or gallery feed was found on motion.ac.in.'], ['Not applicable', 'Public content.'], ['Pending', 'Needs the approved media library feed.'], ['Pending', 'Needs original page URLs for each photo.']],
   ['Google Play / App Store', ['Demo', 'Motion Learning app listings found on motion.ac.in. Confirm the intended product and publisher.'], ['Not applicable', '—'], ['Not applicable', '—'], ['Not applicable', '—']],
   ['Motion Connect 360° / Audit Folder', ['Not applicable', 'Coming soon: preview only.'], ['Not applicable', '—'], ['Not applicable', '—'], ['Not applicable', '—']],
-  ['Motion Universe sign-in', ['Demo', 'Demo identity provider with the real domain rules.'], ['Pending', 'Needs the approved corporate IdP (OIDC/SAML) client and a server session check.'], ['—', ''], ['Demo', 'Destination kept through sign-in (#open-<app>).']]
+  ['Motion Universe sign-in', ['Verified', 'Email link sign-in for the two Motion domains.'], ['Pending', 'Needs the approved corporate IdP (OIDC/SAML) client and a server session check.'], ['—', ''], ['Demo', 'Destination kept through sign-in (#open-<app>).']]
 ];
 function statusMatrix() {
   const cls = s => s === 'Verified' ? 'ok' : s === 'Demo' ? 'demo' : s === 'Pending' ? 'pend' : '';
