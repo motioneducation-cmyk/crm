@@ -12,7 +12,7 @@ Motion Universe is the start page for Motion Education employees and study centr
 
 - **Brand:** Motion red logo, navy `#14254F`, royal `#213F7F`, orange `#E85B29`, surface `#F4F6FB`, Inter font.
 - **Shortcuts:** Motion Ticketing 360°, Motion Readiness Tower, Motion Intra 360° (link pending), Unidesk (link pending), Motion Education website and All Apps.
-- **Coming soon:** Motion Connect 360° and Motion Audit Folder.
+- **Connect 360° and Quarterly Audit:** link to two Claude pages owned by Ravindra. Viewers need access to those pages in Claude. Do not copy their data (staff phone numbers and emails) into this public repo.
 - **Top bar:** Zoho Mail, Images, Life at Motion Education, the All Apps button and the user's avatar.
 - **Footer:** Google Play and App Store links, and the Customize Universe button.
 
@@ -42,6 +42,8 @@ Motion Universe is the start page for Motion Education employees and study centr
    - All Apps, Customize (pin, hide, reorder, per user), account menu and sign-out;
    - Integration status table;
    - gallery with sample albums.
+
+**Look (iOS style):** the `iOS look` CSS block holds the glass controls, app icons and apps panel. `TINT` sets each app's icon colours, `appIcon()` draws the icon, and `appsPanel()` is the Chrome-style apps menu. The page is always dark (space theme): `scene()` draws the stars and Earth, `lockup()` draws the official logo (paths from `Motion_Logo.pdf`, tagline reversed to white) with the word Universe on the same baseline. The opening animation is the `opening motion` CSS block; it plays when the page opens and is off for people who choose reduced motion. `earth.webp` and `earth-s.webp` (phones) were rendered for this page and must stay next to `index.html`.
 
 **Editing:** change `universe/index.html` directly and commit to `main`. GitHub Pages republishes in about a minute. Upload only inside `universe/`, because the CRM's own `index.html` is at the repo root.
 
