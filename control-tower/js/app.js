@@ -134,50 +134,87 @@ async function passwordPrompt() {
   if (!u.user_metadata?.pw_set && !later) setPassword('first');
 }
 
-function renderLogin(msg) {
-  const back = location.origin + location.pathname;
-  let mode = 'in'; try { mode = localStorage.getItem('ct_lmode') || 'link'; } catch (e) {}
-  $('#root').innerHTML = `<div class="login"><div class="card">
-   <img src="${C.logo}" alt="Motion" style="width:52px;height:52px;border-radius:12px;border:1px solid var(--line)">
+// an expired / already-used email link lands here with #error=…: explain it instead of a silent sign-in page
+function linkError() {
+  const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+  if (!h.get('error') && !h.get('error_code')) return null;
+  history.replaceState(null, '', location.pathname + location.search);
+  return { type: 'err', text: 'That email link has expired or was already used (only the newest email works). Enter your email again to get a fresh code — typing the 6-digit code always works.' };
+}
+const LOGIN_HEAD = msg => `<img src="${C.logo}" alt="Motion" style="width:52px;height:52px;border-radius:12px;border:1px solid var(--line)">
    <h1>Academic Year Readiness Tower</h1><div class="mut small">Motion Education · sign in with your Motion (Zoho) email ID</div>
-   ${msg ? `<div class="note ${msg.type || 'info'}" style="margin-top:12px">${esc(msg.text)}</div>` : ''}
-   <div class="seg" style="margin-top:14px;width:100%;display:flex" id="lm"><button style="flex:1" type="button" data-m="in">Email + password</button><button style="flex:1" type="button" data-m="link">Email link</button></div>
-   <form id="lf"><label>Your Motion email</label><input class="inp" id="em" type="email" required autocomplete="email" placeholder="name@motion.ac.in">
+   ${msg ? `<div class="note ${msg.type || 'info'}" style="margin-top:12px">${esc(msg.text)}</div>` : ''}`;
+
+function renderLogin(msg) {
+  msg = msg || linkError();
+  const back = location.origin + location.pathname;
+  let mode = 'link'; try { mode = localStorage.getItem('ct_lmode') || 'link'; } catch (e) {}
+  let last = ''; try { last = localStorage.getItem('ct_lemail') || ''; } catch (e) {}
+  $('#root').innerHTML = `<div class="login"><div class="card">${LOGIN_HEAD(msg)}
+   <div class="seg" style="margin-top:14px;width:100%;display:flex" id="lm"><button style="flex:1" type="button" data-m="in">Email + password</button><button style="flex:1" type="button" data-m="link">Email code</button></div>
+   <form id="lf"><label>Your Motion email</label><input class="inp" id="em" type="email" required autocomplete="email" placeholder="name@motion.ac.in" value="${esc(last)}">
    <div id="pwb"><label>Password</label><input class="inp" id="pw" type="password" autocomplete="current-password"></div>
    <button class="btn pri" style="width:100%;margin-top:14px;padding:10px;justify-content:center" id="go">Sign in</button></form>
    <p class="mut small" id="lhelp" style="margin-top:12px"></p>
    <button class="btn sm" id="fp" type="button">Forgot / no password yet?</button></div></div>`;
-  const help = { link: 'First time here? We email you a link — click it and you are in. You can then set a password for next time.',
-    in: 'Sign in with your Motion email and the password you set. First time? Use “Email link”.' };
+  const help = { link: 'We email you a 6-digit code. Type it here and you are in. First time? Use this, then set a password for next time.',
+    in: 'Sign in with your Motion email and the password you set. First time? Use “Email code”.' };
   const setMode = m => { mode = m; try { localStorage.setItem('ct_lmode', m); } catch (e) {}
     $('#lm').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m));
-    $('#pwb').hidden = m === 'link'; $('#pw').required = m === 'in'; $('#go').textContent = m === 'link' ? 'Email me a sign-in link' : 'Sign in';
+    $('#pwb').hidden = m === 'link'; $('#pw').required = m === 'in'; $('#go').textContent = m === 'link' ? 'Email me a sign-in code' : 'Sign in';
     $('#lhelp').textContent = help[m]; $('#fp').hidden = m !== 'in'; };
   setMode(mode);
   $('#lm').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
+  const allowed = async em => { const chk = await rpc('ct_login_check', { p_email: em }).catch(() => ({ allowed: true }));
+    if (!chk.allowed) renderLogin({ type: 'err', text: `${em} is not in Motion's Stakeholder Directory. Ask Ravindra to add you, then try again.` }); return chk.allowed; };
   $('#lf').onsubmit = async e => {
     e.preventDefault(); const em = $('#em').value.trim().toLowerCase(), pw = $('#pw').value; $('#go').disabled = true;
+    try { localStorage.setItem('ct_lemail', em); } catch (x) {}
     try {
       if (mode === 'link') {
-        const chk = await rpc('ct_login_check', { p_email: em });
-        if (!chk.allowed) { $('#go').disabled = false; return renderLogin({ type: 'err', text: `${em} is not in Motion's Stakeholder Directory. Ask Ravindra to add you, then try again.` }); }
+        if (!(await allowed(em))) return;
         const { error } = await sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: true, emailRedirectTo: back } }); if (error) throw error;
-        return renderLogin({ type: 'ok', text: `Sign-in link sent to ${em}. Open the email and click the link — this page will sign you in. (Check Spam if you don't see it in a minute.)` });
+        return renderCode(em, 'email');
       }
       const { error } = await sb.auth.signInWithPassword({ email: em, password: pw });
-      if (error) { if (/invalid login/i.test(error.message)) throw new Error('Email or password is not correct. No password yet? Use “Email link”, or “Forgot / no password yet?”.'); throw error; }
+      if (error) { if (/invalid login/i.test(error.message)) throw new Error('Email or password is not correct. No password yet? Use “Email code”, or “Forgot / no password yet?”.'); throw error; }
       boot();
-    } catch (err) {
-      const m = /rate limit|too many/i.test(err.message) ? 'Too many emails were sent in the last hour. Please try again a little later.' : err.message;
-      toast('⚠ ' + m, 7000); $('#go').disabled = false;
-    }
+    } catch (err) { loginErr(err); $('#go').disabled = false; }
   };
   $('#fp').onclick = async () => { const em = $('#em').value.trim().toLowerCase(); if (!em) return toast('Enter your email first');
-    const chk = await rpc('ct_login_check', { p_email: em }).catch(() => ({ allowed: true }));
-    if (!chk.allowed) return renderLogin({ type: 'err', text: `${em} is not in Motion's Stakeholder Directory. Ask Ravindra to add you, then try again.` });
+    try { localStorage.setItem('ct_lemail', em); } catch (x) {}
+    if (!(await allowed(em))) return;
     const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: back });
-    if (error) return toast('⚠ ' + error.message, 6000);
-    renderLogin({ type: 'ok', text: `We emailed ${em} a link. Click it, then choose your password.` }); };
+    if (error) return loginErr(error);
+    renderCode(em, 'recovery'); };
+}
+function loginErr(err) {
+  const m = /rate limit|too many|security purposes/i.test(err.message) ? 'Please wait a minute before asking for another email, then try again.' : err.message;
+  toast('⚠ ' + m, 7000);
+}
+/* step 2: "email sent" — type the 6-digit code (works on any device, even if the link expired) */
+function renderCode(em, type) {
+  const back = location.origin + location.pathname;
+  $('#root').innerHTML = `<div class="login"><div class="card">${LOGIN_HEAD()}
+   <div class="sentbox"><div class="sbi">✉</div><div><b>Check your email</b><span>We sent a 6-digit ${type === 'recovery' ? 'password reset ' : ''}code to <b>${esc(em)}</b>. It can take a minute — check Spam too.</span></div></div>
+   <form id="cf"><label>6-digit code from the email</label>
+    <input class="inp codein" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required>
+    <button class="btn pri" style="width:100%;margin-top:14px;padding:10px;justify-content:center" id="cgo">${type === 'recovery' ? 'Continue' : 'Sign in'}</button></form>
+   <p class="mut small" style="margin-top:12px">Or just click the button in the email on this device. Only the newest email works.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" id="rs" type="button" disabled>Resend code</button><button class="btn sm" id="chg" type="button">Use a different email</button></div></div></div>`;
+  const c = $('#code'); c.focus();
+  c.oninput = () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); if (c.value.length === 6) $('#cf').requestSubmit(); };
+  let n = 60; const rs = $('#rs'); const tick = () => { if (!document.body.contains(rs)) return clearInterval(t); rs.disabled = n > 0; rs.textContent = n > 0 ? `Resend code (${n}s)` : 'Resend code'; n--; };
+  const t = setInterval(tick, 1000); tick();
+  rs.onclick = async () => { rs.disabled = true;
+    const { error } = type === 'recovery' ? await sb.auth.resetPasswordForEmail(em, { redirectTo: back }) : await sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: true, emailRedirectTo: back } });
+    if (error) { loginErr(error); rs.disabled = false; return; } toast('New code sent — use the newest email'); n = 60; };
+  $('#chg').onclick = () => renderLogin();
+  $('#cf').onsubmit = async e => { e.preventDefault(); const b = $('#cgo'); if (b.disabled) return; b.disabled = true;
+    const { error } = await sb.auth.verifyOtp({ email: em, token: c.value.trim(), type });
+    if (error) { b.disabled = false; c.select(); return toast(/expired|invalid/i.test(error.message) ? '⚠ That code is not right or has expired. Use the newest email, or press Resend code.' : '⚠ ' + error.message, 7000); }
+    if (type === 'recovery') S.pwRecovery = true;
+    boot(); };
 }
 function renderPending(me) {
   $('#root').innerHTML = `<div class="login"><div class="card"><img src="${C.logo}" alt="" style="width:44px;height:44px;border-radius:10px">

@@ -632,3 +632,7 @@ table.tk{font-size:14px}
 @media (max-width:900px){.msr,.mrg{width:84px!important;height:84px!important}.msbig{font-size:34px!important}.mst{grid-template-columns:120px 1fr 60px!important}}
 .tk .rzb.back{display:inline-block;margin:5px 0 0 6px;padding:0;background:none;font-size:11px;text-decoration:underline;color:#6B7280}
 .tk .ot{min-width:120px}
+.sentbox{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,#ECFDF3,#F3FBF6);border:1px solid #BFE8CF;border-radius:14px;padding:14px;margin-top:14px;text-align:left}
+.sentbox .sbi{width:36px;height:36px;border-radius:10px;background:#22A35A;color:#fff;display:grid;place-items:center;font-size:18px;flex:none}
+.sentbox > div > b{display:block;color:#14532D;font-size:15px}.sentbox span b{color:#14532D}.sentbox span{font-size:13px;color:#166534;line-height:1.45}
+.codein{font-size:26px!important;letter-spacing:10px;text-align:center;font-weight:700;padding:12px!important}
