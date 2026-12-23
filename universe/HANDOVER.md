@@ -45,6 +45,8 @@ Motion Universe is the start page for Motion Education employees and study centr
 
 **Look (iOS style):** the `iOS look` CSS block holds the glass controls, app icons and apps panel. `TINT` sets each app's icon colours, `appIcon()` draws the icon, and `appsPanel()` is the Chrome-style apps menu. The page is always dark (space theme): `scene()` draws the stars and Earth, `lockup()` draws the official logo (paths from `Motion_Logo.pdf`, tagline reversed to white) with the word Universe on the same baseline. The opening animation is the `opening motion` CSS block; it plays when the page opens and is off for people who choose reduced motion. `earth.webp` and `earth-s.webp` (phones) were rendered for this page and must stay next to `index.html`.
 
+**Nine-dots button in every app:** `universe/launcher.js` puts a Motion apps button in the header of the Readiness Tower, Motion Infra 360° and the Motion Ticketing page. Its `APPS` list is separate from the Universe catalogue in `index.html`: change both when an app is added. Motion Connect 360° and Motion Quarterly Audit (Claude pages) each hold their own copy of `launcher.js`, so update those too. The Ticketing page shows it in a 44px bar above the Apps Script frame; the Apps Script app itself is unchanged.
+
 **Editing:** change `universe/index.html` directly and commit to `main`. GitHub Pages republishes in about a minute. Upload only inside `universe/`, because the CRM's own `index.html` is at the repo root.
 
 The original multi-file source, with tests (43 search checks, 60 browser checks and 14 live-sign-in checks run against a stand-in Supabase), `CONFIGURATION.md`, `GO-LIVE.md` and `TEST-REPORT.md`, is in `Motion-Universe-source.zip`. Ask for it from whoever handed this over.
