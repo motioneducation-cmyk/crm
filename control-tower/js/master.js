@@ -288,9 +288,13 @@ function openPerson(id) {
      <label class="sw"><input type="checkbox" id="ax1" ${p.escalate ? 'checked' : ''}><i></i><span><b>Can send follow-ups</b><small>Private reminders to task owners</small></span></label>
      <label class="sw"><input type="checkbox" id="ax2" ${p.view_all ? 'checked' : ''}><i></i><span><b>Sees all centers</b><small>Otherwise only their own centers</small></span></label>
      <label class="sw"><input type="checkbox" id="ax3" ${p.editor ? 'checked' : ''}><i></i><span><b>Can edit master data</b><small>Add / edit centers and people (writes to the Master Sheet)</small></span></label>
-     <div class="acts"><button class="btn pri" id="axsave">Save access</button></div></div></div>` : ''}
+     <div class="acts"><button class="btn pri" id="axsave">Save access</button></div>
+     <div class="tpw"><b>Sign-in help</b><small>Give ${esc(p.name.split(' ')[0])} a temporary password (share it on WhatsApp/call). At first sign-in they must choose their own.</small>
+      <div class="tpwr"><input class="inp" id="tpw" type="text" autocomplete="off" placeholder="Temporary password (8+ characters)"><button class="btn" id="tpwgo">Set temporary password</button></div></div></div></div>` : ''}
    <div class="group"><div class="gh">Study Centers (${mine.length})</div><div class="gb">${mine.length ? `<div class="list">${mine.slice(0, 200).map(c => `<div class="li click" data-rk="${esc(c.row_key)}"><div class="t"><b>${esc(cleanName(c.name))}</b><span>${esc(c.code)} · ${[c.ops === p.id ? 'Ops POC' : '', c.csm === p.id ? 'CSM' : '', c.roy === p.id ? 'Royalty' : '', c.kits === p.id ? 'Admission Form' : '', c.sets === p.id ? 'Set 2' : ''].filter(Boolean).join(', ')}</span></div>›</div>`).join('')}</div>` : '<p class="mut small">No active centers mapped.</p>'}</div></div>`;
   if ($('#pedit')) $('#pedit').onclick = () => editPerson(p);
+  if ($('#tpwgo')) $('#tpwgo').onclick = async () => { const v = $('#tpw').value.trim(); if (v.length < 8) return toast('Use at least 8 characters');
+    $('#tpwgo').disabled = true; try { await rpc('ct_admin_set_password', { p_email: p.email, p_password: v }); $('#tpw').value = ''; toast('Temporary password set for ' + p.name + ' — share it with them; they will choose their own at first sign-in', 7000); } catch (e) { errToast(e); } $('#tpwgo').disabled = false; };
   if ($('#axsave')) $('#axsave').onclick = async () => { try { await rpc('ct_admin_set_access', { p_email: p.email, p_escalate: $('#ax1').checked, p_view_all: $('#ax2').checked, p_editor: $('#ax3').checked }); toast('Access saved for ' + p.name); await loadMaster(); openPerson(p.id); } catch (e) { errToast(e); } };
   $('#db').querySelectorAll('[data-rk]').forEach(x => x.onclick = () => openMasterCenter(x.dataset.rk));
 }

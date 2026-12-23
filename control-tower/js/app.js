@@ -112,17 +112,17 @@ sb.auth.onAuthStateChange((ev) => {
 });
 /* set or change your password (first sign-in by email link, reset email, or from the menu) */
 function setPassword(forced) {
-  openModal(`<div class="mh"><h2>${forced === 'first' ? 'Set your password' : 'Change password'}</h2>${forced === 'reset' ? '' : '<button class="x" onclick="closeModal()">✕</button>'}</div>
-   <div class="mb form">${forced === 'first' ? '<p>Set a password once, then next time sign in with your Motion email + password — no email link needed.</p>' : forced === 'reset' ? '<p>Choose a new password for your Motion email.</p>' : ''}
+  openModal(`<div class="mh"><h2>${forced === 'first' || forced === 'temp' ? 'Set your password' : 'Change password'}</h2>${forced === 'reset' || forced === 'temp' ? '' : '<button class="x" onclick="closeModal()">✕</button>'}</div>
+   <div class="mb form">${forced === 'temp' ? '<p>You signed in with a temporary password. Please choose your own password now.</p>' : forced === 'first' ? '<p>Set a password once, then next time sign in with your Motion email + password — no email link needed.</p>' : forced === 'reset' ? '<p>Choose a new password for your Motion email.</p>' : ''}
     <label>New password (at least 8 characters)</label><input class="inp" id="np1" type="password" minlength="8" autocomplete="new-password">
     <label>Type it again</label><input class="inp" id="np2" type="password" minlength="8" autocomplete="new-password"></div>
-   <div class="mf">${forced === 'first' ? '<button class="btn" id="nplater">Later</button>' : forced === 'reset' ? '' : '<button class="btn" onclick="closeModal()">Cancel</button>'}<button class="btn pri" id="npok">Save password</button></div>`);
+   <div class="mf">${forced === 'first' ? '<button class="btn" id="nplater">Later</button>' : forced === 'reset' || forced === 'temp' ? '' : '<button class="btn" onclick="closeModal()">Cancel</button>'}<button class="btn pri" id="npok">Save password</button></div>`);
   if ($('#nplater')) $('#nplater').onclick = () => { try { sessionStorage.setItem('ct_pw_later', '1'); } catch (e) {} closeModal(); };
   $('#npok').onclick = async () => {
     const a = $('#np1').value, b2 = $('#np2').value;
     if (a.length < 8) return toast('Use at least 8 characters'); if (a !== b2) return toast('The two passwords do not match');
     $('#npok').disabled = true;
-    const { error } = await sb.auth.updateUser({ password: a, data: { pw_set: true } });
+    const { error } = await sb.auth.updateUser({ password: a, data: { pw_set: true, pw_temp: false } });
     if (error) { $('#npok').disabled = false; return toast('⚠ ' + error.message, 5000); }
     S.pwRecovery = false; closeModal(); toast('Password saved — next time sign in with email + password');
   };
@@ -130,6 +130,7 @@ function setPassword(forced) {
 async function passwordPrompt() {
   if (S.pwRecovery) return setPassword('reset');
   const { data } = await sb.auth.getUser(); const u = data?.user; if (!u) return;
+  if (u.user_metadata?.pw_temp) return setPassword('temp');
   let later = false; try { later = sessionStorage.getItem('ct_pw_later') === '1'; } catch (e) {}
   if (!u.user_metadata?.pw_set && !later) setPassword('first');
 }
@@ -200,7 +201,7 @@ function renderCode(em, type) {
    <form id="cf"><label>6-digit code from the email</label>
     <input class="inp codein" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required>
     <button class="btn pri" style="width:100%;margin-top:14px;padding:10px;justify-content:center" id="cgo">${type === 'recovery' ? 'Continue' : 'Sign in'}</button></form>
-   <p class="mut small" style="margin-top:12px">Or just click the button in the email on this device. Only the newest email works.</p>
+   <p class="mut small" style="margin-top:12px">Type the code from the <b>newest</b> email (a new code cancels older ones). Problem signing in? Ask Ravindra for a temporary password.</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" id="rs" type="button" disabled>Resend code</button><button class="btn sm" id="chg" type="button">Use a different email</button></div></div></div>`;
   const c = $('#code'); c.focus();
   c.oninput = () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); if (c.value.length === 6) $('#cf').requestSubmit(); };
@@ -212,7 +213,7 @@ function renderCode(em, type) {
   $('#chg').onclick = () => renderLogin();
   $('#cf').onsubmit = async e => { e.preventDefault(); const b = $('#cgo'); if (b.disabled) return; b.disabled = true;
     const { error } = await sb.auth.verifyOtp({ email: em, token: c.value.trim(), type });
-    if (error) { b.disabled = false; c.select(); return toast(/expired|invalid/i.test(error.message) ? '⚠ That code is not right or has expired. Use the newest email, or press Resend code.' : '⚠ ' + error.message, 7000); }
+    if (error) { b.disabled = false; c.select(); return toast(/expired|invalid/i.test(error.message) ? '⚠ That code is not right or has expired. Use the code from the newest email, or press Resend code. Still stuck? Ask Ravindra for a temporary password.' : '⚠ ' + error.message, 7000); }
     if (type === 'recovery') S.pwRecovery = true;
     boot(); };
 }

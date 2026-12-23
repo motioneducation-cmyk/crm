@@ -636,3 +636,5 @@ table.tk{font-size:14px}
 .sentbox .sbi{width:36px;height:36px;border-radius:10px;background:#22A35A;color:#fff;display:grid;place-items:center;font-size:18px;flex:none}
 .sentbox > div > b{display:block;color:#14532D;font-size:15px}.sentbox span b{color:#14532D}.sentbox span{font-size:13px;color:#166534;line-height:1.45}
 .codein{font-size:26px!important;letter-spacing:10px;text-align:center;font-weight:700;padding:12px!important}
+.tpw{margin-top:14px;padding-top:12px;border-top:1px solid #EEF0F4}.tpw b{display:block;font-size:14px}.tpw small{display:block;color:var(--mut);font-size:12px;margin:2px 0 8px}
+.tpwr{display:flex;gap:8px;flex-wrap:wrap}.tpwr .inp{flex:1;min-width:200px}
