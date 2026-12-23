@@ -11,7 +11,7 @@ Read this first if you are picking up Motion Universe (for example, in a new Cla
 Motion Universe is the start page for Motion Education employees and study centre users. It is laid out like a Chrome new-tab page. Users sign in once with a work email, then find and open any Motion app, ticket, study centre or pasted link from one search box.
 
 - **Brand:** Motion red logo, navy `#14254F`, royal `#213F7F`, orange `#E85B29`, surface `#F4F6FB`, Inter font.
-- **Shortcuts:** Motion Ticketing 360°, Motion Readiness Tower, Motion Intra 360° (link pending), Unidesk (link pending), Motion Education website and All Apps.
+- **Shortcuts:** Motion Ticketing 360°, Motion Readiness Tower, Motion Infra 360° (Motion BluePrint, catalogue id `intra`), Unidesk, Motion Education website and All Apps.
 - **Connect 360° and Quarterly Audit:** link to two Claude pages owned by Ravindra. Viewers need access to those pages in Claude. Do not copy their data (staff phone numbers and emails) into this public repo.
 - **Top bar:** Zoho Mail, Images, Life at Motion Education, the All Apps button and the user's avatar.
 - **Footer:** Google Play and App Store links, and the Customize Universe button.
@@ -77,13 +77,13 @@ The page also checks the domain in the browser before sending any email, and ref
    - Ticketing has no `?ticket=` or filter route yet.
    - The Tower supports `#cs=<centre>`, but has no step anchor.
    - Both are changes to live apps, so get approval first.
-4. **Missing links:** the Intra 360° and Unidesk URLs and their sign-in method.
+4. **Links:** Infra 360° and Unidesk links were added on 23 Dec 2026. Both keep their own sign-in.
 5. **To confirm:**
    - the Zoho Mail data centre (`mail.zoho.in` is assumed);
    - whether the store listings (Motion Learning App) are the app meant for staff;
    - an approved photo library for Images / Life at Motion (sample albums for now).
 6. **Roles:** every verified Motion address currently gets the "employee" role with all centres. Connect a staff directory for real roles and centre scope.
-7. **Other apps:** Zoho Mail, Intra 360° and Unidesk still have their own sign-ins. Connecting them to one corporate login (OIDC/SAML) is a later step.
+7. **Other apps:** Zoho Mail, Infra 360° and Unidesk still have their own sign-ins. Connecting them to one corporate login (OIDC/SAML) is a later step.
 
 ## Rules this project follows
 
