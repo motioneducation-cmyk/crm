@@ -25,6 +25,7 @@ Motion Universe is the start page for Motion Education employees and study centr
 3. The Supabase JS library: `@supabase/supabase-js@2.45.4` from jsDelivr, the same version as the Tower.
 4. `MU_CATALOGUE` is the **single app catalogue**. It drives the shortcuts, All Apps, search, link recognition and role checks, so **adding an app means adding one entry here.**
    - Logos are embedded here as `data:` PNGs.
+   - `training` (Training Module) is `coming-soon` since 24 Dec 2026 and has no link yet. At launch: set its `url`, `match` and `availability: 'live'`, move its id from `upcomingShortcuts` to `defaultShortcuts`, set `place: 'core'`, and add it to `launcher.js`.
    - Each app has `availability`: `live`, `link-pending` or `coming-soon`.
 5. `MU_SEARCH` is the search core, with no page code:
    - the domain check (`checkIdentity`);
