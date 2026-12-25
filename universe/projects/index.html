@@ -37,9 +37,13 @@ select.in{cursor:pointer}.in:disabled{opacity:.85;box-shadow:none;background:rgb
 .tools select.in{width:auto}
 .grp{margin-top:24px}.gh{display:flex;align-items:center;gap:10px;margin:0 4px 8px}.gh h2{font-size:17px;letter-spacing:-.02em;margin:0}.gh span{color:var(--mut);font-size:13px;flex:1}
 .list{list-style:none;margin:0;padding:0;border-radius:22px;background:rgba(12,20,38,.78);box-shadow:var(--rim);overflow:hidden}
-.row{display:grid;grid-template-columns:28px 34px minmax(0,1fr) auto auto auto;align-items:center;gap:10px;padding:10px 12px 10px 6px;border-top:1px solid var(--line);background:transparent;cursor:pointer}
-.row:first-child{border-top:0}.row:hover{background:rgba(120,165,255,.07)}.row.drag{background:#1A2A4E;box-shadow:0 14px 34px -10px #000;position:relative;z-index:3}
-.hd{width:28px;height:36px;border:0;background:none;color:#5F6E8E;cursor:grab;touch-action:none;border-radius:8px;padding:0;font-size:17px;line-height:1}.hd:hover{color:var(--ink)}.hd.none{visibility:hidden}
+.it{border-top:1px solid var(--line);background:transparent}.it:first-child{border-top:0}
+.row{display:grid;grid-template-columns:28px 34px minmax(0,1fr) auto auto auto auto;align-items:center;gap:10px;padding:10px 12px 10px 6px;cursor:grab;-webkit-user-select:none;user-select:none}.row:hover{background:rgba(120,165,255,.07)}
+.it.drag{background:#1A2A4E;box-shadow:0 14px 34px -10px #000,0 0 0 1.5px #5E9BFF;border-radius:14px;position:relative;z-index:3}.dragging,.dragging *{cursor:grabbing!important}.dragging .subs{display:none}
+.list:empty{min-height:54px;outline:1.5px dashed rgba(150,185,255,.3);outline-offset:-6px}
+.hd{width:28px;height:40px;border:0;background:none;color:#8291B2;cursor:grab;touch-action:none;border-radius:8px;padding:0;font-size:19px;line-height:1}.hd:hover{color:var(--ink)}
+.ex{display:inline-flex;align-items:center;gap:5px;min-height:34px;border:0;border-radius:17px;padding:0 9px 0 12px;background:rgba(150,185,255,.1);color:var(--ink2);font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.ex:hover{background:rgba(150,185,255,.2)}.ex svg{width:16px;height:16px;transition:transform .2s}.ex[aria-expanded=true] svg{transform:rotate(180deg)}
+.subs{padding:0 14px 14px 82px}.subs .li{padding:5px 0}.subs .li:first-child{border-top:1px solid var(--line)}.subs .tx{flex:1;min-width:0;border:0;background:none;padding:5px 8px;border-radius:8px;font-size:14.5px}.subs .tx:hover:not(:disabled){background:rgba(150,185,255,.08)}.subs .tx:focus{background:rgba(6,12,26,.72)}.subs .tx:disabled{opacity:1}.subs .tx.dn{opacity:.8}.subs .add .in{min-height:38px;font-size:14.5px}.subs .add .btn{min-height:38px}
 .k{width:34px;height:34px;border-radius:27%;display:grid;place-items:center;color:#fff;background:linear-gradient(165deg,var(--a),var(--b));box-shadow:inset 0 1px 1px rgba(255,255,255,.4)}
 .t{min-width:0}.t button{display:block;max-width:100%;border:0;background:none;padding:0;text-align:left;font-weight:600;font-size:15px;line-height:1.35;border-radius:6px;overflow-wrap:anywhere}.t small{color:var(--mut);font-size:12.5px;display:block;overflow-wrap:anywhere}.t i{font-style:normal;color:var(--mut);font-weight:500;margin-right:7px;font-variant-numeric:tabular-nums}
 .pr{height:4px;max-width:180px;border-radius:3px;background:rgba(150,185,255,.16);margin-top:6px;overflow:hidden}.pr b{display:block;height:100%;background:#34C759}
@@ -64,7 +68,7 @@ select.in{cursor:pointer}.in:disabled{opacity:.85;box-shadow:none;background:rgb
 .note{border-radius:14px;padding:10px 14px;font-size:13px;background:rgba(150,185,255,.09);color:var(--ink2);margin-top:10px}.err{background:rgba(255,80,70,.15);color:#FFB3AD}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:60;background:#1A2745;border-radius:18px;padding:11px 18px;box-shadow:var(--rim),0 14px 40px #000;font-size:14px;max-width:90vw}
 .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
-@media (max-width:720px){.row{grid-template-columns:24px 34px minmax(0,1fr) auto;gap:8px}.row .av{display:none}.row .pill{grid-column:3;grid-row:2;justify-self:start}.row .pin{grid-column:4;grid-row:1}.wrap{padding:18px 14px 80px}h1{font-size:26px}.dr{padding:14px 16px 60px}.top{padding:8px 14px}.top .who{display:none}}
+@media (max-width:720px){.row{grid-template-columns:28px 34px minmax(0,1fr) auto;gap:8px}.row .ex{grid-column:3/5;grid-row:2;justify-self:end;padding:0 7px 0 9px}.subs{padding:0 12px 12px 14px}.row .av{display:none}.row .pill{grid-column:3;grid-row:2;justify-self:start}.row .pin{grid-column:4;grid-row:1}.wrap{padding:18px 14px 80px}h1{font-size:26px}.dr{padding:14px 16px 60px}.top{padding:8px 14px}.top .who{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
@@ -88,7 +92,7 @@ const STATUS = ['Planned', 'In progress', 'Waiting', 'On hold', 'Completed'];
 const KIND = { project: ['Project', '#8E7BFF', '#5233C9', '<path d="M3.500 7.500a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/>'], sheet: ['Sheet', '#3BD17F', '#0E8F4A', '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.500h16M4 15h16M10 4v16"/>'],
   slides: ['Presentation', '#FFC24A', '#E07A00', '<rect x="3.500" y="4.500" width="17" height="11.500" rx="2"/><path d="M12 16v4M8.500 20h7"/>'], doc: ['Document', '#5B9BFF', '#1F4FD0', '<path d="M6.500 3.500h7l4 4v13h-11Z"/><path d="M9 11.500h6M9 15h6"/>'], task: ['Task', '#FF9A5A', '#E2471C', '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.500 12 2.500 2.500 4.500-5"/>'] };
 const svg = (p, f) => `<svg viewBox="0 0 24 24" fill="${f || 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const I = { x: svg('<path d="M6 6l12 12M18 6 6 18"/>'), pin: svg('<path d="M9 4h6l-1 6 3 3v1.500H7V13l3-3ZM12 14.500V20"/>'), link: svg('<path d="M9.500 14.500l5-5M8 12l-2 2a3.500 3.500 0 0 0 5 5l2-2M16 12l2-2a3.500 3.500 0 0 0-5-5l-2 2"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'), share: svg('<circle cx="9" cy="8.500" r="3.200"/><path d="M3.500 19a5.500 5.500 0 0 1 11 0M18 8v6M15 11h6"/>') };
+const I = { x: svg('<path d="M6 6l12 12M18 6 6 18"/>'), pin: svg('<path d="M9 4h6l-1 6 3 3v1.500H7V13l3-3ZM12 14.500V20"/>'), link: svg('<path d="M9.500 14.500l5-5M8 12l-2 2a3.500 3.500 0 0 0 5 5l2-2M16 12l2-2a3.500 3.500 0 0 0-5-5l-2 2"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'), dn: svg('<path d="m6 9.500 6 6 6-6"/>'), share: svg('<circle cx="9" cy="8.500" r="3.200"/><path d="M3.500 19a5.500 5.500 0 0 1 11 0M18 8v6M15 11h6"/>') };
 const kindIcon = k => `<span class="k" style="--a:${KIND[k][1]};--b:${KIND[k][2]}" title="${KIND[k][0]}">${svg(KIND[k][3])}</span>`;
 const pill = s => `<span class="pill s-${s.split(' ')[0]}">${s}</span>`;
 const nm = e => e.split('@')[0].split(/[._-]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
@@ -97,7 +101,7 @@ const day = d => new Date(d.length === 10 ? d + 'T00:00' : d).toLocaleDateString
 const when = d => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const linkKind = u => /docs\.google\.com\/spreadsheets|\.xlsx?($|\?)/i.test(u) ? 'sheet' : /docs\.google\.com\/presentation|\.pptx?($|\?)/i.test(u) ? 'slides' : /docs\.google\.com\/document|\.(docx?|pdf)($|\?)/i.test(u) ? 'doc' : null;
 const fixUrl = u => { u = u.trim(); if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
-const S = { me: '', canAdd: false, rows: [], prefs: {}, q: '', status: '', scope: 'all', open: null };
+const S = { me: '', canAdd: false, rows: [], prefs: {}, q: '', status: '', scope: 'all', open: null, exp: new Set() };
 let tt; const toast = m => { let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; clearTimeout(tt); tt = setTimeout(() => t.remove(), 4000); };
 const run = async q => { const { data, error } = await q; if (error) throw error; return data; };
 const say = e => { console.warn(e); toast(/row-level|permission denied/i.test(e.message || '') ? 'You do not have access to change this.' : /fetch|network/i.test(e.message || '') ? 'No connection. Your last change was not saved.' : 'Not saved: ' + (e.message || 'something went wrong')); };
@@ -136,38 +140,73 @@ function lists(list = vis()) {
   if (!list.length) { el.innerHTML = `<div class="empty"><b>${S.rows.length ? 'Nothing matches' : S.canAdd ? 'No entries yet' : 'Nothing is shared with you yet'}</b>${S.rows.length ? 'Try another search or status.' : S.canAdd ? 'Use Add to record a sheet, a presentation or a piece of work.' : 'When someone shares a project with you, it appears here.'}</div>`; return; }
   const pins = list.filter(p => pr(p.id).pinned), rest = list.filter(p => !pr(p.id).pinned), groups = [...new Set(rest.map(p => p.grp))];
   const sec = (t, xs, pin) => { const own = xs.some(p => level(p) === 3), all = S.rows.filter(p => pin ? pr(p.id).pinned : p.grp === t), d = all.filter(p => p.status === 'Completed').length;
-    return `<section class="grp"><div class="gh"><h2>${esc(pin ? 'Pinned' : t)}</h2><span>${d} of ${all.length} completed</span>${own && !pin ? `<button class="btn sm" data-sg="${esc(t)}">${I.share} Share all</button>` : ''}</div><ul class="list">${xs.map(row).join('')}</ul></section>`; };
+    return `<section class="grp"><div class="gh"><h2>${esc(pin ? 'Pinned' : t)}</h2><span>${d} of ${all.length} completed</span>${own && !pin ? `<button class="btn sm" data-sg="${esc(t)}">${I.share} Share all</button>` : ''}</div><ul class="list" ${pin ? 'data-pin="1"' : `data-g="${esc(t)}"`}>${xs.map(row).join('')}</ul></section>`; };
   el.innerHTML = (pins.length ? sec('Pinned', pins, true) : '') + groups.map(g => sec(g, rest.filter(p => p.grp === g))).join('');
-  const can = !S.q && !S.status && S.scope === 'all';
-  $$('.row', el).forEach(r => { const id = r.dataset.id, h = $('.hd', r);
-    r.onclick = e => { if (!e.target.closest('.hd,.pin,a')) openEntry(id); };
+  $$('.it', el).forEach(it => { const id = it.dataset.id, r = $('.row', it);
+    r.onclick = e => { if (!e.target.closest('.hd,.pin,.ex,a')) openEntry(id); };
+    r.onpointerdown = e => { if (!e.target.closest('.pin,.ex,a')) drag(e, it, !!e.target.closest('.hd')); };
     $('.pin', r).onclick = () => pin(id);
-    if (!can) { h.classList.add('none'); return; }
-    h.onpointerdown = e => drag(e, r);
-    h.onkeydown = e => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!d) return; e.preventDefault(); const o = d < 0 ? r.previousElementSibling : r.nextElementSibling; if (!o) return; d < 0 ? o.before(r) : o.after(r); h.focus(); saveOrder(r.parentNode); }; });
+    $('.ex', r).onclick = () => toggle(id);
+    $('.hd', r).onkeydown = e => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!d) return; e.preventDefault(); const o = d < 0 ? it.previousElementSibling : it.nextElementSibling; if (!o) return; d < 0 ? o.before(it) : o.after(it); e.target.focus(); saveOrder(); };
+    if (S.exp.has(id)) subs(id); });
   $$('[data-sg]', el).forEach(b => b.onclick = () => shareGroup(b.dataset.sg));
 }
 function row(p) {
   const x = pr(p.id), ppl = p.members, st = p.steps.length, dn = p.steps.filter(s => s.done).length;
-  const meta = [p.area, p.due ? 'Due ' + day(p.due) : p.due_note, p.responsible, st ? `${dn} of ${st} steps` : '', p.links.length ? `${p.links.length} link${p.links.length > 1 ? 's' : ''}` : '', p.owner_email !== S.me ? 'From ' + nm(p.owner_email) : ''].filter(Boolean).join(' · ');
-  return `<li class="row" data-id="${p.id}"><button class="hd" aria-label="Move ${esc(p.title)}. Use the arrow keys or drag." title="Drag to reorder">⠿</button>${kindIcon(p.kind)}
+  const meta = [p.area, p.due ? 'Due ' + day(p.due) : p.due_note, p.responsible, p.links.length ? `${p.links.length} link${p.links.length > 1 ? 's' : ''}` : '', p.owner_email !== S.me ? 'From ' + nm(p.owner_email) : ''].filter(Boolean).join(' · ');
+  const on = S.exp.has(p.id);
+  return `<li class="it" data-id="${p.id}"><div class="row"><button class="hd" aria-label="Move ${esc(p.title)}. Use the arrow keys or drag." title="Drag to reorder">⠿</button>${kindIcon(p.kind)}
     <div class="t"><button type="button">${p.ref ? `<i>${esc(p.ref)}</i>` : ''}${esc(p.title)}</button>${meta || p.priority === 'High' ? `<small>${p.priority === 'High' ? '<b style="color:#FF9A93">High priority</b>' + (meta ? ' · ' : '') : ''}${esc(meta)}</small>` : ''}${p.progress != null && p.status !== 'Completed' ? `<div class="pr" role="img" aria-label="${p.progress}% done"><b style="width:${p.progress}%"></b></div>` : ''}</div>
     <span class="av" title="${esc(ppl.map(m => m.email).join(', '))}">${ppl.slice(0, 3).map(m => `<span>${esc(ini(m.email))}</span>`).join('')}${ppl.length > 3 ? `<span>+${ppl.length - 3}</span>` : ''}</span>${pill(p.status)}
-    <button class="ib pin" aria-pressed="${!!x.pinned}" aria-label="${x.pinned ? 'Unpin' : 'Pin'} ${esc(p.title)}" title="${x.pinned ? 'Unpin' : 'Pin to top'}">${I.pin}</button></li>`;
+    <button class="ex" aria-expanded="${on}" aria-label="Subtasks of ${esc(p.title)}: ${dn} of ${st} done" title="Subtasks"><span>${st ? dn + '/' + st : level(p) > 1 ? 'Subtasks' : '0'}</span>${I.dn}</button>
+    <button class="ib pin" aria-pressed="${!!x.pinned}" aria-label="${x.pinned ? 'Unpin' : 'Pin'} ${esc(p.title)}" title="${x.pinned ? 'Unpin' : 'Pin to top'}">${I.pin}</button></div><div class="subs" ${on ? '' : 'hidden'}></div></li>`;
+}
+/* ---------- subtasks inside the list ---------- */
+const itemOf = id => $$('.it').find(x => x.dataset.id === id);
+function toggle(id) { const on = !S.exp.has(id), it = itemOf(id); on ? S.exp.add(id) : S.exp.delete(id); $('.ex', it).setAttribute('aria-expanded', on); $('.subs', it).hidden = !on; if (on) { subs(id); const f = $('.subs .add input', it); if (f && !S.rows.find(p => p.id === id).steps.length) f.focus(); } }
+function subs(id) {
+  const p = S.rows.find(x => x.id === id), it = itemOf(id); if (!p || !it) return;
+  const box = $('.subs', it), ed = level(p) >= 2, dis = ed ? '' : 'disabled', st = p.steps.length, count = () => { const n = p.steps.length; $('.ex span', it).textContent = n ? p.steps.filter(s => s.done).length + '/' + n : ed ? 'Subtasks' : '0'; };
+  count(); box.hidden = false;
+  box.innerHTML = p.steps.map(s => `<div class="li"><input type="checkbox" data-id="${s.id}" ${s.done ? 'checked' : ''} ${dis} aria-label="Done: ${esc(s.body)}"><input class="tx ${s.done ? 'dn' : ''}" data-t="${s.id}" value="${esc(s.body)}" maxlength="500" ${dis} aria-label="Subtask">${ed ? `<button class="ib" data-x="${s.id}" aria-label="Remove subtask ${esc(s.body)}">${I.x}</button>` : ''}</div>`).join('') + (ed ? '<form class="add"><input class="in" maxlength="500" placeholder="Add a subtask and press Enter" aria-label="New subtask"><button class="btn">Add</button></form>' : st ? '' : '<p class="sv">No subtasks yet.</p>');
+  const tb = () => sb.from('mu_project_steps'), one = i => p.steps.find(s => s.id === i);
+  $$('[type=checkbox]', box).forEach(c => c.onchange = async () => { try { await run(tb().update({ done: c.checked }).eq('id', c.dataset.id)); one(c.dataset.id).done = c.checked; } catch (x) { say(x); } subs(id); });
+  $$('.tx', box).forEach(t => { t.onkeydown = e => { if (e.key === 'Enter') t.blur(); }; t.onchange = async () => { const s = one(t.dataset.t), v = t.value.trim(); if (!v) { t.value = s.body; return; } try { await run(tb().update({ body: v }).eq('id', s.id)); s.body = v; toast('Saved'); } catch (x) { t.value = s.body; say(x); } }; });
+  $$('[data-x]', box).forEach(b => b.onclick = async () => { b.disabled = true; try { await run(tb().delete().eq('id', b.dataset.x)); p.steps = p.steps.filter(s => s.id !== b.dataset.x); } catch (x) { say(x); } subs(id); });
+  const f = $('form', box); if (f) f.onsubmit = async e => { e.preventDefault(); const i = $('input', f), body = i.value.trim(); if (!body || f.dataset.busy) return; f.dataset.busy = 1; try { p.steps.push(await run(tb().insert({ project_id: id, body }).select().single())); subs(id); $('form input', box).focus(); } catch (x) { delete f.dataset.busy; say(x); } };
 }
 /* ---------- pins and order (each person has their own) ---------- */
 const savePrefs = xs => run(sb.from('mu_project_prefs').upsert(xs.map(([id, v]) => { S.prefs[id] = Object.assign({ pinned: false, pos: null }, S.prefs[id], v); return { email: S.me, project_id: id, pinned: S.prefs[id].pinned, pos: S.prefs[id].pos }; }), { onConflict: 'email,project_id' })).catch(say);
 function pin(id) { const on = !pr(id).pinned; savePrefs([[id, { pinned: on }]]); lists(); toast(on ? 'Pinned to the top' : 'Unpinned'); }
-function saveOrder(ul) { const ids = $$('.row', ul).map(r => r.dataset.id), base = Math.min(0, ...ids.map(i => pr(i).pos ?? 0)); return savePrefs(ids.map((id, i) => [id, { pos: base + i }])); }
-function drag(e, r) {
-  if (e.button) return; e.preventDefault();
-  const ul = r.parentNode, ids = () => $$('.row', ul).map(x => x.dataset.id).join(), was = ids(); r.classList.add('drag');
-  // listen on the window: moving the row in the list would end a pointer capture
-  const move = m => { const next = $$('.row', ul).find(o => { if (o === r) return false; const b = o.getBoundingClientRect(); return m.clientY < b.top + b.height / 2; }) || null;
-    if (next !== r.nextElementSibling) ul.insertBefore(r, next);
-    if (m.clientY < 90) scrollBy(0, -12); else if (m.clientY > innerHeight - 50) scrollBy(0, 12); };
-  const end = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); r.classList.remove('drag'); if (ids() !== was) saveOrder(ul); };
-  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+const sections = xs => { const pins = xs.filter(p => pr(p.id).pinned), rest = xs.filter(p => !pr(p.id).pinned); return pins.concat([...new Set(rest.map(p => p.grp))].flatMap(g => rest.filter(p => p.grp === g))).map(p => p.id); };
+// one order for the whole page, so moving an entry never moves its group; entries hidden by a filter keep their place
+function saveOrder() { const seen = $$('.it').map(r => r.dataset.id), on = new Set(seen), full = sections([...S.rows].sort(order)); let k = 0; return savePrefs(full.map(id => on.has(id) ? seen[k++] : id).map((id, i) => [id, { pos: i }])); }
+async function drop(it) {
+  const id = it.dataset.id, p = S.rows.find(x => x.id === id), ul = it.parentNode, g = ul.dataset.g, x = pr(id);
+  S.prefs[id] = Object.assign({ pos: null }, x, { pinned: !!ul.dataset.pin });
+  const was = p.grp; if (g != null) p.grp = g;
+  const saved = saveOrder(); lists();
+  if (p.grp !== was) { try { await run(sb.from('mu_projects').update({ grp: g }).eq('id', id).select().single()); toast('Moved to ' + g); } catch (e) { p.grp = was; lists(); say(e); } }
+  else if (!!x.pinned !== !!ul.dataset.pin) toast(ul.dataset.pin ? 'Pinned to the top' : 'Unpinned');
+  return saved;
+}
+function drag(e, it, handle) {
+  if (e.button || (e.pointerType !== 'mouse' && !handle)) return; // on touch screens the dots start a drag, the rest scrolls
+  const p = S.rows.find(x => x.id === it.dataset.id), home = it.parentNode, next0 = it.nextElementSibling, y0 = e.clientY, el = $('#lists'); let on = false, y = y0, raf = 0;
+  const start = () => { on = true; it.classList.add('drag'); document.body.classList.add('dragging'); const tick = () => { if (y < 100) scrollBy(0, -9); else if (y > innerHeight - 60) scrollBy(0, 9); place(); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); };
+  const place = () => {
+    const can = $$('.list', el).filter(u => u === home || u.dataset.pin || (level(p) >= 2 && (!home.dataset.pin || u.dataset.g)) || u.dataset.g === p.grp);
+    const far = u => { const b = u.getBoundingClientRect(); return y < b.top ? b.top - y : y > b.bottom ? y - b.bottom : 0; };
+    const ul = can.reduce((a, b) => far(b) < far(a) ? b : a, home);
+    const next = $$('.it', ul).find(o => { if (o === it) return false; const b = o.getBoundingClientRect(); return y < b.top + b.height / 2; }) || null;
+    if (it.parentNode !== ul || next !== it.nextElementSibling) ul.insertBefore(it, next); };
+  const move = m => { y = m.clientY; if (!on && Math.abs(y - y0) > 5) start(); if (on) { m.preventDefault(); place(); } };
+  const end = m => { ['pointermove', 'pointerup', 'pointercancel'].forEach(t => removeEventListener(t, t === 'pointermove' ? move : end)); if (!on) return;
+    cancelAnimationFrame(raf); it.classList.remove('drag'); document.body.classList.remove('dragging');
+    const stop = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 60); // the release is not a click
+    if (m.type === 'pointercancel') { home.insertBefore(it, next0); return; }
+    if (it.parentNode !== home || it.nextElementSibling !== next0) drop(it); };
+  addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
 }
 /* ---------- dialogs ---------- */
 let back = null;
@@ -230,7 +269,7 @@ async function openEntry(id) {
     <div><label for="f-kind">Type</label><select class="in" id="f-kind" data-f="kind" ${dis}>${opts(KO, p.kind)}</select></div><div><label for="f-grp">Group</label><input class="in" id="f-grp" data-f="grp" list="gl" maxlength="80" value="${esc(p.grp)}" ${dis}>${groupsList()}</div></div>
     <div class="f"><label for="f-det">Details</label><textarea class="in" id="f-det" data-f="details" maxlength="8000" ${dis}>${esc(p.details)}</textarea></div>
     <h3>Links</h3><div id="links"></div>${ed ? `<form class="add" id="lf"><input class="in" id="l1" inputmode="url" placeholder="Paste a link" aria-label="Link"><input class="in" id="l2" maxlength="200" placeholder="Name" aria-label="Link name"><button class="btn">Add</button></form><div class="note">Google files keep their own sharing. Give people access in Google Drive too.</div>` : ''}
-    <h3>Steps</h3><div id="steps"></div>${ed ? `<form class="add" id="sf"><input class="in" id="s1" maxlength="500" placeholder="Add a step" aria-label="New step"><button class="btn">Add</button></form>` : ''}
+    <h3>Subtasks</h3><div id="steps"></div>${ed ? `<form class="add" id="sf"><input class="in" id="s1" maxlength="500" placeholder="Add a subtask" aria-label="New subtask"><button class="btn">Add</button></form>` : ''}
     <h3>People with access</h3><div class="pp" id="ppl"></div>${L === 3 ? `<form class="add" id="pf"><input class="in" id="p1" type="email" list="pl" placeholder="name@motion.ac.in" aria-label="Email">${peopleList()}<select class="in" id="p2" aria-label="They can"><option value="view">Can view</option><option value="edit">Can edit</option></select><button class="btn pri">Share</button></form><div id="pe" role="alert"></div><button class="btn sm" id="cm" style="margin-top:10px">Copy message to send them</button>` : ''}
     <h3>Notes and activity</h3>${ed ? `<form id="nf"><textarea class="in" id="n1" maxlength="4000" placeholder="Write what happened, a decision or the next action" aria-label="New note"></textarea><div class="foot" style="margin:8px 0 12px"><button class="btn">Add note</button></div></form>` : ''}<div class="lg" id="log"><small>Loading…</small></div>
     ${L === 3 ? '<div class="foot" style="justify-content:flex-start"><button class="btn dang" id="del">Delete entry</button></div>' : p.members.some(m => m.email === S.me) ? '<div class="foot" style="justify-content:flex-start"><button class="btn dang" id="leave">Remove from my list</button></div>' : ''}</div>`);
@@ -249,7 +288,7 @@ async function openEntry(id) {
   const act = fn => async e => { e.preventDefault(); const b = e.submitter; if (b) b.disabled = true; try { await fn(); } catch (x) { say(x); } if (b && b.isConnected) b.disabled = false; };
   const links = () => { $('#links').innerHTML = p.links.map(l => `<div class="li">${kindIcon(linkKind(l.url) || 'doc')}<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}<small>${esc(new URL(l.url).hostname)}</small></a>${ed ? `<button class="ib" data-id="${l.id}" aria-label="Remove link ${esc(l.title)}">${I.x}</button>` : ''}</div>`).join('') || '<p class="sub">No links yet.</p>';
     $$('#links [data-id]').forEach(b => b.onclick = act(async () => { await run(sb.from('mu_project_links').delete().eq('id', b.dataset.id)); p.links = p.links.filter(l => l.id !== b.dataset.id); links(); })); };
-  const steps = () => { $('#steps').innerHTML = p.steps.map(s => `<div class="li"><label><input type="checkbox" data-id="${s.id}" ${s.done ? 'checked' : ''} ${dis}><span class="${s.done ? 'dn' : ''}">${esc(s.body)}</span></label>${ed ? `<button class="ib" data-x="${s.id}" aria-label="Remove step ${esc(s.body)}">${I.x}</button>` : ''}</div>`).join('') || '<p class="sub">No steps yet.</p>';
+  const steps = () => { $('#steps').innerHTML = p.steps.map(s => `<div class="li"><label><input type="checkbox" data-id="${s.id}" ${s.done ? 'checked' : ''} ${dis}><span class="${s.done ? 'dn' : ''}">${esc(s.body)}</span></label>${ed ? `<button class="ib" data-x="${s.id}" aria-label="Remove subtask ${esc(s.body)}">${I.x}</button>` : ''}</div>`).join('') || '<p class="sub">No subtasks yet.</p>';
     $$('#steps [type=checkbox]').forEach(c => c.onchange = async () => { const s = p.steps.find(y => y.id === c.dataset.id); try { await run(sb.from('mu_project_steps').update({ done: c.checked }).eq('id', s.id)); s.done = c.checked; } catch (x) { say(x); } steps(); });
     $$('#steps [data-x]').forEach(b => b.onclick = act(async () => { await run(sb.from('mu_project_steps').delete().eq('id', b.dataset.x)); p.steps = p.steps.filter(s => s.id !== b.dataset.x); steps(); })); };
   const people = () => { $('#ppl').innerHTML = `<div class="li"><span class="p">${esc(ini(p.owner_email))}</span><div>${esc(nm(p.owner_email))}<small>${esc(p.owner_email)}</small></div><span class="sv">Owner</span></div>` + p.members.map(m => `<div class="li"><span class="p">${esc(ini(m.email))}</span><div>${esc(nm(m.email))}<small>${esc(m.email)}</small></div>${L === 3 ? `<select class="in" style="width:auto;min-height:36px;padding:4px 10px;font-size:13.5px" data-r="${esc(m.email)}" aria-label="Access for ${esc(m.email)}">${opts([['view', 'Can view'], ['edit', 'Can edit']], m.role)}</select><button class="ib" data-x="${esc(m.email)}" aria-label="Remove ${esc(m.email)}">${I.x}</button>` : `<span class="sv">${m.role === 'edit' ? 'Can edit' : 'Can view'}</span>`}</div>`).join('');
@@ -280,7 +319,7 @@ async function boot() {
 }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.replace('../'); });
 addEventListener('hashchange', () => { const h = hashId(); if (h && h !== S.open) openEntry(h); });
-document.addEventListener('visibilitychange', async () => { if (document.hidden || !S.me || $('#sh') || (document.activeElement && document.activeElement.id === 'q')) return; try { await load(); render(); } catch (e) {} });
+document.addEventListener('visibilitychange', async () => { if (document.hidden || !S.me || $('#sh') || $('.dragging') || (document.activeElement && document.activeElement.matches('input'))) return; try { await load(); render(); } catch (e) {} });
 boot();
 })();
 </script>
