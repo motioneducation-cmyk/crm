@@ -15,8 +15,6 @@
     ['universe', 'Motion Universe', 'https://motioneducation-cmyk.github.io/crm/universe/', 'flag', '#2B3F78', '#070D1F'],
     ['ticketing', 'Ticketing 360°', 'https://motioneducation-cmyk.github.io/crm/', 'ticket2', '#FF9A5A', '#E2471C'],
     ['readiness', 'Readiness Tower', 'https://motioneducation-cmyk.github.io/crm/control-tower/', 'tower', '#5B9BFF', '#1F4FD0'],
-    ['connect', 'Connect 360°', 'https://claude.ai/artifact/1nKmw7y4CfAzVGet1vdUrd', 'connect', '#5BDB7B', '#1E9E48'],
-    ['audit', 'Quarterly Audit', 'https://claude.ai/artifact/CMD1J65aZZDTzMK4r7akTw', 'folder', '#7C93FF', '#3448C5'],
     ['infra', 'Infra 360°', 'https://motioneducation-cmyk.github.io/crm/blueprint/', 'blueprint', '#8E7BFF', '#5233C9'],
     ['unidesk', 'Unidesk', 'https://mis.mescray001.com/Tracker', 'unidesk', '#33D1B0', '#0B8C86'],
     ['website', 'Motion Website', 'https://motion.ac.in/', 'flag', '#FF4A50', '#D30812'],

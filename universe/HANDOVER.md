@@ -12,7 +12,7 @@ Motion Universe is the start page for Motion Education employees and study centr
 
 - **Brand:** Motion red logo, navy `#14254F`, royal `#213F7F`, orange `#E85B29`, surface `#F4F6FB`, Inter font.
 - **Shortcuts:** Motion Ticketing 360°, Motion Readiness Tower, Motion Infra 360° (Motion BluePrint, catalogue id `intra`), Unidesk, Motion Education website and All Apps.
-- **Connect 360° and Quarterly Audit:** link to two Claude pages owned by Ravindra. Viewers need access to those pages in Claude. Do not copy their data (staff phone numbers and emails) into this public repo.
+- **Coming soon (since 25 Dec 2026):** Motion Connect 360°, Motion Quarterly Audit, Motion.Store, Training Module and Life at Motion Education. Each opens an "under development" note. Working drafts of Connect 360° and Quarterly Audit are private Claude pages owned by Ravindra. Never copy their data (staff phone numbers and emails) into this public repo. The Images section was removed.
 - **Top bar:** Zoho Mail, Images, Life at Motion Education, the All Apps button and the user's avatar.
 - **Footer:** Google Play and App Store links, and the Customize Universe button.
 
