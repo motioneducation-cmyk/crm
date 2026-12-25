@@ -13,7 +13,8 @@ Motion Universe is the start page for Motion Education employees and study centr
 - **Brand:** Motion red logo, navy `#14254F`, royal `#213F7F`, orange `#E85B29`, surface `#F4F6FB`, Inter font.
 - **Shortcuts:** Motion Ticketing 360°, Motion Readiness Tower, Motion Infra 360° (Motion BluePrint, catalogue id `intra`), Unidesk, Motion Education website and All Apps.
 - **Coming soon (since 25 Dec 2026):** Motion Connect 360°, Motion Quarterly Audit, Motion.Store, Training Module and Life at Motion Education. Each opens an "under development" note. Working drafts of Connect 360° and Quarterly Audit are private Claude pages owned by Ravindra. Never copy their data (staff phone numbers and emails) into this public repo. The Images section was removed.
-- **Top bar:** Zoho Mail, Images, Life at Motion Education, the All Apps button and the user's avatar.
+- **Projects (`projects/index.html`):** sheets, decks, documents, tasks and projects as entries, each with status, links, steps, notes, an automatic activity log and its own people (view or edit). Pins and order are per person. Rules and tables: `sql/projects.sql`, same Supabase project as the Tower. Only Super Admins can add entries. The entries live only in the database: never put them in this repo.
+- **Top bar:** Zoho Mail, Life at Motion Education (Soon), the All Apps button and the user's avatar.
 - **Footer:** Google Play and App Store links, and the Customize Universe button.
 
 ## How the file is organised
@@ -42,7 +43,6 @@ Motion Universe is the start page for Motion Education employees and study centr
    - search results (keyboard: Ctrl/Cmd+K, arrow keys, Enter, Esc);
    - All Apps, Customize (pin, hide, reorder, per user), account menu and sign-out;
    - Integration status table;
-   - gallery with sample albums.
 
 **Look (iOS style):** the `iOS look` CSS block holds the glass controls, app icons and apps panel. `TINT` sets each app's icon colours, `appIcon()` draws the icon, and `appsPanel()` is the Chrome-style apps menu. The page is always dark (space theme): `scene()` draws the stars and Earth, `lockup()` draws the official logo (paths from `Motion_Logo.pdf`, tagline reversed to white) with the word Universe on the same baseline. The opening animation is the `opening motion` CSS block; it plays when the page opens and is off for people who choose reduced motion. `earth.webp` and `earth-s.webp` (phones) were rendered for this page and must stay next to `index.html`.
 
@@ -82,7 +82,7 @@ The page checks this in the browser before sending any email, and refuses entry 
 5. **To confirm:**
    - the Zoho Mail data centre (`mail.zoho.in` is assumed);
    - whether the store listings (Motion Learning App) are the app meant for staff;
-   - an approved photo library for Images / Life at Motion (sample albums for now).
+   - content for Life at Motion Education.
 6. **Roles:** every verified Motion address currently gets the "employee" role with all centres. Connect a staff directory for real roles and centre scope.
 7. **Other apps:** Zoho Mail, Infra 360° and Unidesk still have their own sign-ins. Connecting them to one corporate login (OIDC/SAML) is a later step.
 

@@ -550,6 +550,15 @@ window.MU_AUTH_CONFIG = {
         roles: ['employee', 'admin'], auth: 'unknown', sso: 'pending', place: 'upcoming'
       },
       {
+        id: 'projects', name: 'Projects',
+        aliases: ['My projects', 'Tasks', 'Action plan', 'Leadership review', 'Shared sheets', 'Notes'],
+        icon: 'projects',
+        description: 'Sheets, presentations and ongoing work, shared with the right people.',
+        url: 'https://motioneducation-cmyk.github.io/crm/universe/projects/', match: [{ host: 'motioneducation-cmyk.github.io', path: '/crm/universe/projects' }],
+        availability: 'live',
+        roles: ['employee', 'centre_user', 'admin'], auth: 'supabase-email', sso: 'shared', place: 'core'
+      },
+      {
         id: 'store', name: 'Motion.Store',
         aliases: ['Store', 'Motion Store', 'Material ordering', 'Order kits', 'Kits', 'Study material'],
         icon: 'store',
@@ -587,7 +596,7 @@ window.MU_AUTH_CONFIG = {
       }
     ],
     // Default first-row order. Users can pin, hide and reorder; "Restore defaults" returns here.
-    defaultShortcuts: ['ticketing', 'readiness', 'intra', 'unidesk', 'website', 'allapps'],
+    defaultShortcuts: ['ticketing', 'readiness', 'intra', 'projects', 'unidesk', 'website', 'allapps'],
     upcomingShortcuts: ['connect', 'audit', 'store', 'training'],
     // Approved public links used when the media feed is unavailable (curated fallback).
     approvedLinks: [
@@ -1165,6 +1174,7 @@ window.MU_AUTH_CONFIG = {
     people: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/>',
     connect: '<path d="M6.5 4h3l1.5 4-2 1.3a9 9 0 0 0 5.7 5.7L16 13l4 1.5v3A2.5 2.5 0 0 1 17.5 20 14 14 0 0 1 4 6.5 2.5 2.5 0 0 1 6.5 4Z"/><path d="M15 4.5a5 5 0 0 1 4.5 4.5"/>',
     store: '<path d="M4.500 10v9.500h15V10"/><path d="M3 9.500 5 4.500h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/><path d="M9.500 19.500v-5h5v5"/>',
+    projects: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8v8M12 8v5M16 8v6.500"/>',
     training: '<path d="M12 4.5 2.5 9 12 13.5 21.5 9Z"/><path d="M6.5 11v4.7c0 1.3 2.5 2.8 5.5 2.8s5.500-1.500 5.500-2.800V11M21.500 9v5.500"/>',
     folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="m9 13.5 2 2 4-4"/>',
     play: '<path d="M6 4.5v15l13-7.5Z"/>',
@@ -1225,7 +1235,7 @@ let starT; addEventListener('resize', () => { clearTimeout(starT); starT = setTi
 /* ---------- app icons ---------- */
 const TINT = { ticketing: ['#FF9A5A', '#E2471C'], readiness: ['#5B9BFF', '#1F4FD0'], intra: ['#8E7BFF', '#5233C9'], unidesk: ['#33D1B0', '#0B8C86'], website: ['#FF4A50', '#D30812'],
   allapps: ['#8290AE', '#3E4C6E'], zohomail: ['#4FC3FF', '#0A7BE0'], life: ['#FF7FA8', '#DB2D6C'], connect: ['#5BDB7B', '#1E9E48'], audit: ['#7C93FF', '#3448C5'],
-  playstore: ['#3BD17F', '#0E8F62'], appstore: ['#3FB6FF', '#1466E8'], training: ['#FFC24A', '#E07A00'], store: ['#FF8A73', '#D9402A'] };
+  playstore: ['#3BD17F', '#0E8F62'], appstore: ['#3FB6FF', '#1466E8'], training: ['#FFC24A', '#E07A00'], projects: ['#4FC3FF', '#0A5BD0'], store: ['#FF8A73', '#D9402A'] };
 const FLAG = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE4MDEgMCAyNTAgNDIwIiBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE4MDEgMCkgc2NhbGUoMC45OTYwIDAuOTk3NikiIGQ9Ik0xNDIgMjAwYzAgNSAwIDEwLTEgMTQgMTYgMiAzNSA3IDUzIDIxIDkgOCAxNiAxNyAyMCAyN2wtMjYgMTVjLTQtOC05LTE0LTE1LTE5LTExLTktMjUtMTMtMzYtMTMtMTEgNDktNDMgODktMTAzIDExNXYtMzVjNTQtMjUgNzYtNzEgNzYtMTE2LTI1IDYtNDMgMjctNDYgNTNoLTMyYzAtNDIgNDEtODAgNzMtODQgNC0xIDI5LTcgMzItOSAzNS0xMyA0OC00NCA0Ni04MWwzMS0xNmMxIDggMSAxNyAxIDI3IDAgNTQtMjcgODYtNzMgOTl6TTE0MiAyMDB6TTEzMSA5NWMxNiAwIDI5IDE0IDI5IDMwIDAgMTUtMTMgMjgtMjkgMjgtMTUgMC0yOC0xMy0yOC0yOCAwLTE2IDEzLTMwIDI4LTMwek0xMzEgOTV6TTAgMTM1djI4NGwyNDktMTM1di0yODR6Ii8+PC9zdmc+';
 const appIcon = (a, cls = '') => { const c = TINT[a.id]; return `<span class="app ${cls}${a.availability === 'coming-soon' ? ' off' : ''}"${c ? ` style="--c1:${c[0]};--c2:${c[1]}"` : ''}>${a.id === 'website' ? `<img src="${FLAG}" alt="">` : a.id === 'ticketing' ? icon('ticket2', 'big') : icon(a.icon)}</span>`; };
 

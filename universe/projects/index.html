@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects · Motion Universe</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#050A16">
+<link rel="icon" href="https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w192">
+<link rel="apple-touch-icon" href="https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w180">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050A16;--card:#0C1426;--card2:#121D36;--ink:#F3F6FD;--ink2:#C6D0E4;--mut:#93A0BA;--line:rgba(160,190,255,.14);--blue:#3E8BFF;--red:#EC1E27;
+--glass:rgba(22,34,62,.62);--rim:inset 0 1px 0 rgba(190,214,255,.20),inset 0 0 0 1px rgba(150,185,255,.11);--focus:0 0 0 2px #050A16,0 0 0 4px #5E9BFF;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:radial-gradient(60vw 50vh at 100% 0,rgba(24,80,190,.26),transparent 70%),radial-gradient(50vw 50vh at 0 100%,rgba(16,58,140,.24),transparent 70%),var(--bg);background-attachment:fixed;color:var(--ink);font:400 15px/1.5 -apple-system,"SF Pro Text",Inter,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:-.005em}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:#9CC2FF}
+:focus{outline:none}:focus-visible{box-shadow:var(--focus)!important}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 20px;background:rgba(5,10,22,.78);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:1px solid var(--line)}
+.top a.home{display:flex;align-items:baseline;gap:7px;text-decoration:none;color:var(--red);font-weight:700;font-size:17px;letter-spacing:-.02em;border-radius:8px}
+.top a.home span{color:var(--ink)}.top .sp{flex:1}.top .who{font-size:13px;color:var(--mut)}
+.wrap{max-width:1120px;margin:0 auto;padding:26px 20px 90px}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.03em;margin:0}.sub{color:var(--mut);margin:6px 0 0}
+.head{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}.head>div{flex:1 1 320px}
+.btn{white-space:nowrap;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 17px;border:0;border-radius:20px;background:var(--glass);box-shadow:var(--rim);font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;transition:transform .15s,background .15s}
+.btn:hover{background:rgba(40,60,104,.7)}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.5;cursor:default}
+.btn.pri{background:linear-gradient(180deg,#3E8BFF,#1557DB);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 22px -6px rgba(46,122,255,.7)}.btn.sm{min-height:34px;padding:0 13px;font-size:13px}
+.btn.dang{color:#FF9A93}
+.ib{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--mut);flex:none}.ib:hover{background:rgba(150,185,255,.14);color:var(--ink)}.ib svg,.k svg,.btn svg{width:18px;height:18px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 14px}
+.st{border:0;border-radius:18px;padding:10px 16px;background:var(--glass);box-shadow:var(--rim);text-align:left;font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px}
+.st b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}.st[aria-pressed=true]{background:linear-gradient(180deg,#2C62C4,#1A3F8C);color:#fff}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}.tools input{flex:1 1 240px}
+.in{width:100%;min-height:42px;border:0;border-radius:14px;padding:9px 14px;background:rgba(6,12,26,.72);box-shadow:inset 0 0 0 1px rgba(150,185,255,.18);font-size:15px}
+select.in{cursor:pointer}.in:disabled{opacity:.85;box-shadow:none;background:rgba(150,185,255,.06);cursor:default}textarea.in{min-height:92px;resize:vertical}
+.tools select.in{width:auto}
+.grp{margin-top:24px}.gh{display:flex;align-items:center;gap:10px;margin:0 4px 8px}.gh h2{font-size:17px;letter-spacing:-.02em;margin:0}.gh span{color:var(--mut);font-size:13px;flex:1}
+.list{list-style:none;margin:0;padding:0;border-radius:22px;background:rgba(12,20,38,.78);box-shadow:var(--rim);overflow:hidden}
+.row{display:grid;grid-template-columns:28px 34px minmax(0,1fr) auto auto auto;align-items:center;gap:10px;padding:10px 12px 10px 6px;border-top:1px solid var(--line);background:transparent;cursor:pointer}
+.row:first-child{border-top:0}.row:hover{background:rgba(120,165,255,.07)}.row.drag{background:#1A2A4E;box-shadow:0 14px 34px -10px #000;position:relative;z-index:3}
+.hd{width:28px;height:36px;border:0;background:none;color:#5F6E8E;cursor:grab;touch-action:none;border-radius:8px;padding:0;font-size:17px;line-height:1}.hd:hover{color:var(--ink)}.hd.none{visibility:hidden}
+.k{width:34px;height:34px;border-radius:27%;display:grid;place-items:center;color:#fff;background:linear-gradient(165deg,var(--a),var(--b));box-shadow:inset 0 1px 1px rgba(255,255,255,.4)}
+.t{min-width:0}.t button{display:block;max-width:100%;border:0;background:none;padding:0;text-align:left;font-weight:600;font-size:15px;line-height:1.35;border-radius:6px;overflow-wrap:anywhere}.t small{color:var(--mut);font-size:12.5px;display:block;overflow-wrap:anywhere}.t i{font-style:normal;color:var(--mut);font-weight:500;margin-right:7px;font-variant-numeric:tabular-nums}
+.pr{height:4px;max-width:180px;border-radius:3px;background:rgba(150,185,255,.16);margin-top:6px;overflow:hidden}.pr b{display:block;height:100%;background:#34C759}
+.pill{display:inline-flex;align-items:center;border-radius:14px;padding:4px 11px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.s-Planned{background:rgba(150,170,210,.18);color:#C9D5EE}.s-In{background:rgba(62,139,255,.22);color:#A9CCFF}.s-Waiting{background:rgba(255,176,46,.18);color:#FFCB72}.s-On{background:rgba(190,150,255,.18);color:#D4BDFF}.s-Completed{background:rgba(52,199,89,.18);color:#86E8A0}
+.av{display:flex}.av span,.pp .p{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:linear-gradient(160deg,#3E8BFF,#123C96);color:#fff;flex:none}.av span+span{margin-left:-8px;box-shadow:0 0 0 2px var(--card)}
+.pin[aria-pressed=true]{color:#FFC24A}
+.empty{padding:44px 20px;text-align:center;color:var(--mut);border-radius:22px;background:rgba(12,20,38,.6);box-shadow:var(--rim);margin-top:20px}.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.shade{position:fixed;inset:0;z-index:40;background:rgba(0,3,10,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;justify-content:flex-end;animation:f .2s}
+.shade.mid{align-items:center;justify-content:center;padding:16px}
+.dr{width:min(600px,100%);height:100%;overflow:auto;background:#0A1122;box-shadow:-20px 0 60px #000;padding:18px 24px 60px;animation:s .28s var(--ease)}
+.dlg{width:min(480px,100%);max-height:92vh;overflow:auto;border-radius:28px;background:#0C1426;box-shadow:var(--rim),0 30px 80px #000;padding:22px 24px}
+@keyframes f{from{opacity:0}}@keyframes s{from{transform:translateX(40px);opacity:0}}
+.bar{display:flex;align-items:center;gap:6px;margin:0 -8px 12px}.bar .sp{flex:1}.sv{font-size:12.5px;color:var(--mut)}
+.dr h3{font-size:15px;margin:26px 0 10px;letter-spacing:-.01em}label{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin:0 0 5px}
+.ti{font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.25;min-height:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.f{margin-top:12px}
+.li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line)}.li:first-child{border-top:0}.li>div,.li>a,.li>label{flex:1;min-width:0;overflow-wrap:anywhere;margin:0}.li label{font-size:15px;font-weight:400;color:var(--ink);display:flex;gap:10px;align-items:flex-start}.li small{display:block;color:var(--mut);font-size:12.5px}
+.li input[type=checkbox]{width:20px;height:20px;accent-color:#34C759;margin:1px 0 0;flex:none}.dn{text-decoration:line-through;color:var(--mut)}
+.add{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.add .in{flex:1 1 170px}.add select.in{flex:0 0 auto;width:auto}
+.lg{border-left:2px solid var(--line);margin-left:6px;padding-left:16px}.lg div{padding:7px 0;overflow-wrap:anywhere;white-space:pre-wrap}.lg .a{color:var(--mut);font-size:13.5px}.lg small{display:block;color:var(--mut);font-size:12px;white-space:normal}
+.note{border-radius:14px;padding:10px 14px;font-size:13px;background:rgba(150,185,255,.09);color:var(--ink2);margin-top:10px}.err{background:rgba(255,80,70,.15);color:#FFB3AD}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:60;background:#1A2745;border-radius:18px;padding:11px 18px;box-shadow:var(--rim),0 14px 40px #000;font-size:14px;max-width:90vw}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+@media (max-width:720px){.row{grid-template-columns:24px 34px minmax(0,1fr) auto;gap:8px}.row .av{display:none}.row .pill{grid-column:3;grid-row:2;justify-self:start}.row .pin{grid-column:4;grid-row:1}.wrap{padding:18px 14px 80px}h1{font-size:26px}.dr{padding:14px 16px 60px}.top{padding:8px 14px}.top .who{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+</head>
+<body>
+<header class="top"><a class="home" href="../">Motion <span>Universe</span></a><span class="sp"></span><span class="who" id="who"></span></header>
+<main class="wrap" id="app"><div class="empty">Loading…</div></main>
+<div id="layer"></div>
+<script>
+/*
+ * Motion Universe · Projects. Every sheet, deck, document, task or project is one entry with its own people.
+ * Data and access rules live in the database (universe/sql/projects.sql). Nothing private is in this file.
+ * Sign-in is Universe's own: without a session the page goes to ../#open-projects and comes back.
+ */
+(() => {
+'use strict';
+const sb = window.supabase.createClient('https://namzpdkocxmgoxkqjizf.supabase.co', 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm', { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'implicit' } });
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const STATUS = ['Planned', 'In progress', 'Waiting', 'On hold', 'Completed'];
+const KIND = { project: ['Project', '#8E7BFF', '#5233C9', '<path d="M3.500 7.500a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/>'], sheet: ['Sheet', '#3BD17F', '#0E8F4A', '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.500h16M4 15h16M10 4v16"/>'],
+  slides: ['Presentation', '#FFC24A', '#E07A00', '<rect x="3.500" y="4.500" width="17" height="11.500" rx="2"/><path d="M12 16v4M8.500 20h7"/>'], doc: ['Document', '#5B9BFF', '#1F4FD0', '<path d="M6.500 3.500h7l4 4v13h-11Z"/><path d="M9 11.500h6M9 15h6"/>'], task: ['Task', '#FF9A5A', '#E2471C', '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.500 12 2.500 2.500 4.500-5"/>'] };
+const svg = (p, f) => `<svg viewBox="0 0 24 24" fill="${f || 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I = { x: svg('<path d="M6 6l12 12M18 6 6 18"/>'), pin: svg('<path d="M9 4h6l-1 6 3 3v1.500H7V13l3-3ZM12 14.500V20"/>'), link: svg('<path d="M9.500 14.500l5-5M8 12l-2 2a3.500 3.500 0 0 0 5 5l2-2M16 12l2-2a3.500 3.500 0 0 0-5-5l-2 2"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'), share: svg('<circle cx="9" cy="8.500" r="3.200"/><path d="M3.500 19a5.500 5.500 0 0 1 11 0M18 8v6M15 11h6"/>') };
+const kindIcon = k => `<span class="k" style="--a:${KIND[k][1]};--b:${KIND[k][2]}" title="${KIND[k][0]}">${svg(KIND[k][3])}</span>`;
+const pill = s => `<span class="pill s-${s.split(' ')[0]}">${s}</span>`;
+const nm = e => e.split('@')[0].split(/[._-]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+const ini = e => nm(e).split(' ').slice(0, 2).map(w => w[0]).join('');
+const day = d => new Date(d.length === 10 ? d + 'T00:00' : d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const when = d => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const linkKind = u => /docs\.google\.com\/spreadsheets|\.xlsx?($|\?)/i.test(u) ? 'sheet' : /docs\.google\.com\/presentation|\.pptx?($|\?)/i.test(u) ? 'slides' : /docs\.google\.com\/document|\.(docx?|pdf)($|\?)/i.test(u) ? 'doc' : null;
+const fixUrl = u => { u = u.trim(); if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
+const S = { me: '', canAdd: false, rows: [], prefs: {}, q: '', status: '', scope: 'all', open: null };
+let tt; const toast = m => { let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; clearTimeout(tt); tt = setTimeout(() => t.remove(), 4000); };
+const run = async q => { const { data, error } = await q; if (error) throw error; return data; };
+const say = e => { console.warn(e); toast(/row-level|permission denied/i.test(e.message || '') ? 'You do not have access to change this.' : /fetch|network/i.test(e.message || '') ? 'No connection. Your last change was not saved.' : 'Not saved: ' + (e.message || 'something went wrong')); };
+const level = p => p.owner_email === S.me ? 3 : (p.members.find(m => m.email === S.me) || {}).role === 'edit' ? 2 : 1;
+const pr = id => S.prefs[id] || {};
+const linkTo = id => location.origin + location.pathname + '#p-' + id;
+
+async function load() {
+  const [rows, prefs] = await Promise.all([
+    run(sb.from('mu_projects').select('*, members:mu_project_members(email,role), links:mu_project_links(id,title,url,created_at), steps:mu_project_steps(id,body,done,created_at)').eq('archived', false)),
+    run(sb.from('mu_project_prefs').select('project_id,pinned,pos'))]);
+  const by = (a, b) => a.created_at < b.created_at ? -1 : 1;
+  rows.forEach(r => { r.links.sort(by); r.steps.sort(by); r.members.sort((a, b) => a.email < b.email ? -1 : 1); });
+  S.rows = rows; S.prefs = Object.fromEntries(prefs.map(p => [p.project_id, p]));
+}
+const order = (a, b) => { const x = pr(a.id).pos, y = pr(b.id).pos; if (x != null || y != null) return (x ?? 1e9) - (y ?? 1e9) || (a.ref || '~').localeCompare(b.ref || '~'); return (a.ref || '~').localeCompare(b.ref || '~') || (a.created_at < b.created_at ? 1 : -1); };
+const shown = () => S.rows.filter(p => (S.scope === 'all' || (S.scope === 'mine') === (p.owner_email === S.me)) && (!S.q || [p.ref, p.title, p.details, p.grp, p.area, p.responsible, p.status, ...p.links.map(l => l.title), ...p.members.map(m => m.email)].join(' ').toLowerCase().includes(S.q.toLowerCase())));
+const vis = () => shown().filter(p => !S.status || p.status === S.status).sort(order);
+
+function render() {
+  const all = shown(), list = vis(), n = s => all.filter(p => p.status === s).length;
+  $('#app').innerHTML = `<div class="head"><div><h1>Projects</h1><p class="sub">Sheets, presentations, documents and work in progress, each shared with the right people.</p></div>${S.canAdd ? `<button class="btn pri" id="add">${I.plus} Add</button>` : ''}</div>
+    <div class="stats" role="group" aria-label="Filter by status"><button class="st" data-s="" aria-pressed="${!S.status}"><b>${all.length}</b> All</button>${STATUS.filter(s => n(s) || S.status === s).map(s => `<button class="st" data-s="${s}" aria-pressed="${S.status === s}"><b>${n(s)}</b> ${s}</button>`).join('')}</div>
+    <div class="tools"><input class="in" id="q" type="search" placeholder="Search title, person or link" aria-label="Search projects" value="${esc(S.q)}">
+      <select class="in" id="scope" aria-label="Show"><option value="all">Everything</option><option value="mine">Mine</option><option value="shared">Shared with me</option></select></div>
+    <div id="lists"></div>`;
+  $('#scope').value = S.scope;
+  $$('.st').forEach(b => b.onclick = () => { S.status = b.dataset.s; render(); });
+  $('#q').oninput = e => { S.q = e.target.value; lists(); };
+  $('#scope').onchange = e => { S.scope = e.target.value; render(); };
+  if ($('#add')) $('#add').onclick = addDialog;
+  lists(list);
+}
+function lists(list = vis()) {
+  const el = $('#lists'); if (!el) return;
+  if (!list.length) { el.innerHTML = `<div class="empty"><b>${S.rows.length ? 'Nothing matches' : S.canAdd ? 'No entries yet' : 'Nothing is shared with you yet'}</b>${S.rows.length ? 'Try another search or status.' : S.canAdd ? 'Use Add to record a sheet, a presentation or a piece of work.' : 'When someone shares a project with you, it appears here.'}</div>`; return; }
+  const pins = list.filter(p => pr(p.id).pinned), rest = list.filter(p => !pr(p.id).pinned), groups = [...new Set(rest.map(p => p.grp))];
+  const sec = (t, xs, pin) => { const own = xs.some(p => level(p) === 3), all = S.rows.filter(p => pin ? pr(p.id).pinned : p.grp === t), d = all.filter(p => p.status === 'Completed').length;
+    return `<section class="grp"><div class="gh"><h2>${esc(pin ? 'Pinned' : t)}</h2><span>${d} of ${all.length} completed</span>${own && !pin ? `<button class="btn sm" data-sg="${esc(t)}">${I.share} Share all</button>` : ''}</div><ul class="list">${xs.map(row).join('')}</ul></section>`; };
+  el.innerHTML = (pins.length ? sec('Pinned', pins, true) : '') + groups.map(g => sec(g, rest.filter(p => p.grp === g))).join('');
+  const can = !S.q && !S.status && S.scope === 'all';
+  $$('.row', el).forEach(r => { const id = r.dataset.id, h = $('.hd', r);
+    r.onclick = e => { if (!e.target.closest('.hd,.pin,a')) openEntry(id); };
+    $('.pin', r).onclick = () => pin(id);
+    if (!can) { h.classList.add('none'); return; }
+    h.onpointerdown = e => drag(e, r);
+    h.onkeydown = e => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!d) return; e.preventDefault(); const o = d < 0 ? r.previousElementSibling : r.nextElementSibling; if (!o) return; d < 0 ? o.before(r) : o.after(r); h.focus(); saveOrder(r.parentNode); }; });
+  $$('[data-sg]', el).forEach(b => b.onclick = () => shareGroup(b.dataset.sg));
+}
+function row(p) {
+  const x = pr(p.id), ppl = p.members, st = p.steps.length, dn = p.steps.filter(s => s.done).length;
+  const meta = [p.area, p.due ? 'Due ' + day(p.due) : p.due_note, p.responsible, st ? `${dn} of ${st} steps` : '', p.links.length ? `${p.links.length} link${p.links.length > 1 ? 's' : ''}` : '', p.owner_email !== S.me ? 'From ' + nm(p.owner_email) : ''].filter(Boolean).join(' · ');
+  return `<li class="row" data-id="${p.id}"><button class="hd" aria-label="Move ${esc(p.title)}. Use the arrow keys or drag." title="Drag to reorder">⠿</button>${kindIcon(p.kind)}
+    <div class="t"><button type="button">${p.ref ? `<i>${esc(p.ref)}</i>` : ''}${esc(p.title)}</button>${meta || p.priority === 'High' ? `<small>${p.priority === 'High' ? '<b style="color:#FF9A93">High priority</b>' + (meta ? ' · ' : '') : ''}${esc(meta)}</small>` : ''}${p.progress != null && p.status !== 'Completed' ? `<div class="pr" role="img" aria-label="${p.progress}% done"><b style="width:${p.progress}%"></b></div>` : ''}</div>
+    <span class="av" title="${esc(ppl.map(m => m.email).join(', '))}">${ppl.slice(0, 3).map(m => `<span>${esc(ini(m.email))}</span>`).join('')}${ppl.length > 3 ? `<span>+${ppl.length - 3}</span>` : ''}</span>${pill(p.status)}
+    <button class="ib pin" aria-pressed="${!!x.pinned}" aria-label="${x.pinned ? 'Unpin' : 'Pin'} ${esc(p.title)}" title="${x.pinned ? 'Unpin' : 'Pin to top'}">${I.pin}</button></li>`;
+}
+/* ---------- pins and order (each person has their own) ---------- */
+const savePrefs = xs => run(sb.from('mu_project_prefs').upsert(xs.map(([id, v]) => { S.prefs[id] = Object.assign({ pinned: false, pos: null }, S.prefs[id], v); return { email: S.me, project_id: id, pinned: S.prefs[id].pinned, pos: S.prefs[id].pos }; }), { onConflict: 'email,project_id' })).catch(say);
+function pin(id) { const on = !pr(id).pinned; savePrefs([[id, { pinned: on }]]); lists(); toast(on ? 'Pinned to the top' : 'Unpinned'); }
+function saveOrder(ul) { const ids = $$('.row', ul).map(r => r.dataset.id), base = Math.min(0, ...ids.map(i => pr(i).pos ?? 0)); return savePrefs(ids.map((id, i) => [id, { pos: base + i }])); }
+function drag(e, r) {
+  if (e.button) return; e.preventDefault();
+  const ul = r.parentNode, ids = () => $$('.row', ul).map(x => x.dataset.id).join(), was = ids(); r.classList.add('drag');
+  // listen on the window: moving the row in the list would end a pointer capture
+  const move = m => { const next = $$('.row', ul).find(o => { if (o === r) return false; const b = o.getBoundingClientRect(); return m.clientY < b.top + b.height / 2; }) || null;
+    if (next !== r.nextElementSibling) ul.insertBefore(r, next);
+    if (m.clientY < 90) scrollBy(0, -12); else if (m.clientY > innerHeight - 50) scrollBy(0, 12); };
+  const end = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); r.classList.remove('drag'); if (ids() !== was) saveOrder(ul); };
+  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+}
+/* ---------- dialogs ---------- */
+let back = null;
+function layer(html, cls) { back = back || document.activeElement; $('#layer').innerHTML = `<div class="shade ${cls || ''}" id="sh">${html}</div>`; document.body.style.overflow = 'hidden'; $('#sh').onmousedown = e => { if (e.target.id === 'sh') shut(); }; }
+async function shut() { const a = document.activeElement; if (a && a.blur) a.blur(); $('#layer').innerHTML = ''; document.body.style.overflow = ''; if (S.open) { S.open = null; history.replaceState(null, '', location.pathname); render(); } if (back && back.isConnected) back.focus(); back = null; }
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('#sh')) shut(); });
+const groupsList = () => `<datalist id="gl">${[...new Set(S.rows.map(p => p.grp))].map(g => `<option value="${esc(g)}">`).join('')}</datalist>`;
+const peopleList = () => `<datalist id="pl">${[...new Set(S.rows.flatMap(p => p.members.map(m => m.email)))].map(g => `<option value="${esc(g)}">`).join('')}</datalist>`;
+const opts = (xs, v) => xs.map(x => Array.isArray(x) ? `<option value="${x[0]}" ${x[0] === v ? 'selected' : ''}>${x[1]}</option>` : `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
+const KO = Object.entries(KIND).map(([k, v]) => [k, v[0]]);
+
+function addDialog() {
+  layer(`<form class="dlg" role="dialog" aria-modal="true" aria-labelledby="ah" id="af" novalidate><h2 id="ah" style="margin:0 0 14px;font-size:21px">Add an entry</h2>
+    <label for="a1">Title</label><input class="in" id="a1" maxlength="200" required>
+    <div class="f"><label for="a2">Link (optional)</label><input class="in" id="a2" inputmode="url" placeholder="Paste a Google Sheet, Slides or any link"></div>
+    <div class="g2"><div><label for="a3">Type</label><select class="in" id="a3">${opts(KO, 'task')}</select></div><div><label for="a4">Status</label><select class="in" id="a4">${opts(STATUS, 'In progress')}</select></div>
+    <div><label for="a5">Group</label><input class="in" id="a5" list="gl" maxlength="80" value="General">${groupsList()}</div><div><label for="a6">Due date</label><input class="in" id="a6" type="date"></div></div>
+    <div id="ae" role="alert"></div><div class="foot"><button class="btn" type="button" id="ac">Cancel</button><button class="btn pri" id="ao">Add</button></div></form>`, 'mid');
+  $('#a1').focus(); $('#ac').onclick = shut; let touched = false; $('#a3').onchange = () => touched = true;
+  $('#a2').oninput = e => { const k = linkKind(e.target.value); if (k && !touched) $('#a3').value = k; };
+  $('#af').onsubmit = async e => { e.preventDefault(); const bad = t => $('#ae').innerHTML = `<div class="note err">${t}</div>`;
+    const title = $('#a1').value.trim(), raw = $('#a2').value.trim(), url = raw && fixUrl(raw); if (!title) return bad('Give it a title.'); if (raw && !url) return bad('That link does not look right. It should start with https://');
+    $('#ao').disabled = true;
+    try {
+      const p = await run(sb.from('mu_projects').insert({ title, kind: $('#a3').value, status: $('#a4').value, grp: $('#a5').value.trim() || 'General', due: $('#a6').value || null }).select().single());
+      if (url) await run(sb.from('mu_project_links').insert({ project_id: p.id, title, url }));
+      await savePrefs([[p.id, { pos: Math.min(0, ...Object.values(S.prefs).map(x => x.pos ?? 0)) - 1 }]]);
+      await load(); $('#layer').innerHTML = ''; render(); openEntry(p.id);
+    } catch (x) { $('#ao').disabled = false; say(x); } };
+}
+const shareMsg = p => `Hello, I have shared "${p.title}" with you on Motion Universe.\nOpen: ${linkTo(p.id)}\nSign in with your Motion email.`;
+const copy = async (t, m) => { try { await navigator.clipboard.writeText(t); toast(m); } catch (e) { prompt('Copy this:', t); } };
+async function addPeople(ids, email, role) {
+  email = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Enter a full email address.';
+  if (email === S.me) return 'You already have access.';
+  if (!(await run(sb.rpc('mu_can_sign_in', { p_email: email })))) return `${email} cannot sign in to Motion Universe. Use a Motion email, or add the person to the Stakeholder Directory first.`;
+  await run(sb.from('mu_project_members').upsert(ids.map(project_id => ({ project_id, email, role })), { onConflict: 'project_id,email' }));
+  return null;
+}
+function shareGroup(g) {
+  const xs = S.rows.filter(p => p.grp === g && level(p) === 3);
+  layer(`<form class="dlg" id="gf" role="dialog" aria-modal="true" aria-labelledby="gh2" novalidate><h2 id="gh2" style="margin:0 0 6px;font-size:21px">Share “${esc(g)}”</h2><p class="sub" style="margin:0 0 14px">This person will get all ${xs.length} entries of yours in this group. You can still change each one.</p>
+    <label for="g1">Email</label><input class="in" id="g1" type="email" list="pl" placeholder="name@motion.ac.in">${peopleList()}<div class="f"><label for="g2">They can</label><select class="in" id="g2"><option value="view">View only</option><option value="edit">View and edit</option></select></div>
+    <div id="ae" role="alert"></div><div class="foot"><button class="btn" type="button" id="ac">Cancel</button><button class="btn pri" id="ao">Share ${xs.length} entries</button></div></form>`, 'mid');
+  $('#g1').focus(); $('#ac').onclick = shut;
+  $('#gf').onsubmit = async e => { e.preventDefault(); $('#ao').disabled = true; try { const err = await addPeople(xs.map(p => p.id), $('#g1').value, $('#g2').value); if (err) { $('#ae').innerHTML = `<div class="note err">${esc(err)}</div>`; $('#ao').disabled = false; return; } await load(); shut(); render(); toast(`Shared ${xs.length} entries`); } catch (x) { $('#ao').disabled = false; say(x); } };
+}
+/* ---------- one entry ---------- */
+async function openEntry(id) {
+  const p = S.rows.find(x => x.id === id); if (!p) return toast('This entry is not shared with you, or it was removed.');
+  S.open = id; history.replaceState(null, '', '#p-' + id);
+  const L = level(p), ed = L >= 2, dis = ed ? '' : 'disabled';
+  layer(`<div class="dr" role="dialog" aria-modal="true" aria-label="${esc(p.title)}">
+    <div class="bar"><button class="ib" id="cx" aria-label="Close">${I.x}</button><span class="sv" id="sv" aria-live="polite">${ed ? 'Changes save on their own' : 'View only'}</span><span class="sp"></span><button class="btn sm" id="cl">${I.link} Copy link</button></div>
+    <label for="f-title">${p.ref ? 'Point ' + esc(p.ref) : 'Title'}</label><textarea class="in ti" id="f-title" data-f="title" rows="${p.title.length > 44 ? 2 : 1}" maxlength="200" ${dis}>${esc(p.title)}</textarea>
+    <div class="g2"><div><label for="f-status">Status</label><select class="in" id="f-status" data-f="status" ${dis}>${opts(STATUS, p.status)}</select></div><div><label for="f-prog">Progress %</label><input class="in" id="f-prog" data-f="progress" type="number" min="0" max="100" value="${p.progress ?? ''}" placeholder="Not set" ${dis}></div>
+    <div><label for="f-due">Due date</label><input class="in" id="f-due" data-f="due" type="date" value="${p.due || ''}" ${dis}></div><div><label for="f-dn">Timeline note</label><input class="in" id="f-dn" data-f="due_note" maxlength="80" value="${esc(p.due_note)}" placeholder="For example, start of cycle" ${dis}></div>
+    <div><label for="f-pri">Priority</label><select class="in" id="f-pri" data-f="priority" ${dis}>${opts(['Normal', 'High'], p.priority)}</select></div><div><label for="f-res">Responsible</label><input class="in" id="f-res" data-f="responsible" maxlength="200" value="${esc(p.responsible)}" ${dis}></div>
+    <div><label for="f-kind">Type</label><select class="in" id="f-kind" data-f="kind" ${dis}>${opts(KO, p.kind)}</select></div><div><label for="f-grp">Group</label><input class="in" id="f-grp" data-f="grp" list="gl" maxlength="80" value="${esc(p.grp)}" ${dis}>${groupsList()}</div></div>
+    <div class="f"><label for="f-det">Details</label><textarea class="in" id="f-det" data-f="details" maxlength="8000" ${dis}>${esc(p.details)}</textarea></div>
+    <h3>Links</h3><div id="links"></div>${ed ? `<form class="add" id="lf"><input class="in" id="l1" inputmode="url" placeholder="Paste a link" aria-label="Link"><input class="in" id="l2" maxlength="200" placeholder="Name" aria-label="Link name"><button class="btn">Add</button></form><div class="note">Google files keep their own sharing. Give people access in Google Drive too.</div>` : ''}
+    <h3>Steps</h3><div id="steps"></div>${ed ? `<form class="add" id="sf"><input class="in" id="s1" maxlength="500" placeholder="Add a step" aria-label="New step"><button class="btn">Add</button></form>` : ''}
+    <h3>People with access</h3><div class="pp" id="ppl"></div>${L === 3 ? `<form class="add" id="pf"><input class="in" id="p1" type="email" list="pl" placeholder="name@motion.ac.in" aria-label="Email">${peopleList()}<select class="in" id="p2" aria-label="They can"><option value="view">Can view</option><option value="edit">Can edit</option></select><button class="btn pri">Share</button></form><div id="pe" role="alert"></div><button class="btn sm" id="cm" style="margin-top:10px">Copy message to send them</button>` : ''}
+    <h3>Notes and activity</h3>${ed ? `<form id="nf"><textarea class="in" id="n1" maxlength="4000" placeholder="Write what happened, a decision or the next action" aria-label="New note"></textarea><div class="foot" style="margin:8px 0 12px"><button class="btn">Add note</button></div></form>` : ''}<div class="lg" id="log"><small>Loading…</small></div>
+    ${L === 3 ? '<div class="foot" style="justify-content:flex-start"><button class="btn dang" id="del">Delete entry</button></div>' : p.members.some(m => m.email === S.me) ? '<div class="foot" style="justify-content:flex-start"><button class="btn dang" id="leave">Remove from my list</button></div>' : ''}</div>`);
+  $('#cx').onclick = shut; $('#cx').focus(); $('#cl').onclick = () => copy(linkTo(id), 'Link copied. Only people with access can open it.');
+  if ($('#cm')) $('#cm').onclick = () => copy(shareMsg(p), 'Message copied');
+  const sv = t => { if ($('#sv')) $('#sv').textContent = t; };
+  $$('[data-f]').forEach(el => el.onchange = async () => {
+    const f = el.dataset.f; let v = el.value.trim();
+    if (f === 'title' && !v) { el.value = p.title; return toast('The title cannot be empty.'); }
+    if (f === 'grp') v = v || 'General';
+    if (f === 'progress') { v = v === '' ? null : Math.max(0, Math.min(100, Math.round(+v || 0))); el.value = v ?? ''; } else if (!v) v = null;
+    const ch = { [f]: v }; if (f === 'status' && v !== 'Completed' && p.status === 'Completed' && p.progress === 100) ch.progress = null;
+    sv('Saving…');
+    try { const d = await run(sb.from('mu_projects').update(ch).eq('id', id).select().single()); Object.assign(p, d); sv('Saved'); if (f === 'status') { $('#f-prog').value = p.progress ?? ''; log(); } } catch (x) { sv('Not saved'); el.value = p[f] ?? ''; say(x); }
+  });
+  const act = fn => async e => { e.preventDefault(); const b = e.submitter; if (b) b.disabled = true; try { await fn(); } catch (x) { say(x); } if (b && b.isConnected) b.disabled = false; };
+  const links = () => { $('#links').innerHTML = p.links.map(l => `<div class="li">${kindIcon(linkKind(l.url) || 'doc')}<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}<small>${esc(new URL(l.url).hostname)}</small></a>${ed ? `<button class="ib" data-id="${l.id}" aria-label="Remove link ${esc(l.title)}">${I.x}</button>` : ''}</div>`).join('') || '<p class="sub">No links yet.</p>';
+    $$('#links [data-id]').forEach(b => b.onclick = act(async () => { await run(sb.from('mu_project_links').delete().eq('id', b.dataset.id)); p.links = p.links.filter(l => l.id !== b.dataset.id); links(); })); };
+  const steps = () => { $('#steps').innerHTML = p.steps.map(s => `<div class="li"><label><input type="checkbox" data-id="${s.id}" ${s.done ? 'checked' : ''} ${dis}><span class="${s.done ? 'dn' : ''}">${esc(s.body)}</span></label>${ed ? `<button class="ib" data-x="${s.id}" aria-label="Remove step ${esc(s.body)}">${I.x}</button>` : ''}</div>`).join('') || '<p class="sub">No steps yet.</p>';
+    $$('#steps [type=checkbox]').forEach(c => c.onchange = async () => { const s = p.steps.find(y => y.id === c.dataset.id); try { await run(sb.from('mu_project_steps').update({ done: c.checked }).eq('id', s.id)); s.done = c.checked; } catch (x) { say(x); } steps(); });
+    $$('#steps [data-x]').forEach(b => b.onclick = act(async () => { await run(sb.from('mu_project_steps').delete().eq('id', b.dataset.x)); p.steps = p.steps.filter(s => s.id !== b.dataset.x); steps(); })); };
+  const people = () => { $('#ppl').innerHTML = `<div class="li"><span class="p">${esc(ini(p.owner_email))}</span><div>${esc(nm(p.owner_email))}<small>${esc(p.owner_email)}</small></div><span class="sv">Owner</span></div>` + p.members.map(m => `<div class="li"><span class="p">${esc(ini(m.email))}</span><div>${esc(nm(m.email))}<small>${esc(m.email)}</small></div>${L === 3 ? `<select class="in" style="width:auto;min-height:36px;padding:4px 10px;font-size:13.5px" data-r="${esc(m.email)}" aria-label="Access for ${esc(m.email)}">${opts([['view', 'Can view'], ['edit', 'Can edit']], m.role)}</select><button class="ib" data-x="${esc(m.email)}" aria-label="Remove ${esc(m.email)}">${I.x}</button>` : `<span class="sv">${m.role === 'edit' ? 'Can edit' : 'Can view'}</span>`}</div>`).join('');
+    $$('#ppl [data-r]').forEach(s => s.onchange = async () => { try { await run(sb.from('mu_project_members').update({ role: s.value }).eq('project_id', id).eq('email', s.dataset.r)); p.members.find(m => m.email === s.dataset.r).role = s.value; toast('Access changed'); } catch (x) { say(x); people(); } });
+    $$('#ppl [data-x]').forEach(b => b.onclick = act(async () => { await run(sb.from('mu_project_members').delete().eq('project_id', id).eq('email', b.dataset.x)); p.members = p.members.filter(m => m.email !== b.dataset.x); people(); log(); toast('Access removed'); })); };
+  const log = async () => { let u; try { u = await run(sb.from('mu_project_updates').select('id,body,by_email,auto,created_at').eq('project_id', id).order('created_at', { ascending: false }).limit(200)); } catch (x) { if ($('#log')) $('#log').innerHTML = '<small>Could not load the activity.</small>'; return; }
+    if (S.open !== id || !$('#log')) return;
+    $('#log').innerHTML = u.map(x => `<div class="${x.auto ? 'a' : ''}">${esc(x.body)}<small>${esc(x.by_email.includes('@') ? nm(x.by_email) : 'Motion Universe')} · ${esc(when(x.created_at))}${!x.auto && x.by_email === S.me && ed ? ` · <a href="#" data-n="${x.id}">Delete</a>` : ''}</small></div>`).join('') || '<small>No notes yet.</small>';
+    $$('#log [data-n]').forEach(a => a.onclick = async e => { e.preventDefault(); try { await run(sb.from('mu_project_updates').delete().eq('id', a.dataset.n)); log(); } catch (x) { say(x); } }); };
+  if ($('#lf')) $('#lf').onsubmit = act(async () => { const url = fixUrl($('#l1').value); if (!url) return toast('That link does not look right.'); const d = await run(sb.from('mu_project_links').insert({ project_id: id, url, title: $('#l2').value.trim() || new URL(url).hostname }).select().single()); p.links.push(d); $('#lf').reset(); links(); });
+  if ($('#sf')) $('#sf').onsubmit = act(async () => { const body = $('#s1').value.trim(); if (!body) return; const d = await run(sb.from('mu_project_steps').insert({ project_id: id, body }).select().single()); p.steps.push(d); $('#sf').reset(); steps(); $('#s1').focus(); });
+  if ($('#nf')) $('#nf').onsubmit = act(async () => { const body = $('#n1').value.trim(); if (!body) return; await run(sb.from('mu_project_updates').insert({ project_id: id, body })); $('#nf').reset(); log(); });
+  if ($('#pf')) $('#pf').onsubmit = act(async () => { const email = $('#p1').value.trim().toLowerCase(), role = $('#p2').value, err = await addPeople([id], email, role); $('#pe').innerHTML = err ? `<div class="note err">${esc(err)}</div>` : ''; if (err) return; p.members = p.members.filter(m => m.email !== email).concat({ email, role }); $('#pf').reset(); people(); log(); toast('Shared. Copy the message below and send it to them.'); });
+  let sure = false;
+  if ($('#del')) $('#del').onclick = async e => { if (!sure) { sure = true; e.target.textContent = 'Click again to delete for everyone'; return; } try { await run(sb.from('mu_projects').delete().eq('id', id)); S.rows = S.rows.filter(x => x.id !== id); shut(); toast('Deleted'); } catch (x) { say(x); } };
+  if ($('#leave')) $('#leave').onclick = async () => { try { await run(sb.from('mu_project_members').delete().eq('project_id', id).eq('email', S.me)); S.rows = S.rows.filter(x => x.id !== id); shut(); } catch (x) { say(x); } };
+  links(); steps(); people(); log();
+}
+/* ---------- start ---------- */
+const hashId = () => (/^#p-([0-9a-f-]{36})$/i.exec(location.hash) || [])[1];
+async function boot() {
+  const { data } = await sb.auth.getSession(), u = data && data.session && data.session.user;
+  if (!u) { try { if (hashId()) sessionStorage.setItem('mup.open', hashId()); } catch (e) {} location.replace('../#open-projects'); return; }
+  S.me = u.email.toLowerCase(); $('#who').textContent = S.me;
+  let want = hashId(); try { want = want || sessionStorage.getItem('mup.open'); sessionStorage.removeItem('mup.open'); } catch (e) {}
+  try { [S.canAdd] = await Promise.all([run(sb.rpc('mu_can_add')), load()]); } catch (e) { console.warn(e); $('#app').innerHTML = '<div class="empty"><b>Projects could not load</b>Check your connection and try again.<br><br><button class="btn" onclick="location.reload()">Try again</button></div>'; return; }
+  render(); if (want) openEntry(want);
+}
+sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.replace('../'); });
+addEventListener('hashchange', () => { const h = hashId(); if (h && h !== S.open) openEntry(h); });
+document.addEventListener('visibilitychange', async () => { if (document.hidden || !S.me || $('#sh') || (document.activeElement && document.activeElement.id === 'q')) return; try { await load(); render(); } catch (e) {} });
+boot();
+})();
+</script>
+<script src="../launcher.js" data-app="projects" data-slot=".top" defer></script>
+</body>
+</html>

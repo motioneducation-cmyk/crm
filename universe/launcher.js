@@ -16,6 +16,7 @@
     ['ticketing', 'Ticketing 360°', 'https://motioneducation-cmyk.github.io/crm/', 'ticket2', '#FF9A5A', '#E2471C'],
     ['readiness', 'Readiness Tower', 'https://motioneducation-cmyk.github.io/crm/control-tower/', 'tower', '#5B9BFF', '#1F4FD0'],
     ['infra', 'Infra 360°', 'https://motioneducation-cmyk.github.io/crm/blueprint/', 'blueprint', '#8E7BFF', '#5233C9'],
+    ['projects', 'Projects', 'https://motioneducation-cmyk.github.io/crm/universe/projects/', 'projects', '#4FC3FF', '#0A5BD0'],
     ['unidesk', 'Unidesk', 'https://mis.mescray001.com/Tracker', 'unidesk', '#33D1B0', '#0B8C86'],
     ['website', 'Motion Website', 'https://motion.ac.in/', 'flag', '#FF4A50', '#D30812'],
     ['zohomail', 'Zoho Mail', 'https://mail.zoho.in/', 'mail', '#4FC3FF', '#0A7BE0'],
@@ -27,6 +28,7 @@
     folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="m9 13.5 2 2 4-4"/>',
     mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
     ticket2: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5.2 5.5h13.6A2.2 2.2 0 0 1 21 7.7v1.9a2.5 2.5 0 0 0 0 4.8v1.9a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 16.3v-1.9a2.5 2.5 0 0 0 0-4.8V7.7a2.2 2.2 0 0 1 2.2-2.2Zm11.1 4.2a.95.95 0 0 0-1.36-1.32l-4.1 4.2-1.75-1.75a.95.95 0 1 0-1.34 1.34l2.43 2.43c.37.37.98.37 1.35-.01Z"/>',
+    projects: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8v8M12 8v5M16 8v6.5"/>',
     tower: '<path d="M12 3v3M8.5 21 11 9h2l2.5 12M9.6 16h4.8M10.3 12.5h3.4"/><path d="M7 6.5a7 7 0 0 1 10 0M5 4.2a10 10 0 0 1 14 0"/>',
     unidesk: '<path d="m12 3.5 8.5 4.5L12 12.5 3.5 8Z"/><path d="m3.5 12 8.5 4.5 8.5-4.5M3.5 16 12 20.5l8.5-4.5"/>',
   };
