@@ -313,6 +313,12 @@ body{font-family:-apple-system,"SF Pro Text",Inter,system-ui,"Segoe UI",Roboto,A
 @media (max-width:640px){.apps{left:8px;right:8px;top:auto!important;bottom:8px;width:auto;max-height:82dvh;transform-origin:50% 100%}.top{padding:12px 14px}.hero .mark{font-size:clamp(40px,12.6vw,52px)}}
 @media (prefers-reduced-transparency:reduce){:root{--glass:var(--pop);--glass2:var(--pop);--panel:var(--pop)}}
 
+/* sign-in method switch, password dialog */
+.seg2{display:flex;gap:4px;padding:4px;margin:0 0 18px;border-radius:18px;background:rgba(150,185,255,.12);box-shadow:inset 0 0 0 1px rgba(150,185,255,.12)}
+.seg2 button{flex:1;min-height:40px;border:0;border-radius:14px;background:none;color:var(--ink2);font-weight:600;font-size:14px;cursor:pointer}
+.seg2 button[aria-pressed=true]{background:rgba(120,165,255,.26);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.pwf label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 6px}
+.pwf input{width:100%;height:48px;border:1px solid rgba(150,185,255,.22);border-radius:14px;padding:0 16px;margin-bottom:12px;font-size:16px;color:inherit;background:rgba(4,9,20,.7)}
 /* ---------- space theme ---------- */
 :root[data-theme=dark]{--bg:#02050C;--pop:#0A101E;--surf:#101A2E;--surf2:#172440;--navy:#F2F6FF;--royal:#8FB8FF;--ink:#F3F6FD;--ink2:#C6D0E4;--mut:#93A0BA;--line:rgba(160,190,255,.16);--line2:rgba(160,190,255,.09);
 --glass:rgba(18,28,50,.50);--glass2:rgba(34,50,86,.62);--panel:rgba(9,15,29,.80);
@@ -359,7 +365,7 @@ html{background:#02050C}
 .auth-card{width:min(440px,100%);padding:34px 32px 28px;border-radius:32px;background:rgba(9,15,30,.70);box-shadow:var(--rim),0 0 70px -20px rgba(52,124,255,.5),0 30px 70px -24px #000;-webkit-backdrop-filter:blur(30px) saturate(150%);backdrop-filter:blur(30px) saturate(150%)}
 :root[data-theme=dark] .auth-logo{background:none;padding:0;border-radius:0;width:190px;margin-bottom:26px}
 .auth-card input{background:rgba(4,9,20,.7);border-color:rgba(150,185,255,.22)}
-.auth-foot{color:#B4C0D8}
+.auth-foot{color:#DCE6FA;padding:7px 14px;border-radius:16px;background:rgba(5,10,22,.72)}
 @media (min-width:821px) and (max-width:1180px){.dock{width:100%;max-width:1054px}.dock .sc{flex:8 1 0;min-width:0}.dock .sc.up{flex:1 1 0}.dock .tile,.dock .sc.up .tile{flex:1 1 0;min-width:0;width:auto}.dock .tile .lb{overflow-wrap:normal;-webkit-line-clamp:3}}
 @media (max-width:1240px){.dock .sc.up .tile:last-child .tip{left:auto;right:0;transform:none}}
 @media (min-width:821px) and (max-width:980px){.dock .tile .lb,.dock .sc.up .lb{font-size:11.5px}.dock .tile .app{width:54px;height:54px}.dock .tile .ic{width:54px;height:54px}}
@@ -412,7 +418,7 @@ window.MU_AUTH_CONFIG = {
   provider: 'supabase',
   supabaseUrl: 'https://namzpdkocxmgoxkqjizf.supabase.co',
   supabaseKey: 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm',
-  emailMode: 'link'
+  emailMode: 'code'
 };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -899,7 +905,8 @@ window.MU_AUTH_CONFIG = {
 </script>
 <script>
 /*
- * Motion Universe — sign-in by emailed one-time code (or the link in the same email).
+ * Motion Universe — sign-in, the same way as the Readiness Tower: Motion email + password, or a 6-digit code by email.
+ * The account and password are shared with the Tower. A temporary password set in the Tower (People page) works here too.
  *
  * provider 'supabase' : real. Supabase Auth sends the email; the session is a signed JWT.
  *                       Domain rule enforced on the server by sql/universe_auth.sql (before-user-created hook)
@@ -927,7 +934,7 @@ window.MU_AUTH_CONFIG = {
     const known = !live && D.USERS.find(u => u.email === email && !u.reject);
     if (known) return Object.assign({}, known);
     return { email, name: (meta && (meta.full_name || meta.name)) || nameFrom(email), role: 'employee',
-      title: 'Role from staff directory pending', centres: '*', emailVerified: true, active: true };
+      title: live ? '' : 'Role from staff directory pending', centres: '*', emailVerified: true, active: true };
   }
 
   let sb = null;
@@ -970,40 +977,81 @@ window.MU_AUTH_CONFIG = {
     async signOut() { store.del('mu.session'); }
   };
 
+  const WAIT = /rate limit|too many|security purposes|seconds/i;
   const supa = {
+    recovery: false,
+    // who may come in: any @motion.ac.in / @motioniitjee.com address, or anyone the Tower allows
+    // (an active person in the Stakeholder Directory). The server hook applies the same rule to new accounts.
+    async listed(email) {
+      const { data, error } = await sb.rpc('ct_login_check', { p_email: email });
+      if (error) throw new Error(error.message);
+      return !!(data && data.allowed);
+    },
+    async allowed(email) {
+      const r = domainCheck(email);
+      if (r.ok) return r;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, reason: 'That is not a valid email address.' };
+      if (await this.listed(email)) return { ok: true };
+      return { ok: false, reason: `${email} is not in Motion's Stakeholder Directory. Use your Motion work email, or ask Ravindra to add this one.` };
+    },
     async current() {
       const { data } = await sb.auth.getSession();
       const u = data && data.session && data.session.user;
-      if (!u) return null;
+      if (!u || !u.email_confirmed_at) return null;
       const email = (u.email || '').toLowerCase();
-      // Defence in depth: the server hook already refuses other domains.
-      const r = S.checkIdentity({ email, emailVerified: !!u.email_confirmed_at, active: true, role: 'employee' }, CAT.allowedEmailDomains);
+      const r = await this.allowed(email);
       if (!r.ok) return null; // shared with the Readiness Tower: refuse entry here, but leave that session alone
       return profileFor(email, u.user_metadata);
     },
     expired() { return false; }, // supabase-js refreshes the token; a failed refresh fires SIGNED_OUT
-    async sendCode(email) {
+    async signIn(email, password) {
       email = email.trim().toLowerCase();
-      const r = domainCheck(email);
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return { ok: false, reason: /invalid login/i.test(error.message) ? 'Email or password is not correct. No password yet? Use “Email code”.' : WAIT.test(error.message) ? 'Too many tries. Please wait a minute and try again.' : error.message };
+      return await this.current() ? { ok: true } : { ok: false, reason: `${email} does not have access to Motion Universe. Ask Ravindra to add it.` };
+    },
+    // type 'email' = sign-in code, 'recovery' = code to set a new password
+    async sendCode(email, type = 'email') {
+      email = email.trim().toLowerCase();
+      const r = await this.allowed(email);
       if (!r.ok) return r;
-      const last = store.get('mu.sent.' + email);
+      const key = 'mu.sent.' + type + '.' + email, last = store.get(key);
       if (last && Date.now() - last < 60e3) return { ok: true, reused: true };
       const back = location.origin + location.pathname;
-      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: back } });
-      if (!error) store.set('mu.sent.' + email, Date.now());
-      if (error) return { ok: false, reason: /rate limit|too many/i.test(error.message) ? 'Too many sign-in emails were sent in the last hour. Please try again a little later.' : /seconds/i.test(error.message) ? 'Please wait a minute before asking for another email.' : /signups? not allowed|forbidden|403/i.test(error.message) ? 'Only Motion work emails can sign in.' : error.message };
+      const { error } = type === 'recovery' ? await sb.auth.resetPasswordForEmail(email, { redirectTo: back })
+        : await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: back } });
+      if (!error) store.set(key, Date.now());
+      if (error) return { ok: false, reason: WAIT.test(error.message) ? 'Please wait a minute before asking for another email, then try again.' : /signups? not allowed|forbidden|403/i.test(error.message) ? 'This email cannot sign in. Use your Motion work email.' : error.message };
       return { ok: true };
     },
-    async verify(email, code) {
-      const { data, error } = await sb.auth.verifyOtp({ email: email.trim().toLowerCase(), token: String(code).trim(), type: 'email' });
-      if (error) return { ok: false, reason: /expired|invalid/i.test(error.message) ? 'That code is wrong or has expired. Request a new one.' : error.message };
+    async verify(email, code, type = 'email') {
+      const { error } = await sb.auth.verifyOtp({ email: email.trim().toLowerCase(), token: String(code).trim(), type });
+      if (error) return { ok: false, reason: /expired|invalid/i.test(error.message) ? 'That code is not right or has expired. Use the code from the newest email. Still stuck? Ask Ravindra for a temporary password.' : error.message };
+      if (type === 'recovery') this.recovery = true;
       const user = await this.current();
-      return user ? { ok: true, user } : { ok: false, reason: 'Only Motion work emails can sign in.' };
+      return user ? { ok: true, user } : { ok: false, reason: 'This email does not have access to Motion Universe.' };
+    },
+    // 'reset' or 'temp' = must choose a password now, 'first' = offer it once, null = nothing to do
+    async needsPassword() {
+      if (this.recovery) return 'reset';
+      const { data } = await sb.auth.getSession();
+      let m = (data && data.session && data.session.user.user_metadata) || {};
+      if (m.pw_set && !m.pw_temp) return null;
+      try { const u = await sb.auth.getUser(); if (u.data && u.data.user) m = u.data.user.user_metadata || {}; } catch (e) {}
+      if (m.pw_temp) return 'temp';
+      let later = false; try { later = sessionStorage.getItem('ct_pw_later') === '1'; } catch (e) {}
+      return m.pw_set || later ? null : 'first';
+    },
+    async setPassword(password) {
+      const { error } = await sb.auth.updateUser({ password, data: { pw_set: true, pw_temp: false } });
+      if (error) return { ok: false, reason: error.message };
+      this.recovery = false;
+      return { ok: true };
     },
     start() { return { ok: false, reason: 'Test accounts are only available in demo mode.' }; },
     expireNow() {},
     client: sb,
-    async signOut() { await sb.auth.signOut({ scope: 'local' }); }, // this browser only, not the user's other devices
+    async signOut() { this.recovery = false; await sb.auth.signOut({ scope: 'local' }); }, // this browser only, not the user's other devices
     onSignedOut(fn) { sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') fn(); }); }
   };
 
@@ -1014,7 +1062,8 @@ window.MU_AUTH_CONFIG = {
 /*
  * Motion Universe — LIVE search for the Readiness Tower.
  * Uses the signed-in user's own session and the Tower's existing ct_me / ct_board functions, which
- * return only the centres that user may see. Read-only: it never writes and never registers a user.
+ * return only the centres that user may see. Read-only, except that a first-time user who is in the
+ * Stakeholder Directory is registered with ct_register, as the Tower itself does.
  * In live mode the sample tickets, centres and tasks are not used at all.
  */
 (function (root) {
@@ -1026,7 +1075,14 @@ window.MU_AUTH_CONFIG = {
   const rpc = async (fn, args) => { const { data, error } = await A.client.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; };
   const noAccess = () => Object.assign(new Error('no access'), { code: 'NOACCESS' });
   async function load() {
-    const me = await rpc('ct_me', { p_ds: 'live' });
+    let me = await rpc('ct_me', { p_ds: 'live' });
+    if (me && !me.registered) {
+      // first visit of someone in the Stakeholder Directory: do what the Tower does on first sign-in
+      const { data } = await A.client.auth.getSession(), u = data && data.session && data.session.user;
+      if (!u || !(await A.listed(u.email.toLowerCase()))) throw noAccess();
+      await rpc('ct_register', { p_full_name: (u.user_metadata && u.user_metadata.full_name) || null });
+      me = await rpc('ct_me', { p_ds: 'live' });
+    }
     if (!me || !me.registered || !me.approved) throw noAccess();
     if (me.dataset !== 'live') throw new Error('Tower is not showing live data');
     const ss = me.sessions || [], sess = ss.find(x => x.is_default) || ss.find(x => x.status === 'active') || ss[0];
@@ -1240,6 +1296,8 @@ async function boot() {
   let u = null;
   try { u = await AUTH.current(); } catch (e) { u = null; }
   if (!u) { me = null; return renderSignin(); }
+  let need = null; try { need = AUTH.needsPassword ? await AUTH.needsPassword() : null; } catch (e) {}
+  if (need) return renderPassword(need);
   me = u; loadPrefs();
   if (W.live) store.set(rk(), recents().filter(x => !(x.item && x.item.linkStatus === 'demo'))); // drop old sample records
   renderHome();
@@ -1276,7 +1334,7 @@ function renderSignin(justOut) {
       </div>
     </aside>
     <section class="auth-main"><div class="auth-card" id="authCard"></div>
-      <p class="auth-foot">${AUTH.mode === 'demo' ? 'Demo mode: emails are not sent from this preview.' : 'Secured by one-time email codes.'}</p></section>
+      <p class="auth-foot">${AUTH.mode === 'demo' ? 'Demo mode: emails are not sent from this preview.' : 'Need access or stuck? Ask Ravindra Phapale, Operations.'}</p></section>
   </main>`;
   drawStars();
   const card = $('#authCard');
@@ -1284,62 +1342,109 @@ function renderSignin(justOut) {
     ${justOut ? '<div class="callout">You are signed out. Recent searches and cached records on this device were cleared.</div>' : ''}
     ${dest ? `<div class="callout">After sign-in you will go straight to <b>${esc(dest.name)}</b>.</div>` : ''}`;
   const logo = logoOnly();
+  const live = AUTH.mode === 'live';
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  let mode = live && lsGet('ct_lmode') === 'in' ? 'in' : 'link'; // remembered together with the Tower
   const stepEmail = (val = '', err = '') => {
+    const pw = mode === 'in';
     card.innerHTML = `${logo}<h1>Sign in to Universe</h1>
-      <p class="lead">Sign in with your @motion.ac.in or @motioniitjee.com work email.</p>${notes()}
-      <form id="ef" novalidate><label for="em">Work email</label>
-        <input id="em" type="email" inputmode="email" autocomplete="email" placeholder="name@motion.ac.in" value="${esc(val)}" required>
+      <p class="lead">Use your Motion work email. ${live ? 'It is the same sign-in as the Readiness Tower.' : ''}</p>${notes()}
+      ${live ? `<div class="seg2" role="group" aria-label="Sign-in method"><button type="button" data-m="link" aria-pressed="${!pw}">Email code</button><button type="button" data-m="in" aria-pressed="${pw}">Email + password</button></div>` : ''}
+      <form id="ef" novalidate><label for="em">Motion email</label>
+        <input id="em" type="email" inputmode="email" autocomplete="username" placeholder="name@motion.ac.in" value="${esc(val)}" required>
+        ${pw ? '<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>' : ''}
         <div id="err" role="alert">${err ? `<div class="callout err">${esc(err)}</div>` : ''}</div>
-        <button class="btn pri wide" id="send">Email me a sign-in code</button></form>
-      <p class="fine">We email a 6-digit code and a one-tap sign-in link. No password needed.</p>
-      ${AUTH.mode === 'demo' ? `<details class="demoacc"><summary id="demoAcc">Demo accounts for testing roles</summary>
+        <button class="btn pri wide" id="send">${pw ? 'Sign in' : 'Email me a sign-in code'}</button></form>
+      ${pw ? '<div class="row" style="justify-content:center"><button class="link" id="fp" type="button">Forgot password, or no password yet?</button></div>'
+        : `<p class="fine">First time here? Use this. We email you a 6-digit code${live ? ', then you can set a password for next time' : ''}.</p>`}
+      ${!live ? `<details class="demoacc"><summary id="demoAcc">Demo accounts for testing roles</summary>
         ${D.USERS.map((u, i) => `<button class="who ${u.reject ? 'rej' : ''}" data-i="${i}"><span class="av">${esc(initials(u.name))}</span><span><b>${esc(u.email)}</b><small>${esc(u.note)}</small></span></button>`).join('')}</details>` : ''}`;
-    const em = $('#em'); em.focus();
+    const em = $('#em'), show = t => $('#err').innerHTML = `<div class="callout err">${esc(t)}</div>`;
+    (pw && val ? $('#pw') : em).focus();
+    card.querySelectorAll('.seg2 button').forEach(b => b.onclick = () => { mode = b.dataset.m; lsSet('ct_lmode', mode); stepEmail(em.value.trim()); });
+    const code = async (btn, type) => {
+      const email = em.value.trim().toLowerCase();
+      if (!email) { em.focus(); return show('Enter your work email.'); }
+      const old = btn.textContent; btn.disabled = true; btn.textContent = 'Sending…'; if (live) lsSet('ct_lemail', email);
+      let r; try { r = await AUTH.sendCode(email, type); } catch (x) { r = { ok: false, reason: 'Could not reach the sign-in service. Check your connection and try again.' }; }
+      if (!r.ok) { btn.disabled = false; btn.textContent = old; return show(r.reason); }
+      if (intended()) store.set('mu.dest', intended());
+      stepCode(email, r.demoCode, '', type);
+    };
     $('#ef').onsubmit = async e => {
       e.preventDefault();
-      const email = em.value.trim();
-      if (!email) return $('#err').innerHTML = '<div class="callout err">Enter your work email.</div>';
-      const btn = $('#send'); btn.disabled = true; btn.textContent = 'Sending…';
-      let r; try { r = await AUTH.sendCode(email); } catch (x) { r = { ok: false, reason: 'Could not reach the sign-in service. Check your connection and try again.' }; }
-      if (!r.ok) return stepEmail(email, r.reason);
-      if (intended()) store.set('mu.dest', intended());
-      stepCode(email.toLowerCase(), r.demoCode);
+      if (!pw) return code($('#send'), 'email');
+      const email = em.value.trim().toLowerCase(), word = $('#pw').value;
+      if (!email || !word) return show('Enter your email and password.');
+      const btn = $('#send'); btn.disabled = true; btn.textContent = 'Signing in…'; lsSet('ct_lemail', email);
+      let r; try { r = await AUTH.signIn(email, word); } catch (x) { r = { ok: false, reason: 'Could not reach the sign-in service. Check your connection and try again.' }; }
+      if (!r.ok) { btn.disabled = false; btn.textContent = 'Sign in'; return show(r.reason); }
+      boot();
     };
+    if ($('#fp')) $('#fp').onclick = () => code($('#fp'), 'recovery');
     card.querySelectorAll('.who').forEach(b => b.onclick = () => {
       const u = D.USERS[+b.dataset.i]; const r = AUTH.start(u);
       if (!r.ok) return stepEmail('', r.reason);
       boot();
     });
   };
-  const stepCode = (email, demoCode, err = '') => {
-    const linkFirst = AUTH.mode === 'live' && (CAT.auth.emailMode || 'code') === 'link';
-    const form = `<form id="cf" novalidate><label for="code">6-digit code</label>
+  const stepCode = (email, demoCode, err = '', type = 'email') => {
+    card.innerHTML = `${logo}<h1>Check your email</h1>
+      <p class="lead">We sent a 6-digit code to <b>${esc(email)}</b>.${live ? ' The email comes from <b>Motion Readiness Tower</b>. Type its code here.' : ''}</p>
+      ${demoCode ? `<div class="callout warn">Demo mode, so no email was sent. Your code is <b class="code">${esc(demoCode)}</b></div>` : ''}
+      <form id="cf" novalidate><label for="code">6-digit code</label>
         <input id="code" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required>
         <div id="err" role="alert">${err ? `<div class="callout err">${esc(err)}</div>` : ''}</div>
-        <button class="btn pri wide" id="verify">Verify and continue</button></form>`;
-    card.innerHTML = `${logo}<h1>Check your email</h1>
-      ${linkFirst
-        ? `<p class="lead">We sent a sign-in link to <b>${esc(email)}</b>. Open the email on this device and click the link. You will come straight back here, signed in.</p>
-           <div class="callout">Not in your inbox after a minute? Check Spam or Promotions.</div>
-           <details class="demoacc" ${err ? 'open' : ''}><summary>Email has a 6-digit code instead?</summary>${form}</details>`
-        : `<p class="lead">We sent a 6-digit code to <b>${esc(email)}</b>. Enter it below, or tap the link in the same email.</p>
-           ${demoCode ? `<div class="callout warn">Demo mode, so no email was sent. Your code is <b class="code">${esc(demoCode)}</b></div>` : ''}${form}`}
+        <button class="btn pri wide" id="verify">${type === 'recovery' ? 'Continue' : 'Sign in'}</button></form>
+      ${live ? '<p class="fine">It can take a minute. Check Spam too, and use the newest email. Still stuck? Ask Ravindra for a temporary password.</p>' : ''}
       <div class="row"><button class="link" id="back">Use a different email</button><button class="link" id="again" disabled>Resend in <span id="cd">60</span>s</button></div>`;
-    const code = $('#code'); if (!linkFirst || err) code.focus();
+    const code = $('#code'); code.focus();
     code.oninput = () => { code.value = code.value.replace(/\D/g, '').slice(0, 6); if (code.value.length === 6) $('#cf').requestSubmit(); };
     let n = 60; const t = setInterval(() => { n--; const cd = $('#cd'); if (!cd) return clearInterval(t); if (n <= 0) { clearInterval(t); const a = $('#again'); a.disabled = false; a.textContent = 'Resend code'; } else cd.textContent = n; }, 1000);
     $('#back').onclick = () => { clearInterval(t); stepEmail(email); };
-    $('#again').onclick = async () => { clearInterval(t); $('#again').disabled = true; const r = await AUTH.sendCode(email); r.ok ? stepCode(email, r.demoCode) : stepEmail(email, r.reason); };
+    $('#again').onclick = async () => { clearInterval(t); $('#again').disabled = true; let r; try { r = await AUTH.sendCode(email, type); } catch (x) { r = { ok: false, reason: 'Could not send the email. Try again.' }; } stepCode(email, r.demoCode, r.ok ? '' : r.reason, type); };
+    let busy = false;
     $('#cf').onsubmit = async e => {
-      e.preventDefault();
+      e.preventDefault(); if (busy) return;
       if (code.value.length !== 6) return $('#err').innerHTML = '<div class="callout err">Enter all 6 digits.</div>';
-      const btn = $('#verify'); btn.disabled = true; btn.textContent = 'Verifying…';
-      const r = await AUTH.verify(email, code.value);
-      if (!r.ok) { clearInterval(t); return stepCode(email, demoCode, r.reason); }
+      busy = true; const btn = $('#verify'); btn.disabled = true; btn.textContent = 'Checking…';
+      let r; try { r = await AUTH.verify(email, code.value, type); } catch (x) { r = { ok: false, reason: 'Could not reach the sign-in service. Try again.' }; }
+      if (!r.ok) { busy = false; btn.disabled = false; btn.textContent = 'Try again'; code.select(); return $('#err').innerHTML = `<div class="callout err">${esc(r.reason)}</div>`; }
       clearInterval(t); boot();
     };
   };
-  stepEmail();
+  stepEmail(live ? lsGet('ct_lemail') || '' : '');
+}
+
+/* ---------- password: first sign-in, reset, temporary password, or from the account menu ---------- */
+const PW_FORM = `<label for="np1">New password (at least 8 characters)</label><input id="np1" type="password" minlength="8" autocomplete="new-password">
+  <label for="np2">Type it again</label><input id="np2" type="password" minlength="8" autocomplete="new-password"><div id="perr" role="alert"></div>`;
+async function savePassword(btn) {
+  const a = $('#np1').value, b = $('#np2').value, say = t => { $('#perr').innerHTML = `<div class="callout err">${esc(t)}</div>`; return false; };
+  if (a.length < 8) return say('Use at least 8 characters.');
+  if (a !== b) return say('The two passwords do not match.');
+  btn.disabled = true;
+  let r; try { r = await AUTH.setPassword(a); } catch (e) { r = { ok: false, reason: 'Could not save. Check your connection and try again.' }; }
+  btn.disabled = false;
+  return r.ok || say(r.reason);
+}
+function renderPassword(kind) {
+  if ($('#apps')) $('#apps').shut(false);
+  $('#app').innerHTML = `<main class="auth intro">${scene()}
+    <aside class="auth-art" aria-hidden="true"><div class="art-in">${lockup()}</div></aside>
+    <section class="auth-main"><div class="auth-card">${logoOnly()}<h1>${kind === 'reset' ? 'Choose a new password' : 'Set your password'}</h1>
+      <p class="lead">${kind === 'temp' ? 'You signed in with a temporary password. Choose your own to continue.' : kind === 'reset' ? 'It will work for Motion Universe and the Readiness Tower.' : 'Set it once, then sign in with your Motion email and password. It works for the Readiness Tower too.'}</p>
+      <form id="pf" novalidate>${PW_FORM}<button class="btn pri wide" id="psave">Save and continue</button></form>
+      ${kind === 'first' ? '<div class="row" style="justify-content:center"><button class="link" id="plater">Later</button></div>' : ''}</div></section></main>`;
+  drawStars(); $('#np1').focus();
+  $('#pf').onsubmit = async e => { e.preventDefault(); if (await savePassword($('#psave'))) { boot(); toast('Password saved.'); } };
+  if ($('#plater')) $('#plater').onclick = () => { try { sessionStorage.setItem('ct_pw_later', '1'); } catch (e) {} boot(); };
+}
+function changePassword() {
+  const sh = dialog('Change password', `<p>The same password works for the Readiness Tower.</p><form id="pf" class="pwf" novalidate>${PW_FORM}</form>`,
+    `<button class="btn" id="cl">Cancel</button><button class="btn pri" id="psave" form="pf">Save password</button>`, { focus: '#np1' });
+  $('#cl', sh).onclick = closeDialog;
+  $('#pf', sh).onsubmit = async e => { e.preventDefault(); if (await savePassword($('#psave'))) { closeDialog(); toast('Password saved.'); } };
 }
 
 /* ---------- home ---------- */
@@ -1612,7 +1717,7 @@ function renderView() {
   }
   if (pending) parts.push('<div class="note">Searching study centres and tasks…</div>');
   if (!pending && W.live && work && (work.filters.type === 'tickets' || /^br-?\d+$/i.test(q))) parts.push('<div class="msg">Ticket search is not connected yet. Open Motion Ticketing 360° and search there.</div>');
-  if (locked) parts.push('<div class="msg warn">Your account has no Readiness Tower access yet, so study centres and tasks are not shown. Open the Tower once to request it.</div>');
+  if (locked) parts.push('<div class="msg warn">Your account has no Readiness Tower access yet, so study centres and tasks are not shown. Ask Ravindra to add your email in the Stakeholder Directory.</div>');
   if (down.length) parts.push(`<div class="msg warn">${esc(down.join(', '))} ${down.length > 1 ? 'are' : 'is'} unavailable right now. Other results are shown.</div>`);
   if (!pending && !list.length) {
     const all = work && work.results.length && work.results.every(r => r.status !== 'ok');
@@ -1670,11 +1775,12 @@ function account() {
   p.style.top = (b.bottom + 6) + 'px'; p.style.right = Math.max(12, innerWidth - b.right) + 'px';
   p.innerHTML = `<div style="display:flex;gap:12px;align-items:center"><span class="av" style="width:48px;height:48px;font-size:18px">${esc(initials(me.name))}</span><div><b>${esc(me.name)}</b><div class="proto">${esc(me.email)}</div></div></div>
     <dl class="kv" style="grid-template-columns:7em 1fr;font-size:13.5px"><dt>Role</dt><dd>${esc(roleName(me.role))}${me.title ? ' · ' + esc(me.title) : ''}</dd>
-    <dt>${me.centres === '*' ? 'Scope' : 'Assigned centre'}</dt><dd>${esc(scopeText(me))}</dd><dt>Sign-in</dt><dd>${AUTH.mode === 'live' ? 'Verified by email code' : 'Demo session'}</dd></dl>
+    <dt>${me.centres === '*' ? 'Scope' : 'Assigned centre'}</dt><dd>${esc(scopeText(me))}</dd><dt>Sign-in</dt><dd>${AUTH.mode === 'live' ? 'Same account as the Readiness Tower' : 'Demo session'}</dd></dl>
     ${W.live ? '' : '<div class="sec" style="margin-top:6px">Demo controls</div>'}
     <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
       ${W.live ? '' : `<button class="btn" id="hBtn">${icon('link', 's')} Connector health</button>`}
       ${AUTH.mode === 'demo' ? `<button class="btn" id="xBtn">${icon('clock', 's')} Simulate session expiry</button>` : ''}
+      ${AUTH.mode === 'live' ? '<button class="btn" id="pwBtn">Change password</button>' : ''}
       <button class="btn dang" id="soBtn">Sign out</button></div>`;
   document.body.appendChild(p);
   ($('#hBtn') || $('#soBtn')).focus();
@@ -1683,6 +1789,7 @@ function account() {
   p.addEventListener('keydown', e => { if (e.key === 'Escape') { p.remove(); $('#meBtn').focus(); } });
   if ($('#hBtn')) $('#hBtn').onclick = () => { p.remove(); health(); };
   if ($('#xBtn')) $('#xBtn').onclick = () => { p.remove(); AUTH.expireNow(); toast('Session expired. The next action returns to sign-in.'); };
+  if ($('#pwBtn')) $('#pwBtn').onclick = () => { p.remove(); changePassword(); };
   $('#soBtn').onclick = () => { p.remove(); confirmSignOut(); };
 }
 function confirmSignOut() {
@@ -1741,7 +1848,7 @@ const STATUS = [
   ['Images / Life at Motion', ['Demo', 'Sample albums. No approved media library or gallery feed was found on motion.ac.in.'], ['Not applicable', 'Public content.'], ['Pending', 'Needs the approved media library feed.'], ['Pending', 'Needs original page URLs for each photo.']],
   ['Google Play / App Store', ['Demo', 'Motion Learning app listings found on motion.ac.in. Confirm the intended product and publisher.'], ['Not applicable', '—'], ['Not applicable', '—'], ['Not applicable', '—']],
   ['Motion Connect 360° / Quarterly Audit', ['Verified', 'Links to the two Claude pages.'], ['Pending', 'Each viewer needs access to the page in Claude.'], ['Pending', 'Not searched from here yet.'], ['Not applicable', '—']],
-  ['Motion Universe sign-in', ['Verified', 'Email link sign-in for the two Motion domains.'], ['Pending', 'Needs the approved corporate IdP (OIDC/SAML) client and a server session check.'], ['—', ''], ['Demo', 'Destination kept through sign-in (#open-<app>).']]
+  ['Motion Universe sign-in', ['Verified', 'Email + password or 6-digit code, the same account as the Readiness Tower.'], ['Pending', 'Needs the approved corporate IdP (OIDC/SAML) client and a server session check.'], ['—', ''], ['Demo', 'Destination kept through sign-in (#open-<app>).']]
 ];
 function statusMatrix() {
   const cls = s => s === 'Verified' ? 'ok' : s === 'Demo' ? 'demo' : s === 'Pending' ? 'pend' : '';

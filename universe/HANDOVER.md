@@ -21,7 +21,7 @@ Motion Universe is the start page for Motion Education employees and study centr
 `universe/index.html` is built from separate source files. Inside it, in order:
 
 1. The `<style>` block is the whole stylesheet (`css/universe.css`). Colour tokens are at the top. It supports light and dark mode.
-2. A script with the sign-in settings (`window.MU_AUTH_CONFIG`). It sets `provider: 'supabase'`, the Tower's Supabase URL and **publishable** key, and `emailMode: 'link'`.
+2. A script with the sign-in settings (`window.MU_AUTH_CONFIG`). It sets `provider: 'supabase'`, the Tower's Supabase URL and **publishable** key, and `emailMode: 'code'`.
 3. The Supabase JS library: `@supabase/supabase-js@2.45.4` from jsDelivr, the same version as the Tower.
 4. `MU_CATALOGUE` is the **single app catalogue**. It drives the shortcuts, All Apps, search, link recognition and role checks, so **adding an app means adding one entry here.**
    - Logos are embedded here as `data:` PNGs.
@@ -34,7 +34,7 @@ Motion Universe is the start page for Motion Education employees and study centr
    - query parsing without AI ("my overdue tickets");
    - searching all sources in parallel, with timeouts.
 6. `MU_DEMO` holds the **demo** connectors: sample users, centres, tickets and Tower tasks. Used only in demo mode. In live mode `MU_WORK` (after `MU_AUTH`) replaces them: it calls the Tower's `ct_me` and `ct_board` read-only with the user's own session, cached for 60 seconds.
-7. `MU_AUTH` is sign-in. It has two modes: `live` (Supabase email link or 6-digit code) and `demo` (the code is shown on screen; only used in the claude.ai preview).
+7. `MU_AUTH` is sign-in. It has two modes: `live` (Supabase, same as the Tower: email + password, 6-digit code, reset by code, temporary password) and `demo` (the code is shown on screen; only used in the claude.ai preview).
 8. `icon()` is a set of thin line icons.
 9. The app itself:
    - sign-in screen;
@@ -62,15 +62,13 @@ These settings have already been changed in that project:
 - **Authentication → Hooks:** "Before User Created" calls that function and is **enabled**.
 - **Authentication → URL Configuration:** the redirect URL `https://motioneducation-cmyk.github.io/crm/universe/**` was added.
 
-The page also checks the domain in the browser before sending any email, and refuses entry to any session whose email is not on the two domains. It does not end that session, because the Tower shares it. Signing out of Universe also signs the user out of the Tower in that browser.
+**Who gets in (since 25 Dec 2026):** any `@motion.ac.in` / `@motioniitjee.com` address, plus any address the Tower allows (`ct_login_check`: an active person in the Stakeholder Directory). First visit: 6-digit code by email, then set a password. After that: email + password. The account and password are shared with the Tower, and a temporary password set in the Tower (People > person > Set temporary password) works here; the person must then choose their own. Someone in the Directory is registered with `ct_register` on their first search, as the Tower does. The emails carry only a code, and their button opens the Tower.
+
+The page checks this in the browser before sending any email, and refuses entry to any other session. It does not end that session, because the Tower shares it. Signing out of Universe also signs the user out of the Tower in that browser.
 
 ## Still to do
 
-1. **Email sender (most urgent).**
-   - The project uses Supabase's built-in mailer, which is limited to **2 emails per hour for the whole project** (Tower included) and cannot be raised.
-   - Fix: Authentication → Emails → SMTP Settings → connect a Zoho mailbox, for example `noreply@motion.ac.in`. Use `smtppro.zoho.in`, port 465 and the mailbox's app password.
-   - Then raise Authentication → Rate Limits → email to about 100 per hour.
-   - Optionally, add `{{ .Token }}` to the Magic Link email template, so emails show a 6-digit code as well as the link.
+1. **Email sender: done.** Sign-in emails have gone through a Zoho mailbox since 23 Dec 2026, up to 100 per hour for Universe and the Tower together.
 2. **Real search data.**
    - Ticketing: a read-only, role-checked search in its Apps Script.
    - Tower: done (see `MU_WORK`). A smaller `ct_search` RPC would be lighter than loading the full board; optional.
