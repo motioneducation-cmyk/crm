@@ -1,5 +1,5 @@
 <#
-  Motion Work Recorder 1.0  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
+  Motion Work Recorder 1.1  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
 
   Records:  which listed work app, site or file is in use (rules.json), work files that were saved (name, size, SHA-256 fingerprint),
             and pictures of listed work windows only.
@@ -7,9 +7,9 @@
             how long anything was used, idle time, or any app or site that is not listed in rules.json.
   Always visible: tray icon with Pause, waiting pictures and the full local log. No admin rights. Plain script, nothing to compile.
 #>
-param([switch]$Install, [switch]$Uninstall, [switch]$SelfTest, [switch]$LogicOnly)
+param([switch]$Install, [switch]$Uninstall, [switch]$Restart, [switch]$SelfTest, [switch]$LogicOnly)
 $ErrorActionPreference = 'Stop'
-$VERSION = '1.0'
+$VERSION = '1.1'
 $API = 'https://namzpdkocxmgoxkqjizf.supabase.co'
 $PUBLIC_KEY = 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm'   # public by design; the board key below is the real check
 $BOARD = 'https://motioneducation-cmyk.github.io/crm/universe/work/'
@@ -82,6 +82,14 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, EnumProc f, IntPtr l);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  // the part of a Chrome or Edge window that shows the page, without tabs, address bar and bookmarks; all zero when not found
+  public static RECT PageArea(IntPtr h) { var best = new RECT(); long size = 0; EnumProc f = (c, l) => { var s = new StringBuilder(64); GetClassName(c, s, 64); RECT r;
+    if (s.ToString() == "Chrome_RenderWidgetHostHWND" && IsWindowVisible(c) && GetWindowRect(c, out r)) { long a = (long)(r.R - r.L) * (r.B - r.T); if (a > size) { size = a; best = r; } } return true; };
+    EnumChildWindows(h, f, IntPtr.Zero); GC.KeepAlive(f); return best; }
   public static string Title(IntPtr h) { var s = new StringBuilder(1024); GetWindowText(h, s, 1024); return s.ToString(); }
   // the window's own content only: windows and notifications lying on top of it are not in the picture
   public static Bitmap Picture(IntPtr h) { RECT r; if (!GetWindowRect(h, out r)) return null; int w = r.R - r.L, t = r.B - r.T; if (w < 200 || t < 200) return null;
@@ -95,11 +103,12 @@ $KeyFile = Join-Path $Data 'key.dat'; $QueueFile = Join-Path $Data 'queue.jsonl'
 $Startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'Motion Work Recorder.lnk'
 $Me = Join-Path $Here 'WorkRecorder.ps1'
 $UTF8 = New-Object Text.UTF8Encoding($false)
+$RulesFile = Join-Path $Here 'rules.json'; $CodeSha = Get-Sha $Me; $RulesSha = Get-Sha $RulesFile   # taken at start: what is running, not what is on disk
 function Write-Log([string]$m) { try { if ((Test-Path $LogFile) -and (Get-Item $LogFile).Length -gt 2MB) { Move-Item -Force $LogFile "$LogFile.old" }; [IO.File]::AppendAllText($LogFile, (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $m + "`r`n", $UTF8) } catch {} }
 function Get-Key { if (-not (Test-Path $KeyFile)) { return $null }   # stored encrypted for this Windows user
   $b = [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($KeyFile), $null, 'CurrentUser'); return $UTF8.GetString($b) }
 function Send-Entries($key, $list) {
-  $info = @{ version = $VERSION; code_sha256 = (Get-Sha $Me) }
+  $info = @{ version = $VERSION; code_sha256 = $CodeSha }
   $body = ConvertTo-Json -Depth 8 -Compress -InputObject @{ p_key = $key; p_entries = @($list); p_info = $info }
   return Invoke-RestMethod -Method Post -Uri "$API/rest/v1/rpc/mw_ingest" -Headers @{ apikey = $PUBLIC_KEY } -ContentType 'application/json; charset=utf-8' -Body $UTF8.GetBytes($body) -TimeoutSec 15 }
 function Start-Recorder { Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$Me`"" }
@@ -112,10 +121,10 @@ function Get-BrowserPage([IntPtr]$h) {   # address and page area of the front ta
   if (-not $edit -or $edit.Current.HasKeyboardFocus) { return $null }
   $url = $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value
   return @{ url = $url; root = $root } }
-function Get-PageArea($root) {
-  $A = [Windows.Automation.AutomationElement]
-  $doc = $root.FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, [Windows.Automation.ControlType]::Document)))
-  if ($doc) { return $doc.Current.BoundingRectangle } return $null }
+function Get-PageArea([IntPtr]$h) {
+  $p = [Win]::PageArea($h); $w = New-Object Win+RECT; [void][Win]::GetWindowRect($h, [ref]$w)
+  if ($p.R - $p.L -lt 200 -or $p.T - $w.T -lt 40) { return $null }   # not found, or nothing above it to cut off: treat as unknown
+  return New-Object Drawing.Rectangle($p.L, $p.T, ($p.R - $p.L), ($p.B - $p.T)) }
 function Save-Picture([IntPtr]$h, $area, [string]$file) {   # $area = the page itself, so tab names, bookmarks and the address bar are cut off
   $src = [Win]::Picture($h); if (-not $src) { return $null }
   try {
@@ -135,6 +144,8 @@ function Save-Picture([IntPtr]$h, $area, [string]$file) {   # $area = the page i
 if ($Uninstall) { Stop-Others; Remove-Item $Startup, $KeyFile -Force -ErrorAction SilentlyContinue
   [void][Windows.Forms.MessageBox]::Show('The recorder is stopped and will not start again. Also press Disconnect for this laptop on the board.', 'Motion Work Recorder'); return }
 
+if ($Restart) { Stop-Others; Start-Sleep 1; Start-Recorder; return }
+
 if ($SelfTest) {   # writes selftest.txt next to this script; sends nothing
   $o = @("Motion Work Recorder $VERSION self-test $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')", "PowerShell $($PSVersionTable.PSVersion)"); $n = 0
   $check = { param($name, $code) try { $v = & $code; if ($v) { "PASS  $name  $v" } else { "FAIL  $name" } } catch { "FAIL  $name  $($_.Exception.Message)" } }
@@ -144,8 +155,8 @@ if ($SelfTest) {   # writes selftest.txt next to this script; sends nothing
   $br = @(Get-Process chrome, msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }) | Select-Object -First 1
   if ($br) {
     $o += & $check 'Browser address can be read' { $p = Get-BrowserPage $br.MainWindowHandle; if ($p) { 'host only: ' + ([Uri](Get-CleanUrl $p.url)).Host } }
-    $o += & $check 'Page area can be found' { $a = Get-PageArea ([Windows.Automation.AutomationElement]::FromHandle($br.MainWindowHandle)); if ($a) { "$([int]$a.Width) x $([int]$a.Height)" } }
-    $o += & $check 'Picture can be taken (deleted at once)' { $f = Join-Path $Data 'test.jpg'; $a = Get-PageArea ([Windows.Automation.AutomationElement]::FromHandle($br.MainWindowHandle)); $s = Save-Picture $br.MainWindowHandle $a $f; $k = (Get-Item $f).Length; Remove-Item $f; "$($s.width) x $($s.height), $(Get-Size $k)" }
+    $o += & $check 'Page area can be found' { $a = Get-PageArea $br.MainWindowHandle; if ($a) { "$([int]$a.Width) x $([int]$a.Height)" } }
+    $o += & $check 'Picture can be taken (deleted at once)' { $f = Join-Path $Data 'test.jpg'; $a = Get-PageArea $br.MainWindowHandle; if (-not $a) { throw 'page area unknown' }; $s = Save-Picture $br.MainWindowHandle $a $f; $k = (Get-Item $f).Length; Remove-Item $f; "$($s.width) x $($s.height), $(Get-Size $k)" }
   } else { $o += 'SKIP  Browser checks: open Chrome and run again' }
   [IO.File]::WriteAllLines((Join-Path $Here 'selftest.txt'), $o, $UTF8); return }
 
@@ -166,7 +177,7 @@ if ($Install) {
   [void][Windows.Forms.MessageBox]::Show("Connected. The recorder is running (icon near the clock) and starts with Windows.", 'Motion Work Recorder'); return }
 
 # ---------------------------------------------------------------- running
-$mutex = New-Object Threading.Mutex($false, 'Local\MotionWorkRecorder'); try { if (-not $mutex.WaitOne(3000)) { return } } catch [Threading.AbandonedMutexException] {}
+$mutex = New-Object Threading.Mutex($false, 'Local\MotionWorkRecorder'); try { if (-not $mutex.WaitOne(20000)) { return } } catch [Threading.AbandonedMutexException] {}
 $Key = Get-Key; if (-not $Key) { [void][Windows.Forms.MessageBox]::Show('Not connected yet. Run "1 Install.cmd" first.', 'Motion Work Recorder'); return }
 $S = @{ seen = @{}; files = @{}; since = [DateTime]::UtcNow.ToString('o'); shotDay = ''; shots = 0; paused = $false }
 if (Test-Path $StateFile) { try { $j = [IO.File]::ReadAllText($StateFile) | ConvertFrom-Json
@@ -192,7 +203,7 @@ function Watch-Window {
   Add-Entry $w.entry
   $day = Get-Date -Format 'yyyy-MM-dd'; if ($S.shotDay -ne $day) { $S.shotDay = $day; $S.shots = 0 }
   if (-not $Rules.screenshots.on -or -not $w.shot -or $S.shots -ge $Rules.screenshots.perDay) { return }
-  $area = $null; if ($page) { $area = Get-PageArea $page.root; if (-not $area) { return } }   # page not found: no picture, rather than one with tab names
+  $area = $null; if ($page) { $area = Get-PageArea $h; if (-not $area) { return } }   # page not found: no picture, rather than one with tab names
   if ([Win]::Title($h) -ne $title) { return }
   $name = (Get-Date -Format 'HH.mm.ss') + ' ' + (($w.app + ' ' + $w.name) -replace '[^\w .-]', '').Trim(); if ($name.Length -gt 80) { $name = $name.Substring(0, 80).Trim() }
   $jpg = Join-Path $Hold "$name.jpg"; $dim = Save-Picture $h $area $jpg; if (-not $dim) { return }
@@ -245,12 +256,15 @@ function Set-Pause([bool]$p) { $S.paused = $p; $mPause.Text = if ($p) { 'Resume 
 $mPause.add_Click({ $p = -not $S.paused; if (-not $p) { $S.since = [DateTime]::UtcNow.ToString('o') }   # files saved while paused stay private
   Set-Pause $p; Add-Entry ([ordered]@{ kind = 'recorder'; title = $(if ($p) { 'Recorder paused' } else { 'Recorder resumed' }); project = 'Work board'; link = $null; tech = @{} }) })
 $icon.ContextMenuStrip = $menu; $icon.Visible = $true; Set-Pause ([bool]$S.paused)
-Add-Entry ([ordered]@{ kind = 'recorder'; title = 'Recorder started'; project = 'Work board'; link = $null; tech = [ordered]@{ version = $VERSION; code_sha256 = (Get-Sha $Me); rules_sha256 = (Get-Sha (Join-Path $Here 'rules.json')); windows = [Environment]::OSVersion.Version.ToString() } })
+Add-Entry ([ordered]@{ kind = 'recorder'; title = 'Recorder started'; project = 'Work board'; link = $null; tech = [ordered]@{ version = $VERSION; code_sha256 = $CodeSha; rules_sha256 = $RulesSha; windows = [Environment]::OSVersion.Version.ToString() } })
 
 $timer = New-Object Windows.Forms.Timer; $timer.Interval = 15000
 $timer.add_Tick({ if ($script:busy) { return }; $script:busy = $true; $script:n++
   if (-not $S.paused) { try { Watch-Window } catch { Write-Log "Window: $($_.Exception.Message)" }
     if ($script:n % 8 -eq 1) { try { Watch-Files } catch { Write-Log "Files: $($_.Exception.Message)" } } }
+  if ($script:n % 20 -eq 0) { try { if ((Get-Sha $Me) -ne $CodeSha -or (Get-Sha $RulesFile) -ne $RulesSha) {   # an updated script or rules file was put in place: start again with it
+        $e = $null; [void][Management.Automation.Language.Parser]::ParseFile($Me, [ref]$null, [ref]$e); $null = [IO.File]::ReadAllText($RulesFile) | ConvertFrom-Json
+        if (-not $e.Count) { Write-Log 'Updated files found; restarting'; Save-State; $icon.Visible = $false; Start-Recorder; [Windows.Forms.Application]::Exit(); return } } } catch { Write-Log "Update check: $($_.Exception.Message)" } }
   if ($script:n % 4 -eq 0) { try { Release-Pictures } catch { Write-Log "Pictures: $($_.Exception.Message)" }
     try { if ($script:retry -gt 0) { $script:retry-- } else { Sync-Board } } catch { $script:retry = 4; Write-Log "No connection; entries are kept and sent later. $($_.Exception.Message)" }
     try { Save-State } catch {} }
