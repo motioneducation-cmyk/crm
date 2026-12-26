@@ -559,6 +559,15 @@ window.MU_AUTH_CONFIG = {
         roles: ['employee', 'centre_user', 'admin'], auth: 'supabase-email', sso: 'shared', place: 'core'
       },
       {
+        id: 'work', name: 'Live Work Board',
+        aliases: ['Work board', 'My work', 'Work log', 'Proof of work'],
+        icon: 'projects',
+        description: 'Work done, with proof, shared by the owner.',
+        url: 'https://motioneducation-cmyk.github.io/crm/universe/work/', match: [{ host: 'motioneducation-cmyk.github.io', path: '/crm/universe/work' }],
+        availability: 'live',
+        roles: ['employee', 'centre_user', 'admin'], auth: 'supabase-email', sso: 'shared', place: 'core'
+      },
+      {
         id: 'store', name: 'Motion.Store',
         aliases: ['Store', 'Motion Store', 'Material ordering', 'Order kits', 'Kits', 'Study material'],
         icon: 'store',

@@ -1,0 +1,62 @@
+{
+  "_about": "What the recorder may write down. Anything not listed here is ignored completely. Changing this file changes its fingerprint, which the board shows.",
+  "personalWords": ["resume", "\\bcv\\b", "salary", "payslip", "bank (statement|account|details)", "net ?banking", "\\b(sbi|hdfc|icici)\\b", "\\bloan\\b", "aadhaar", "aadhar", "\\bpan card\\b", "passport", "\\bvisa\\b", "medical (report|bill|record)", "doctor", "hospital", "insurance", "\\bpersonal\\b", "\\bprivate\\b", "family", "wedding", "shaadi", "matrimon", "password", "\\botp\\b", "naukri", "linkedin", "job offer", "interview", "\\bitr\\b", "income tax", "netflix", "shopping", "incognito", "inprivate"],
+  "sites": [
+    { "host": "motioneducation-cmyk.github.io", "path": "/crm/control-tower", "app": "Motion Readiness Tower", "project": "Readiness Tower", "title": false, "shot": true },
+    { "host": "motioneducation-cmyk.github.io", "path": "/crm/blueprint", "app": "Motion Infra 360", "project": "Motion Infra 360", "title": false, "shot": true },
+    { "host": "motioneducation-cmyk.github.io", "path": "/crm/universe/projects", "app": "Motion Universe Projects", "project": "Action Plan", "title": false, "shot": true },
+    { "host": "motioneducation-cmyk.github.io", "path": "/crm/universe/work", "app": "Live Work Board", "project": "Work board", "ignore": true },
+    { "host": "motioneducation-cmyk.github.io", "path": "/crm/universe", "app": "Motion Universe", "project": "Motion Universe", "title": false, "shot": true },
+    { "host": "motioneducation-cmyk.github.io", "path": "/crm", "app": "Motion Ticketing 360", "project": "Ticketing 360", "title": false, "shot": true },
+    { "host": "docs.google.com", "path": "/spreadsheets", "app": "Google Sheets", "title": true, "link": true, "shot": true },
+    { "host": "docs.google.com", "path": "/presentation", "app": "Google Slides", "title": true, "link": true, "shot": true },
+    { "host": "docs.google.com", "path": "/document", "app": "Google Docs", "title": true, "link": true, "shot": true },
+    { "host": "docs.google.com", "path": "/forms", "app": "Google Forms", "title": true, "link": true, "shot": true },
+    { "host": "script.google.com", "app": "Google Apps Script", "title": true, "shot": false },
+    { "host": "github.com", "path": "/motioneducation-cmyk", "app": "GitHub", "title": true, "link": true, "shot": true },
+    { "host": "supabase.com", "path": "/dashboard", "app": "Supabase database console", "title": false, "shot": false },
+    { "host": "mis.mescray001.com", "app": "Unidesk", "project": "Unidesk", "title": false, "shot": false },
+    { "host": "mail.zoho.in", "app": "Zoho Mail (company email)", "project": "Coordination", "title": false, "shot": false },
+    { "host": "claude.ai", "app": "Claude (AI workspace)", "title": true, "shot": false },
+    { "host": "chatgpt.com", "app": "ChatGPT (AI workspace)", "title": true, "shot": false },
+    { "host": "app.emergent.sh", "app": "Emergent app builder", "project": "Motion Connect 360", "title": false, "shot": true },
+    { "host": "web.whatsapp.com", "app": "WhatsApp", "project": "Coordination", "title": false, "shot": false, "everyHours": 6 },
+    { "host": "meet.google.com", "app": "Google Meet", "project": "Coordination", "title": false, "shot": false },
+    { "host": "motion.ac.in", "app": "Motion website", "title": false, "shot": true }
+  ],
+  "apps": [
+    { "process": "POWERPNT", "app": "PowerPoint", "title": true, "shot": true },
+    { "process": "EXCEL", "app": "Excel", "title": true, "shot": true },
+    { "process": "WINWORD", "app": "Word", "title": true, "shot": true },
+    { "process": "Code", "app": "Visual Studio Code", "title": true, "shot": false },
+    { "process": "CorelDRW", "app": "CorelDRAW", "title": true, "shot": true },
+    { "process": "claude", "app": "Claude (AI workspace)", "title": false, "shot": false },
+    { "process": "ChatGPT", "app": "ChatGPT (AI workspace)", "title": false, "shot": false },
+    { "process": "WhatsApp", "app": "WhatsApp", "project": "Coordination", "title": false, "shot": false, "everyHours": 6 },
+    { "process": "WhatsApp.Root", "app": "WhatsApp", "project": "Coordination", "title": false, "shot": false, "everyHours": 6 },
+    { "process": "Zoom", "app": "Zoom", "project": "Coordination", "title": false, "shot": false }
+  ],
+  "browsers": ["chrome", "msedge"],
+  "projects": [
+    { "match": "control.?tower|readiness|study cent(er|re) master", "project": "Readiness Tower" },
+    { "match": "universe", "project": "Motion Universe" },
+    { "match": "blueprint|infra|classroom|layout", "project": "Motion Infra 360" },
+    { "match": "branding|ticketing|creative", "project": "Ticketing 360" },
+    { "match": "connect.?360|escalation matrix|poc master", "project": "Motion Connect 360" },
+    { "match": "audit", "project": "Quarterly Audit" },
+    { "match": "motion.?store", "project": "Motion.Store" },
+    { "match": "support.?crm", "project": "Motion Support CRM" },
+    { "match": "action.?plan|leadership|pointer", "project": "Action Plan" },
+    { "match": "foundation.?day", "project": "Foundation Day 2026" },
+    { "match": "training", "project": "Training Module" },
+    { "match": "unidesk|dlp|enrol", "project": "Unidesk" }
+  ],
+  "files": {
+    "types": ["pptx", "xlsx", "docx", "pdf", "csv", "cdr", "ai", "psd", "svg", "html", "js", "css", "sql", "gs", "py", "ps1", "dxf", "dwg", "mp4"],
+    "folders": ["Documents", "Desktop", "Downloads"],
+    "onlyIfNamed": "motion|study.?cent|action.?plan|leadership|branding|audit|unidesk|brd|crm|sop|centre|center|foundation.?day|universe|tower|\\bkits?\\b|enrol|dlp",
+    "skipFolders": "\\\\(Personal|Private|node_modules|\\.git|AI Permission Watcher|Motion Work Recorder)(\\\\|$)"
+  },
+  "screenshots": { "on": true, "holdMinutes": 10, "perDay": 40, "maxWidth": 1280 },
+  "repeatHours": 2
+}

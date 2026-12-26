@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Work Board · Motion Universe</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#050A16">
+<link rel="icon" href="https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w192">
+<link rel="apple-touch-icon" href="https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w180">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050A16;--card:#0C1426;--card2:#121D36;--ink:#F3F6FD;--ink2:#C6D0E4;--mut:#93A0BA;--line:rgba(160,190,255,.14);--blue:#3E8BFF;--red:#EC1E27;
+--glass:rgba(22,34,62,.62);--rim:inset 0 1px 0 rgba(190,214,255,.20),inset 0 0 0 1px rgba(150,185,255,.11);--focus:0 0 0 2px #050A16,0 0 0 4px #5E9BFF;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:radial-gradient(60vw 50vh at 100% 0,rgba(24,80,190,.26),transparent 70%),radial-gradient(50vw 50vh at 0 100%,rgba(16,58,140,.24),transparent 70%),var(--bg);background-attachment:fixed;color:var(--ink);font:400 15px/1.5 -apple-system,"SF Pro Text",Inter,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:-.005em}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:#9CC2FF}
+:focus{outline:none}:focus-visible{box-shadow:var(--focus)!important}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 20px;background:rgba(5,10,22,.78);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:1px solid var(--line)}
+.top a.home{display:flex;align-items:baseline;gap:7px;text-decoration:none;color:var(--red);font-weight:700;font-size:17px;letter-spacing:-.02em;border-radius:8px}
+.top a.home span{color:var(--ink)}.top .sp{flex:1}.top .who{font-size:13px;color:var(--mut)}
+.wrap{max-width:1240px;margin:0 auto;padding:26px 20px 90px}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.03em;margin:0}.sub{color:var(--mut);margin:6px 0 0}
+.head{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}.head>div{flex:1 1 320px}
+.btn{white-space:nowrap;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 17px;border:0;border-radius:20px;background:var(--glass);box-shadow:var(--rim);font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;transition:transform .15s,background .15s}
+.btn:hover{background:rgba(40,60,104,.7)}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.5;cursor:default}
+.btn.pri{background:linear-gradient(180deg,#3E8BFF,#1557DB);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 22px -6px rgba(46,122,255,.7)}.btn.sm{min-height:34px;padding:0 13px;font-size:13px}
+.btn.dang{color:#FF9A93}
+.ib{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--mut);flex:none}.ib:hover{background:rgba(150,185,255,.14);color:var(--ink)}.ib svg,.k svg,.btn svg{width:18px;height:18px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 14px}
+.st{border:0;border-radius:18px;padding:10px 16px;background:var(--glass);box-shadow:var(--rim);text-align:left;font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px}
+.st b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}.st[aria-pressed=true]{background:linear-gradient(180deg,#2C62C4,#1A3F8C);color:#fff}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}.tools input{flex:1 1 240px}
+.in{width:100%;min-height:42px;border:0;border-radius:14px;padding:9px 14px;background:rgba(6,12,26,.72);box-shadow:inset 0 0 0 1px rgba(150,185,255,.18);font-size:15px}
+select.in{cursor:pointer}.in:disabled{opacity:.85;box-shadow:none;background:rgba(150,185,255,.06);cursor:default}textarea.in{min-height:92px;resize:vertical}
+.tools select.in{width:auto}
+.grp{margin-top:24px}.gh{display:flex;align-items:center;gap:10px;margin:0 4px 8px}.gh h2{font-size:17px;letter-spacing:-.02em;margin:0}.gh span{color:var(--mut);font-size:13px;flex:1}
+.pill{display:inline-flex;align-items:center;border-radius:14px;padding:4px 11px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.s-Planned{background:rgba(150,170,210,.18);color:#C9D5EE}.s-In{background:rgba(62,139,255,.22);color:#A9CCFF}.s-Waiting{background:rgba(255,176,46,.18);color:#FFCB72}.s-On{background:rgba(190,150,255,.18);color:#D4BDFF}.s-Completed{background:rgba(52,199,89,.18);color:#86E8A0}
+.empty{padding:44px 20px;text-align:center;color:var(--mut);border-radius:22px;background:rgba(12,20,38,.6);box-shadow:var(--rim);margin-top:20px}.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.shade{position:fixed;inset:0;z-index:40;background:rgba(0,3,10,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;justify-content:flex-end;animation:f .2s}
+.shade.mid{align-items:center;justify-content:center;padding:16px}
+.dlg{width:min(480px,100%);max-height:92vh;overflow:auto;border-radius:28px;background:#0C1426;box-shadow:var(--rim),0 30px 80px #000;padding:22px 24px}
+@keyframes f{from{opacity:0}}@keyframes s{from{transform:translateX(40px);opacity:0}}
+.li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line)}.li:first-child{border-top:0}.li>div,.li>a,.li>label{flex:1;min-width:0;overflow-wrap:anywhere;margin:0}.li label{font-size:15px;font-weight:400;color:var(--ink);display:flex;gap:10px;align-items:flex-start}.li small{display:block;color:var(--mut);font-size:12.5px}
+.note{border-radius:14px;padding:10px 14px;font-size:13px;background:rgba(150,185,255,.09);color:var(--ink2);margin-top:10px}.err{background:rgba(255,80,70,.15);color:#FFB3AD}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:60;background:#1A2745;border-radius:18px;padding:11px 18px;box-shadow:var(--rim),0 14px 40px #000;font-size:14px;max-width:90vw}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin:0 0 5px}.f{margin-top:12px}
+
+.live{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink2);margin-top:10px}.live i{width:9px;height:9px;border-radius:50%;background:#34C759;box-shadow:0 0 0 4px rgba(52,199,89,.2)}.live.off i{background:#93A0BA;box-shadow:none}
+.tabs{display:flex;gap:4px;margin:22px 0 18px;border-bottom:1px solid var(--line);overflow-x:auto}.tabs button{border:0;background:none;padding:11px 14px;font-weight:600;color:var(--mut);white-space:nowrap;border-bottom:2px solid transparent;border-radius:8px 8px 0 0}.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--blue)}
+.duo{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:20px;align-items:start}
+.pane{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto;border-radius:22px;background:rgba(12,20,38,.86);box-shadow:var(--rim);padding:20px 22px}
+.pane h2{font-size:19px;line-height:1.3;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}.pane h3{font-size:14px;margin:22px 0 8px}.pane p{margin:8px 0;color:var(--ink2);overflow-wrap:anywhere;white-space:pre-line}
+.day{margin:0 0 26px}.day>h2{font-size:18px;letter-spacing:-.02em;margin:0 0 10px}.card{border-radius:20px;background:rgba(12,20,38,.78);box-shadow:var(--rim);margin-bottom:10px;overflow:hidden}
+.card h3{display:flex;justify-content:space-between;gap:10px;font-size:15px;margin:0;padding:13px 16px 9px}.card h3 span{color:var(--mut);font-weight:500;font-size:13px}
+.card ul{list-style:none;margin:0;padding:0 6px 8px}.e{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:11px;width:100%;border:0;background:none;text-align:left;padding:8px 10px;border-radius:12px;align-items:baseline}.e:hover{background:rgba(120,165,255,.08)}.e[aria-current=true]{background:rgba(62,139,255,.2)}
+.e::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,#5E9BFF);align-self:start;margin-top:8px}.e b{font-weight:500;overflow-wrap:anywhere;display:block}.e small{color:var(--mut);font-size:12.5px}.e time{color:var(--mut);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.m-file{--c:#34C759}.m-github{--c:#B99BFF}.m-screen{--c:#4FC3FF}.m-manual{--c:#FFB02E}.m-worklog{--c:#FF8A73}.m-board,.m-hidden{--c:#66738F}
+dl{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr);gap:7px 14px;margin:0;font-size:13.5px}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+code,pre{font:12.5px/1.55 ui-monospace,"SF Mono",Consolas,monospace}pre{margin:0;padding:12px;border-radius:12px;background:#060C1A;white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}
+.pic{display:block;width:100%;border-radius:12px;margin-top:12px;background:#060C1A}summary{cursor:pointer;font-weight:600;font-size:14px;margin-top:20px;border-radius:6px}details pre{margin-top:10px}
+.chk{display:flex;gap:12px;padding:14px 2px;border-top:1px solid var(--line)}.chk:first-child{border-top:0}.chk>span{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:rgba(150,170,210,.18)}.chk.y>span{background:rgba(52,199,89,.22);color:#86E8A0}.chk.n>span{background:rgba(255,80,70,.22);color:#FFB3AD}.chk b{display:block}.chk p{margin:2px 0 0;color:var(--ink2);font-size:14px;overflow-wrap:anywhere}
+.box{border-radius:22px;background:rgba(12,20,38,.78);box-shadow:var(--rim);padding:18px 22px;margin-bottom:16px}.box h2{font-size:18px;letter-spacing:-.02em;margin:0 0 6px}.box>p{color:var(--ink2);margin:0 0 10px;max-width:72ch}.box ul.t{margin:0;padding-left:20px;color:var(--ink2);max-width:76ch}.box ul.t li{margin:6px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.add{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.add .in{flex:1 1 220px;width:auto}
+.pj{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 4px;border-top:1px solid var(--line)}.pj:first-of-type{border-top:0}.pj small{color:var(--mut);display:block;font-size:12.5px}.bar{height:5px;border-radius:3px;background:rgba(150,185,255,.16);margin-top:7px;max-width:240px;overflow:hidden}.bar b{display:block;height:100%;background:#34C759}
+.key{font:15px/1.5 ui-monospace,Consolas,monospace;user-select:all;overflow-wrap:anywhere;background:#060C1A;border-radius:12px;padding:12px;margin:12px 0}
+.x{display:none}
+@media (max-width:860px){.duo,.two{grid-template-columns:1fr}.pane{display:none}.pane.open{display:block;position:fixed;inset:auto 0 0;top:auto;max-height:82vh;z-index:35;border-radius:24px 24px 0 0;background:#0C1426;box-shadow:0 -20px 60px #000;padding:18px 16px 30px}.pane .x{display:grid;margin-left:auto}.wrap{padding:18px 14px 80px}h1{font-size:26px}.top{padding:8px 14px}.top .who{display:none}.box{padding:16px}.pj{grid-template-columns:minmax(0,1fr) auto}.pj .btn{grid-column:2}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+</head>
+<body>
+<header class="top"><a class="home" href="../">Motion <span>Universe</span></a><span class="sp"></span><span class="who" id="who"></span></header>
+<main class="wrap" id="app"><div class="empty">Loading…</div></main>
+<div id="layer"></div>
+<script>
+/*
+ * Motion Universe · Live Work Board. Plain-language work entries on the left, the technical record and proof on the right.
+ * Data and access rules live in the database (universe/sql/work.sql). Nothing private is in this file.
+ * Every entry is chained by SHA-256; this page recomputes the chain in the reader's own browser.
+ */
+(() => {
+const REPO = 'motioneducation-cmyk/crm', TZ = 'Asia/Kolkata', ZERO = '0'.repeat(64);
+const sb = window.supabase.createClient('https://namzpdkocxmgoxkqjizf.supabase.co', 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm', { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'implicit' } });
+const S = { me: '', can: false, boards: [], b: null, st: null, rows: [], more: false, git: [], gitErr: false, pj: [], tab: 'work', q: '', p: '', src: '', sel: null, chk: null };
+const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let tt; const toast = m => { let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; clearTimeout(tt); tt = setTimeout(() => t.remove(), 5000); };
+const rpc = async (f, a) => { const { data, error } = await sb.rpc(f, a); if (error) throw error; return data; };
+const say = e => { console.warn(e); toast(/fetch|network/i.test(e.message || '') ? 'No connection. Nothing was changed.' : e.message || 'Something went wrong'); };
+const day = d => new Date(d).toLocaleDateString('en-CA', { timeZone: TZ }), clock = d => new Date(d).toLocaleTimeString('en-IN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+const full = d => new Date(d).toLocaleString('en-IN', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' IST';
+const dayName = k => k === day(Date.now()) ? 'Today' : k === day(Date.now() - 864e5) ? 'Yesterday' : new Date(k + 'T12:00:00Z').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : full(d).replace(/:\d\d (am|pm)/i, ' $1').replace(' IST', ''); };
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', typeof t === 'string' ? new TextEncoder().encode(t) : t))].map(x => x.toString(16).padStart(2, '0')).join('');
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+const SRC = { recorder: ['Automatic, from the laptop', 'Automatic'], worklog: ['Automatic, from the AI work log', 'AI work log'], github: ['Read live from GitHub', 'GitHub'], manual: ['Added by hand', 'Added by hand'], board: ['Board record', 'Board record'] };
+const own = () => S.b.owner;
+
+/* ---------- data ---------- */
+const row = r => { let b = null; try { b = r.body && JSON.parse(r.body); } catch (e) {} b = b || { title: 'Hidden by the owner', project: 'Hidden', kind: 'hidden', tech: {}, at: r.received };
+  return { id: 'n' + r.n, n: r.n, raw: r, src: r.source, kind: b.kind, title: b.title, detail: b.detail, project: b.project, link: b.link, tech: b.tech || {}, shot: b.shot, at: b.at, hidden: r.hidden }; };
+const repoProject = m => { m = m.toLowerCase(); for (const [k, v] of [['work board', 'Work board'], ['universe', 'Motion Universe'], ['projects', 'Motion Universe'], ['launcher', 'Motion Universe'], ['tower', 'Readiness Tower'], ['v2.', 'Readiness Tower'], ['blueprint', 'Motion Infra 360'], ['infra', 'Motion Infra 360'], ['ticket', 'Ticketing 360'], ['crm', 'Ticketing 360']]) if (m.includes(k)) return v; return 'App code'; };
+async function github() {
+  try { const c = JSON.parse(sessionStorage.getItem('mwb.git') || 'null'); if (c && Date.now() - c.t < 3e5) { S.git = c.d; return; } } catch (e) {}
+  try { const r = await fetch(`https://api.github.com/repos/${REPO}/commits?per_page=100`); if (!r.ok) throw new Error(r.status); const d = await r.json();
+    S.git = d.map(c => ({ id: 'g' + c.sha, src: 'github', kind: 'code', title: 'Published code: ' + c.commit.message.split('\n')[0], detail: c.commit.message.split('\n').slice(1).join('\n').trim(), project: repoProject(c.commit.message), link: c.html_url, at: c.commit.committer.date, sha: c.sha,
+      tech: { repository: REPO, commit: c.sha, author: c.commit.author.name, committed_by: c.commit.committer.name, signature_checked_by_github: c.commit.verification && c.commit.verification.verified ? 'yes' : 'no' } })); S.gitErr = false;
+    try { sessionStorage.setItem('mwb.git', JSON.stringify({ t: Date.now(), d: S.git })); } catch (e) {}
+  } catch (e) { S.gitErr = true; }
+}
+async function open(b) {
+  S.b = b; S.rows = []; S.sel = null; S.chk = null; S.p = S.q = S.src = '';
+  const [st, f, p] = await Promise.all([rpc('mw_status', { p_board: b.id }), rpc('mw_feed', { p_board: b.id, p_limit: 300 }), rpc('mw_projects', { p_board: b.id }), github()]);
+  S.st = st; S.rows = f.map(row); S.more = f.length === 300; S.pj = p; frame();
+}
+let polling = null; const poll = () => polling || (polling = poll1().finally(() => { polling = null; }));
+async function poll1() {
+  if (!S.b || document.hidden) return;
+  try { const id = S.b.id, st = await rpc('mw_status', { p_board: id }), top = S.rows.length ? S.rows[0].n : 0; let f = [];
+    if (st.head && st.head.n > top) f = await rpc('mw_feed', { p_board: id, p_after: top, p_limit: 1000 });
+    await github(); if (S.b.id !== id) return; S.st = st; S.rows = f.map(row).concat(S.rows); live();
+    if (S.tab === 'work' && !$('#sh')) list(); } catch (e) { live(true); }
+}
+
+/* ---------- page ---------- */
+function frame() {
+  const T = [['work', 'Work'], ['projects', 'Projects'], ['proof', 'Proof check'], ['how', 'What is recorded']]; if (own()) T.push(['access', 'Access and devices']);
+  $('#app').innerHTML = `<div class="head"><div><h1>${esc(S.b.person)}</h1><p class="sub">${esc(S.b.headline || 'Live work board')}</p><div id="live"></div></div>
+    ${S.boards.length > 1 ? `<select class="in" id="bs" style="width:auto" aria-label="Choose a board">${S.boards.map(b => `<option value="${b.id}" ${b.id === S.b.id ? 'selected' : ''}>${esc(b.person)}</option>`).join('')}</select>` : ''}
+    ${own() ? '<button class="btn pri" id="addb">Add entry</button>' : ''}</div>
+    <div class="tabs" role="tablist">${T.map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div><div id="view"></div>`;
+  $$('.tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; $$('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b)); view(); });
+  if ($('#bs')) $('#bs').onchange = e => open(S.boards.find(b => b.id === e.target.value)).catch(say);
+  if ($('#addb')) $('#addb').onclick = addDialog;
+  live(); view();
+}
+function live(err) { const el = $('#live'); if (!el) return; const last = S.rows.find(r => r.src !== 'board'), rec = S.st.devices.some(d => !d.cancelled);
+  el.className = 'live' + (err || !rec ? ' off' : ''); el.innerHTML = `<i></i><span>${err ? 'No connection. Showing what was loaded earlier.' : last ? 'Latest entry ' + ago(last.raw.received) : 'No entries yet'}</span>`; }
+const view = () => ({ work, projects, proof, how, access })[S.tab]();
+
+const all = () => S.rows.concat(S.git).sort((a, b) => new Date(b.at) - new Date(a.at));
+const isBoard = r => r.src === 'board' || r.kind === 'recorder';
+const hit = r => (!S.p || r.project === S.p) && (S.src ? r.src === S.src || (S.src === 'proof' && (r.shot || r.link || r.tech.file_sha256)) : !isBoard(r)) && (!S.q || [r.title, r.detail, r.project, ...Object.values(r.tech)].join(' ').toLowerCase().includes(S.q.toLowerCase()));
+const proofOf = r => r.shot ? 'Picture' : r.tech.file_sha256 ? 'File fingerprint' : r.src === 'github' ? 'Code on GitHub' : r.link ? 'Link' : '';
+function work() {
+  const ps = [...new Set(all().filter(r => !isBoard(r)).map(r => r.project))].sort();
+  $('#view').innerHTML = `<div class="tools"><input class="in" id="q" type="search" placeholder="Search the work" aria-label="Search the work" value="${esc(S.q)}">
+    <select class="in" id="fp" aria-label="Project"><option value="">All projects</option>${ps.map(p => `<option ${p === S.p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
+    <select class="in" id="fs" aria-label="Kind of entry">${[['', 'All work'], ['proof', 'With proof attached'], ['recorder', 'Automatic, from the laptop'], ['worklog', 'AI work log'], ['github', 'GitHub'], ['manual', 'Added by hand'], ['board', 'Board records']].map(([k, n]) => `<option value="${k}" ${k === S.src ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    ${S.gitErr ? '<div class="note" style="margin-bottom:14px">GitHub did not answer, so published code is missing from this list right now.</div>' : ''}
+    <div class="duo" style="margin-top:16px"><div id="list"></div><aside class="pane" id="pane" aria-live="polite"></aside></div>`;
+  $('#q').oninput = e => { S.q = e.target.value; list(); }; $('#fp').onchange = e => { S.p = e.target.value; list(); }; $('#fs').onchange = e => { S.src = e.target.value; list(); };
+  list();
+}
+function list() {
+  const el = $('#list'); if (!el) return; const rows = all().filter(hit).filter(r => !S.more || r.src !== 'github' || !S.rows.length || new Date(r.at) >= new Date(S.rows[S.rows.length - 1].at)), days = {};
+  rows.forEach(r => { const d = days[day(r.at)] = days[day(r.at)] || {}; (d[r.project] = d[r.project] || []).push(r); });
+  el.innerHTML = Object.entries(days).map(([d, g]) => `<section class="day"><h2>${dayName(d)}</h2>${Object.entries(g).map(([p, rs]) => `<div class="card"><h3>${esc(p)}<span>${rs.length} ${rs.length === 1 ? 'entry' : 'entries'}</span></h3><ul>${rs.map(r =>
+    `<li><button class="e m-${r.src === 'recorder' ? r.kind : r.src}" data-id="${r.id}" aria-current="${r.id === (S.sel || {}).id}"><span><b>${esc(r.title)}</b><small>${[SRC[r.src][1], proofOf(r)].filter(Boolean).join(' · ')}</small></span><time>${clock(r.at)}</time></button></li>`).join('')}</ul></div>`).join('')}</section>`).join('')
+    || `<div class="empty" style="margin-top:0"><b>${S.q || S.p || S.src ? 'Nothing matches' : 'No work entries yet'}</b>${S.q || S.p || S.src ? 'Try another search or filter.' : own() ? 'Connect the laptop under Access and devices to start.' : 'Entries appear here as work happens.'}</div>`;
+  if (S.more) { el.insertAdjacentHTML('beforeend', '<button class="btn" id="older">Show older entries</button>'); $('#older').onclick = async () => { try { const f = await rpc('mw_feed', { p_board: S.b.id, p_before: S.rows[S.rows.length - 1].n, p_limit: 300 }); S.rows = S.rows.concat(f.map(row)); S.more = f.length === 300; list(); } catch (e) { say(e); } }; }
+  $$('.e', el).forEach(b => b.onclick = () => { S.sel = rows.find(r => r.id === b.dataset.id); $$('.e', el).forEach(x => x.setAttribute('aria-current', x === b)); pane(true); });
+  if (!S.sel || !rows.some(r => r.id === S.sel.id)) { S.sel = rows[0] || null; if (S.sel) { const b = $(`.e[data-id="${S.sel.id}"]`, el); if (b) b.setAttribute('aria-current', 'true'); } pane(false); } else if (!$('#pane').innerHTML) pane(false);
+}
+const NAME = { app: 'App', process: 'Windows process', address: 'Address', file: 'File', size: 'Size', bytes: 'Bytes', file_sha256: 'File SHA-256', saved_at: 'Saved at (UTC)', image_sha256: 'Picture SHA-256', width: 'Width (px)', height: 'Height (px)', repository: 'Repository', commit: 'Commit', author: 'Author', committed_by: 'Committed by', signature_checked_by_github: 'Signature verified', added_by: 'Added by', code_sha256: 'Recorder code SHA-256', rules_sha256: 'Rules SHA-256', version: 'Recorder version', windows: 'Windows version', ai: 'AI used', files: 'Files changed', project_id: 'Tracker ID', sheet_row: 'Log row', reason: 'Reason' };
+const dl = o => `<dl>${Object.entries(o).filter(([, v]) => v != null && v !== '').map(([k, v]) => `<dt>${esc(NAME[k] || k)}</dt><dd>${/sha256|^commit$/.test(k) ? `<code>${esc(v)}</code>` : esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd>`).join('')}</dl>`;
+function pane(openIt) {
+  const el = $('#pane'), r = S.sel; if (!el) return; if (!r) { el.hidden = true; return; } el.hidden = false; if (openIt) el.classList.add('open'); el.scrollTop = 0;
+  const late = r.n && new Date(r.raw.received) - new Date(r.at) > 36e5;
+  el.innerHTML = `<button class="ib x" aria-label="Close">✕</button><h2>${esc(r.title)}</h2><p style="margin-top:6px"><span class="pill s-Planned">${esc(r.project)}</span> <span class="pill s-Planned">${SRC[r.src][0]}</span></p>${r.detail ? `<p>${esc(r.detail)}</p>` : ''}
+    ${r.hidden ? `<div class="note">Hidden by the owner: ${esc(r.hidden)}. The entry number and fingerprints stay in the chain.</div>` : ''}<div id="pic"></div>${r.link ? `<p><a class="btn sm" href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">Open the actual work</a></p>` : ''}
+    <h3>Technical details</h3>${dl(r.tech)}<div id="gx"></div>
+    <h3>Record</h3>${r.n ? dl({ 'Entry number': r.n, 'Happened': full(r.at), 'Reached the server': full(r.raw.received) }) + (late ? '<div class="note">This entry reached the server later than it happened: the laptop was offline, or it was brought in from an older log. The first time comes from the source, the second from the server.</div>' : '') : dl({ 'Committed': full(r.at) }) + '<div class="note">Read by your browser straight from GitHub. It does not pass through this board or the laptop.</div>'}
+    ${r.n ? `<details><summary>Raw entry and hashes</summary><pre>${esc(r.raw.body ? JSON.stringify(JSON.parse(r.raw.body), null, 2) : 'Hidden')}\n\nprevious  ${r.raw.prev}\nthis      ${r.raw.hash}</pre></details>` : ''}
+    ${own() && r.n && r.src !== 'board' && !r.hidden ? '<p style="margin-top:20px"><button class="btn sm dang" id="hide">Hide this entry</button></p>' : ''}`;
+  $('.x', el).onclick = () => el.classList.remove('open'); if ($('#hide')) $('#hide').onclick = () => hideDialog(r);
+  if (r.shot) picture(r); if (r.src === 'github') commit(r);
+}
+async function picture(r) {
+  const el = $('#pic'); el.innerHTML = '<div class="note">Loading the picture…</div>';
+  const { data, error } = await sb.storage.from('mw-shots').download(r.shot); if (S.sel !== r || !$('#pic')) return;
+  if (error || !data) { $('#pic').innerHTML = '<div class="note">The picture has not been uploaded yet, or was removed.</div>'; return; }
+  const same = await sha(await data.arrayBuffer()) === r.tech.image_sha256; if (S.sel !== r) return; const u = URL.createObjectURL(data);
+  $('#pic').innerHTML = `<a href="${u}" target="_blank"><img class="pic" src="${u}" alt="${esc(r.title)}"></a><div class="note ${same ? '' : 'err'}">${same ? 'Checked now in your browser: the picture matches the fingerprint in the record.' : 'This picture does not match its fingerprint in the record.'}</div>`;
+}
+async function commit(r) { try { const x = r.x || (r.x = await (await fetch(`https://api.github.com/repos/${REPO}/commits/${r.sha}`)).json()); if (S.sel !== r || !x.stats || !$('#gx')) return;
+  $('#gx').innerHTML = `<div style="height:7px"></div>${dl({ 'Lines added': x.stats.additions, 'Lines removed': x.stats.deletions })}<details><summary>${x.files.length} ${x.files.length === 1 ? 'file' : 'files'} changed</summary><pre>${x.files.map(f => `+${f.additions} -${f.deletions}  ${esc(f.filename)}`).join('\n')}</pre></details>`; } catch (e) {} }
+
+function projects() {
+  const g = {}; S.pj.forEach(p => (g[p.status] = g[p.status] || []).push(p)); const O = ['In progress', 'Waiting', 'Planned', 'On hold', 'Completed'];
+  const due = p => p.due ? 'Due ' + new Date(p.due + 'T12:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : p.due_note;
+  $('#view').innerHTML = `<div class="stats" style="margin-top:0">${O.filter(s => g[s]).map(s => `<div class="st"><b>${g[s].filter(p => !p.hidden).length}</b>${s === 'Planned' ? 'Upcoming' : s}</div>`).join('')}</div>` + (O.filter(s => g[s]).map(s => `<section class="box"><h2>${s === 'Planned' ? 'Upcoming' : s}</h2>${g[s].map(p => `<div class="pj"${p.hidden ? ' style="opacity:.55"' : ''}><div><b style="font-weight:600">${esc(p.title)}</b><small>${[p.ref, p.grp, due(p), p.steps ? `${p.done} of ${p.steps} subtasks done` : '', 'updated ' + ago(p.updated)].filter(Boolean).map(esc).join(' · ')}</small>
+    ${p.progress != null ? `<div class="bar" role="img" aria-label="${p.progress}% done"><b style="width:${p.progress}%"></b></div>` : ''}${p.log ? `<details><summary>Status history</summary><pre>${p.log.map(l => full(l.t) + '  ' + esc(l.b)).join('\n')}</pre></details>` : ''}</div><span>${p.progress != null ? p.progress + '%' : ''}</span>${own() ? `<button class="btn sm" data-h="${p.id}">${p.hidden ? 'Show to others' : 'Hide from others'}</button>` : '<span></span>'}</div>`).join('')}</section>`).join('')
+    || '<div class="empty"><b>No projects to show</b>Projects come from the Projects page in Motion Universe.</div>');
+  $$('[data-h]').forEach(b => b.onclick = async () => { const p = S.pj.find(x => x.id === b.dataset.h); try { await rpc('mw_project_hidden', { p_board: S.b.id, p_project: p.id, p_hidden: !p.hidden }); p.hidden = !p.hidden; projects(); } catch (e) { say(e); } });
+}
+
+/* ---------- proof check: runs in the reader's browser ---------- */
+async function check() {
+  let after = 0, prev = ZERO, ok = true, bad = null, n = 0, hidden = 0, start = null; const by = {}, K = 'mwb.seen.' + S.b.id, seen = store(K); let kept = seen ? false : null, tail = null;
+  for (;;) { const f = (await rpc('mw_feed', { p_board: S.b.id, p_after: after, p_limit: 1000 })).sort((a, b) => a.n - b.n); if (!f.length) break;
+    for (const e of f) { n++; const b = e.body && JSON.parse(e.body);
+      if (e.n !== after + 1 || e.prev !== prev || (e.body && (await sha(prev + '\n' + e.body) !== e.hash || b.n !== e.n || b.source !== e.source))) { if (ok) bad = e.n; ok = false; }
+      if (!e.body) hidden++; if (seen && e.n === seen.n) kept = e.hash === seen.hash; if (b && b.kind === 'recorder' && b.tech.code_sha256) start = b.tech; by[e.source] = (by[e.source] || 0) + 1; after = e.n; prev = e.hash; tail = e; } if (f.length < 1000) break; }
+  if (ok && kept !== false && tail) store(K, { n: tail.n, hash: tail.hash, t: new Date().toISOString() });
+  const dev = S.st.devices.filter(d => d.source === 'recorder' && !d.cancelled); let code = null, rules = null;
+  if (dev.length) try { const [a, b] = await Promise.all(['WorkRecorder.ps1', 'rules.json'].map(async f => sha(await (await fetch('recorder/' + f, { cache: 'no-store' })).arrayBuffer()))); code = dev.every(d => d.code_sha256 === a); rules = start ? start.rules_sha256 === b : null; } catch (e) {}
+  return { ok, bad, n, hidden, by, seen, kept, tail, code, rules, dev, t: new Date().toISOString() };
+}
+const C = (s, h, p) => `<div class="chk ${s === true ? 'y' : s === false ? 'n' : ''}"><span>${s === true ? '✓' : s === false ? '!' : '–'}</span><div><b>${h}</b><p>${p}</p></div></div>`;
+async function proof() {
+  $('#view').innerHTML = '<div class="box"><h2>Checking every entry in your browser…</h2></div>'; let c; try { c = await check(); } catch (e) { $('#view').innerHTML = '<div class="empty"><b>The check could not finish</b>Check your connection and open this tab again.</div>'; say(e); return; }
+  if (S.tab !== 'proof') return; S.chk = c; const f = x => (c.by[x] || 0).toLocaleString('en-IN');
+  $('#view').innerHTML = `<div class="box"><h2>${c.ok && c.kept !== false ? 'No entry has been changed or removed' : 'Something does not match'}</h2><p>Your browser just recalculated this. It did not ask the server for the answer.</p>
+    ${C(c.ok, 'Entries are complete and in order', c.ok ? `${c.n.toLocaleString('en-IN')} entries checked, number 1 to ${c.n}. Each one is locked to the one before it with SHA-256.${c.hidden ? ` ${c.hidden} hidden by the owner: their place in the chain is checked, their content is not shown.` : ''}` : `The first mismatch is at entry ${c.bad}.`)}
+    ${C(c.kept, 'Same history as your last visit', c.kept === null ? 'This is your first check in this browser. It will remember today’s last entry and compare next time.' : c.kept ? `Entry ${c.seen.n}, which your browser remembered on ${full(c.seen.t)}, is unchanged.` : 'The history your browser remembered is not the same as the history now. Ask why before relying on this board.')}
+    ${C(c.code, 'Recorder code is the published code', c.code === null ? 'No laptop recorder is connected, or its code could not be compared.' : c.code ? 'The recorder on the laptop reports the same fingerprint as the script published here.' : 'The recorder reports a different fingerprint from the script published here. It may be an older version.')}
+    ${C(c.rules, 'Recording rules are the published rules', c.rules === null ? 'Nothing to compare yet.' : c.rules ? 'The laptop uses the same rules file as the one published here.' : 'The rules on the laptop were changed. Entries are still valid, but it may record more or less than the published list.')}
+    ${C(!S.gitErr, 'GitHub answers independently', S.gitErr ? 'GitHub did not answer. Try again later.' : `${S.git.length} recent code changes were read straight from GitHub.`)}
+    <p style="margin-top:14px"><button class="btn" id="rc">Download a receipt</button></p><div class="note">Keep the receipt, or email it to someone. It holds the last entry’s number and fingerprint. If the history is ever rebuilt, it will no longer match.</div></div>
+    <div class="box"><h2>Where the entries come from</h2><dl><dt>Laptop recorder</dt><dd>${f('recorder')}</dd><dt>AI work log</dt><dd>${f('worklog')}</dd><dt>Added by hand</dt><dd>${f('manual')}</dd><dt>Board records</dt><dd>${f('board')}</dd></dl></div>
+    <div class="box"><h2>For the technical reviewer</h2><p>All of it is open to read. Nothing is compiled or hidden.</p><ul class="t">
+      <li><a href="https://github.com/${REPO}/blob/main/universe/work/recorder/WorkRecorder.ps1" target="_blank" rel="noopener">Laptop recorder</a> and its <a href="https://github.com/${REPO}/blob/main/universe/work/recorder/rules.json" target="_blank" rel="noopener">recording rules</a></li>
+      <li><a href="https://github.com/${REPO}/blob/main/universe/sql/work.sql" target="_blank" rel="noopener">Database rules</a>: add-only table, access checks, hash chain</li>
+      <li>Hash of an entry: <code>sha256(previous_hash + "\\n" + raw_entry)</code>, UTF-8, first previous hash is 64 zeros</li></ul></div>
+    <div class="box"><h2>What this cannot prove</h2><ul class="t">
+      <li>The owner runs both the laptop and the database. Someone with the recorder’s key could send made-up “automatic” entries. A database administrator could rebuild the whole history, which the second check above would show to anyone who has opened the board before.</li>
+      <li>For the strongest assurance, have the IT team hold the database administrator account.</li>
+      <li>“Opened” or “Used” means exactly that. Judge the work by its results: files, published code, live links and project status.</li></ul></div>`;
+  $('#rc').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ board: S.b.person, board_id: S.b.id, checked_at: c.t, checked_by: S.me, entries: c.n, last_entry: c.tail && c.tail.n, last_hash: c.tail && c.tail.hash, chain_ok: c.ok }, null, 2)], { type: 'application/json' })); a.download = `work-board-receipt-${day(Date.now())}.json`; a.click(); };
+}
+
+function how() {
+  $('#view').innerHTML = `<div class="two"><div class="box"><h2>Recorded automatically</h2><ul class="t"><li>Work apps and sites from a fixed list: Motion apps, Google Sheets, Slides and Docs, PowerPoint, Excel, Word, CorelDRAW, GitHub, Unidesk, Zoho Mail, Claude, ChatGPT and a few more</li><li>Work files that were saved: name, size and a SHA-256 fingerprint</li><li>Pictures of listed work windows, up to 40 a day</li><li>Finished tasks from the shared AI work log</li><li>Published code, read live from GitHub</li><li>Project status, from Projects in Motion Universe</li></ul></div>
+    <div class="box"><h2>Not recorded</h2><ul class="t"><li><b>Hours, time spent and idle time.</b> This board shows work and results, not attendance</li><li>Anything outside the fixed list, and private browser windows</li><li>Names or messages in WhatsApp; subjects or text of emails. Only “Used WhatsApp” or “Used Zoho Mail”</li><li>Student records in Unidesk. Only “Used Unidesk”, with no picture</li><li>Keystrokes, passwords, clipboard, sound or camera</li><li>Windows, files and pages with personal words such as salary, bank details or medical report</li></ul></div></div>
+    <div class="box"><h2>How to read it</h2><ul class="t"><li>The left side says what was done in plain words. Select an entry to see the technical record and proof on the right.</li><li>Entries appear about a minute after they happen. Pictures wait 10 minutes on the laptop first, so a personal one can be removed. A removed picture is noted.</li><li>The recorder can be paused. Pausing and resuming appear under Board records.</li><li>Entries added by hand always say so.</li></ul></div>`;
+}
+
+function access() {
+  const d = S.st.devices.filter(x => !x.cancelled), v = S.st.viewers || [];
+  $('#view').innerHTML = `<div class="box"><h2>People who can view</h2><p>Add a work email. The person signs in to Motion Universe and sees this board, view only.</p>${v.map(x => `<div class="li"><div>${esc(x.email)}<small>${x.opened ? 'Last opened ' + ago(x.opened) : 'Not opened yet'}</small></div><button class="btn sm dang" data-u="${esc(x.email)}">Remove</button></div>`).join('') || '<div class="note">Only you can see this board.</div>'}
+    <form class="add" id="sf"><input class="in" id="em" type="email" required placeholder="name@motion.ac.in" aria-label="Work email"><button class="btn pri">Give access</button><button class="btn" type="button" id="cp">Copy link</button></form></div>
+    <div class="box"><h2>Connected sources</h2>${d.map(x => `<div class="li"><div>${esc(x.name)}<small>${x.source === 'recorder' ? 'Laptop recorder' : 'AI work log'} · ${x.last_seen ? 'last contact ' + ago(x.last_seen) : 'not used yet'}</small></div><button class="btn sm dang" data-d="${x.id}">Disconnect</button></div>`).join('') || '<div class="note">Nothing is connected yet.</div>'}
+    <div class="add"><button class="btn" data-c="recorder">Connect this laptop</button><button class="btn" data-c="worklog">Connect the AI work log</button></div></div>`;
+  const re = async () => { S.st = await rpc('mw_status', { p_board: S.b.id }); live(); access(); };
+  $('#sf').onsubmit = async e => { e.preventDefault(); try { await rpc('mw_share', { p_board: S.b.id, p_email: $('#em').value }); await re(); toast('Access given'); } catch (x) { say(x); } };
+  $('#cp').onclick = () => navigator.clipboard.writeText(location.origin + location.pathname).then(() => toast('Link copied'), () => toast(location.href));
+  $$('[data-u]').forEach(b => b.onclick = async () => { try { await rpc('mw_unshare', { p_board: S.b.id, p_email: b.dataset.u }); await re(); toast('Access removed'); } catch (x) { say(x); } });
+  $$('[data-d]').forEach(b => b.onclick = async () => { try { await rpc('mw_disconnect', { p_board: S.b.id, p_device: b.dataset.d }); await re(); await poll(); toast('Disconnected'); } catch (x) { say(x); } });
+  $$('[data-c]').forEach(b => b.onclick = async () => { const s = b.dataset.c, k = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join(''); try { await rpc('mw_connect', { p_board: S.b.id, p_name: s === 'recorder' ? 'Work laptop' : 'AI work log', p_source: s, p_key_hash: await sha(k) }); await re();
+    layer(`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="kh"><h2 id="kh" style="margin:0;font-size:21px">Connection key</h2><p class="sub">${s === 'recorder' ? 'Paste this in the recorder’s setup window.' : 'Save this in the tracker’s Apps Script as WORK_BOARD_KEY.'} It is shown once and is not stored here.</p><div class="key">${k}</div><div class="foot"><button class="btn" id="kc">Copy</button><button class="btn pri" id="kd">Done</button></div></div>`);
+    $('#kc').onclick = () => navigator.clipboard.writeText(k).then(() => toast('Key copied')); $('#kd').onclick = shut; } catch (x) { say(x); } });
+}
+
+/* ---------- dialogs ---------- */
+let back = null;
+function layer(h) { back = document.activeElement; $('#layer').innerHTML = `<div class="shade mid" id="sh">${h}</div>`; const f = $('#sh input,#sh button'); if (f) f.focus(); }
+function shut() { $('#layer').innerHTML = ''; if (back && back.isConnected) back.focus(); }
+addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#sh')) shut(); else if ($('.pane.open')) $('.pane').classList.remove('open'); } });
+function addDialog() {
+  const ps = [...new Set(all().map(r => r.project))].sort();
+  layer(`<form class="dlg" id="af" role="dialog" aria-modal="true" aria-labelledby="ah"><h2 id="ah" style="margin:0 0 14px;font-size:21px">Add an entry</h2><label for="a1">What was done</label><input class="in" id="a1" maxlength="300" required placeholder="Called 12 study centres about kits">
+    <div class="f"><label for="a2">Project</label><input class="in" id="a2" maxlength="80" list="ap"><datalist id="ap">${ps.map(p => `<option value="${esc(p)}">`).join('')}</datalist></div><div class="f"><label for="a3">Details (optional)</label><textarea class="in" id="a3" maxlength="2000"></textarea></div>
+    <div class="f"><label for="a4">Link to the proof (optional)</label><input class="in" id="a4" type="url" pattern="https://.*" placeholder="https://"></div><div class="note">It will be marked “Added by hand” with the server’s time, and cannot be edited later.</div><div class="foot"><button class="btn" type="button" id="ac">Cancel</button><button class="btn pri" id="as">Add entry</button></div></form>`);
+  const id = crypto.randomUUID(); $('#ac').onclick = shut;
+  $('#af').onsubmit = async e => { e.preventDefault(); $('#as').disabled = true; try { await rpc('mw_add', { p_board: S.b.id, p_id: id, p_entry: { kind: 'note', title: $('#a1').value, project: $('#a2').value, detail: $('#a3').value || null, link: $('#a4').value || null } }); shut(); await poll(); toast('Entry added'); } catch (x) { $('#as').disabled = false; say(x); } };
+}
+function hideDialog(r) {
+  layer(`<form class="dlg" id="hf" role="dialog" aria-modal="true" aria-labelledby="hh"><h2 id="hh" style="margin:0;font-size:21px">Hide this entry?</h2><p class="sub">Others will see that entry ${r.n} was hidden and your reason, not its content. Its picture is deleted. This cannot be undone.</p><div class="f"><label for="h1">Reason</label><input class="in" id="h1" minlength="3" maxlength="200" required value="Personal"></div><div class="foot"><button class="btn" type="button" id="hc">Cancel</button><button class="btn dang" id="hs">Hide entry</button></div></form>`);
+  $('#hc').onclick = shut; $('#hf').onsubmit = async e => { e.preventDefault(); try { await rpc('mw_hide', { p_board: S.b.id, p_n: r.n, p_reason: $('#h1').value }); if (r.shot) await sb.storage.from('mw-shots').remove([r.shot]); shut(); await open(S.b); toast('Entry hidden'); } catch (x) { say(x); } };
+}
+function none() {
+  $('#app').innerHTML = S.can ? `<form class="box" id="cf" style="max-width:560px;margin:8vh auto"><h2>Create your work board</h2><p>It starts private. You choose who can view it.</p><label for="c1">Your name</label><input class="in" id="c1" maxlength="80" required><div class="f"><label for="c2">Role</label><input class="in" id="c2" maxlength="200" placeholder="Operations, Motion Study Centres"></div><div class="foot"><button class="btn pri">Create board</button></div></form>`
+    : '<div class="empty"><b>No work board is shared with you</b>Ask the owner to add your email.</div>';
+  if (S.can) $('#cf').onsubmit = async e => { e.preventDefault(); try { await rpc('mw_create', { p_person: $('#c1').value, p_headline: $('#c2').value }); await boot(); S.tab = 'access'; frame(); } catch (x) { say(x); } };
+}
+async function boot() {
+  const { data } = await sb.auth.getSession(), u = data && data.session && data.session.user; if (!u) { location.replace('../#open-work'); return; }
+  S.me = u.email.toLowerCase(); $('#who').textContent = S.me;
+  try { const m = await rpc('mw_me'); S.can = m.can_create; S.boards = m.boards; if (!S.boards.length) return none(); await open(S.boards[0]); }
+  catch (e) { console.warn(e); $('#app').innerHTML = '<div class="empty"><b>The board could not load</b>Check your connection and try again.<br><br><button class="btn" onclick="location.reload()">Try again</button></div>'; }
+}
+sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.replace('../'); });
+document.addEventListener('visibilitychange', poll); setInterval(poll, 30000);
+boot();
+})();
+
+</script>
+<script src="../launcher.js" data-app="work" data-slot=".top" defer></script>
+</body>
+</html>
