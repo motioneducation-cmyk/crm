@@ -1,5 +1,5 @@
 <#
-  Motion Work Recorder 1.2  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
+  Motion Work Recorder 1.3  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
 
   Records:  which listed work app, site or file is in use (rules.json), work files that were saved (name, size, SHA-256 fingerprint),
             and pictures of listed work windows only.
@@ -9,7 +9,7 @@
 #>
 param([switch]$Install, [switch]$Uninstall, [switch]$Restart, [switch]$SelfTest, [switch]$LogicOnly)
 $ErrorActionPreference = 'Stop'
-$VERSION = '1.2'
+$VERSION = '1.3'
 $API = 'https://namzpdkocxmgoxkqjizf.supabase.co'
 $PUBLIC_KEY = 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm'   # public by design; the board key below is the real check
 $BOARD = 'https://motioneducation-cmyk.github.io/crm/universe/work/'
@@ -82,16 +82,6 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
-  delegate bool EnumProc(IntPtr h, IntPtr l);
-  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, EnumProc f, IntPtr l);
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
-  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-  // the part of a Chrome or Edge window that shows the page, without tabs, address bar and bookmarks; all zero when not found
-  public static RECT PageArea(IntPtr h) { var best = new RECT(); long size = 0; EnumProc f = (c, l) => { var s = new StringBuilder(64); GetClassName(c, s, 64); RECT r;
-    if (s.ToString() == "Chrome_RenderWidgetHostHWND" && IsWindowVisible(c) && GetWindowRect(c, out r)) { long a = (long)(r.R - r.L) * (r.B - r.T); if (a > size) { size = a; best = r; } } return true; };
-    EnumChildWindows(h, f, IntPtr.Zero); GC.KeepAlive(f); return best; }
-  public static string Children(IntPtr h) { var o = new StringBuilder(); EnumProc f = (c, l) => { var s = new StringBuilder(64); GetClassName(c, s, 64); RECT r; GetWindowRect(c, out r);
-    o.Append(s).Append(IsWindowVisible(c) ? " visible " : " hidden ").Append(r.L + "," + r.T + "," + r.R + "," + r.B + "; "); return true; }; EnumChildWindows(h, f, IntPtr.Zero); GC.KeepAlive(f); return o.ToString(); }
   public static string Title(IntPtr h) { var s = new StringBuilder(1024); GetWindowText(h, s, 1024); return s.ToString(); }
   // the window's own content only: windows and notifications lying on top of it are not in the picture
   public static Bitmap Picture(IntPtr h) { RECT r; if (!GetWindowRect(h, out r)) return null; int w = r.R - r.L, t = r.B - r.T; if (w < 200 || t < 200) return null;
@@ -123,10 +113,13 @@ function Get-BrowserPage([IntPtr]$h) {   # address and page area of the front ta
   if (-not $edit -or $edit.Current.HasKeyboardFocus) { return $null }
   $url = $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value
   return @{ url = $url; root = $root } }
-function Get-PageArea([IntPtr]$h) {
-  $p = [Win]::PageArea($h); $w = New-Object Win+RECT; [void][Win]::GetWindowRect($h, [ref]$w)
-  if ($p.R - $p.L -lt 200 -or $p.T - $w.T -lt 40) { return $null }   # not found, or nothing above it to cut off: treat as unknown
-  return New-Object Drawing.Rectangle($p.L, $p.T, ($p.R - $p.L), ($p.B - $p.T)) }
+function Get-PageArea([IntPtr]$h) {   # the page itself, by the name Chrome gives that part of its window; $null when unsure, and then no picture is taken
+  $A = [Windows.Automation.AutomationElement]; $by = { param($n) New-Object Windows.Automation.PropertyCondition($A::ClassNameProperty, $n) }
+  $v = $A::FromHandle($h).FindFirst('Descendants', (& $by 'MultiContentsView')); if (-not $v) { return $null }
+  if ($v.FindAll('Descendants', (& $by 'Chrome_WidgetWin_1')).Count -ne 1) { return $null }   # two pages side by side: the other one may be private
+  $b = $v.Current.BoundingRectangle; $w = New-Object Win+RECT; [void][Win]::GetWindowRect($h, [ref]$w)
+  if ($b.IsEmpty -or $b.Width -lt 200 -or $b.Y - $w.T -lt 40) { return $null }
+  return New-Object Drawing.Rectangle([int]$b.X, [int]$b.Y, [int]$b.Width, [int]$b.Height) }
 function Save-Picture([IntPtr]$h, $area, [string]$file) {   # $area = the page itself, so tab names, bookmarks and the address bar are cut off
   $src = [Win]::Picture($h); if (-not $src) { return $null }
   try {
@@ -159,13 +152,6 @@ if ($SelfTest) {   # writes selftest.txt next to this script; sends nothing
     $o += & $check 'Browser address can be read' { $p = Get-BrowserPage $br.MainWindowHandle; if ($p) { 'host only: ' + ([Uri](Get-CleanUrl $p.url)).Host } }
     $o += & $check 'Page area can be found' { $a = Get-PageArea $br.MainWindowHandle; if ($a) { "$([int]$a.Width) x $([int]$a.Height)" } }
     $o += & $check 'Picture can be taken (deleted at once)' { $f = Join-Path $Data 'test.jpg'; $a = Get-PageArea $br.MainWindowHandle; if (-not $a) { throw 'page area unknown' }; $s = Save-Picture $br.MainWindowHandle $a $f; $k = (Get-Item $f).Length; Remove-Item $f; "$($s.width) x $($s.height), $(Get-Size $k)" }
-    try {   # layout only, for fixing the page area: element kinds and positions, never tab titles or page text
-      $h = $br.MainWindowHandle; $w = New-Object Win+RECT; [void][Win]::GetWindowRect($h, [ref]$w); $o += "INFO  $($br.ProcessName) $($br.MainModule.FileVersionInfo.ProductVersion) window $($w.L),$($w.T),$($w.R),$($w.B)"
-      $o += 'INFO  children ' + [Win]::Children($h)
-      $all = [Windows.Automation.AutomationElement]::FromHandle($h).FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition); $o += "INFO  elements $($all.Count)"; $m = 0
-      foreach ($e in $all) { $k = $e.Current.ControlType.ProgrammaticName -replace 'ControlType.', ''; $b = $e.Current.BoundingRectangle
-        if ($m -lt 60 -and $k -in 'Document', 'Pane', 'ToolBar', 'Tab', 'Group' -and $b.Width -gt 300) { $m++; $o += "INFO  $k class=$($e.Current.ClassName) $($b.X),$($b.Y) $($b.Width)x$($b.Height)" } }
-    } catch { $o += "INFO  layout: $($_.Exception.Message)" }
   } else { $o += 'SKIP  Browser checks: open Chrome and run again' }
   [IO.File]::WriteAllLines((Join-Path $Here 'selftest.txt'), $o, $UTF8); return }
 
