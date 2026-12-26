@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */
 /* Live Work Board link for the Master Project Tracker.
  * Every 10 minutes, new rows of the "AI Sync Log" tab become entries on the board. Uses no AI and no paid service.
  * Set up once: run startWorkBoard, then open the link in its log and press Connect. The key is made here; the board gets only its SHA-256.
