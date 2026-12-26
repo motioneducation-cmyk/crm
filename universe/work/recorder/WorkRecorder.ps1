@@ -1,5 +1,5 @@
 <#
-  Motion Work Recorder 1.1  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
+  Motion Work Recorder 1.2  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
 
   Records:  which listed work app, site or file is in use (rules.json), work files that were saved (name, size, SHA-256 fingerprint),
             and pictures of listed work windows only.
@@ -9,7 +9,7 @@
 #>
 param([switch]$Install, [switch]$Uninstall, [switch]$Restart, [switch]$SelfTest, [switch]$LogicOnly)
 $ErrorActionPreference = 'Stop'
-$VERSION = '1.1'
+$VERSION = '1.2'
 $API = 'https://namzpdkocxmgoxkqjizf.supabase.co'
 $PUBLIC_KEY = 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm'   # public by design; the board key below is the real check
 $BOARD = 'https://motioneducation-cmyk.github.io/crm/universe/work/'
@@ -90,6 +90,8 @@ public static class Win {
   public static RECT PageArea(IntPtr h) { var best = new RECT(); long size = 0; EnumProc f = (c, l) => { var s = new StringBuilder(64); GetClassName(c, s, 64); RECT r;
     if (s.ToString() == "Chrome_RenderWidgetHostHWND" && IsWindowVisible(c) && GetWindowRect(c, out r)) { long a = (long)(r.R - r.L) * (r.B - r.T); if (a > size) { size = a; best = r; } } return true; };
     EnumChildWindows(h, f, IntPtr.Zero); GC.KeepAlive(f); return best; }
+  public static string Children(IntPtr h) { var o = new StringBuilder(); EnumProc f = (c, l) => { var s = new StringBuilder(64); GetClassName(c, s, 64); RECT r; GetWindowRect(c, out r);
+    o.Append(s).Append(IsWindowVisible(c) ? " visible " : " hidden ").Append(r.L + "," + r.T + "," + r.R + "," + r.B + "; "); return true; }; EnumChildWindows(h, f, IntPtr.Zero); GC.KeepAlive(f); return o.ToString(); }
   public static string Title(IntPtr h) { var s = new StringBuilder(1024); GetWindowText(h, s, 1024); return s.ToString(); }
   // the window's own content only: windows and notifications lying on top of it are not in the picture
   public static Bitmap Picture(IntPtr h) { RECT r; if (!GetWindowRect(h, out r)) return null; int w = r.R - r.L, t = r.B - r.T; if (w < 200 || t < 200) return null;
@@ -157,6 +159,13 @@ if ($SelfTest) {   # writes selftest.txt next to this script; sends nothing
     $o += & $check 'Browser address can be read' { $p = Get-BrowserPage $br.MainWindowHandle; if ($p) { 'host only: ' + ([Uri](Get-CleanUrl $p.url)).Host } }
     $o += & $check 'Page area can be found' { $a = Get-PageArea $br.MainWindowHandle; if ($a) { "$([int]$a.Width) x $([int]$a.Height)" } }
     $o += & $check 'Picture can be taken (deleted at once)' { $f = Join-Path $Data 'test.jpg'; $a = Get-PageArea $br.MainWindowHandle; if (-not $a) { throw 'page area unknown' }; $s = Save-Picture $br.MainWindowHandle $a $f; $k = (Get-Item $f).Length; Remove-Item $f; "$($s.width) x $($s.height), $(Get-Size $k)" }
+    try {   # layout only, for fixing the page area: element kinds and positions, never tab titles or page text
+      $h = $br.MainWindowHandle; $w = New-Object Win+RECT; [void][Win]::GetWindowRect($h, [ref]$w); $o += "INFO  $($br.ProcessName) $($br.MainModule.FileVersionInfo.ProductVersion) window $($w.L),$($w.T),$($w.R),$($w.B)"
+      $o += 'INFO  children ' + [Win]::Children($h)
+      $all = [Windows.Automation.AutomationElement]::FromHandle($h).FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition); $o += "INFO  elements $($all.Count)"; $m = 0
+      foreach ($e in $all) { $k = $e.Current.ControlType.ProgrammaticName -replace 'ControlType.', ''; $b = $e.Current.BoundingRectangle
+        if ($m -lt 60 -and $k -in 'Document', 'Pane', 'ToolBar', 'Tab', 'Group' -and $b.Width -gt 300) { $m++; $o += "INFO  $k class=$($e.Current.ClassName) $($b.X),$($b.Y) $($b.Width)x$($b.Height)" } }
+    } catch { $o += "INFO  layout: $($_.Exception.Message)" }
   } else { $o += 'SKIP  Browser checks: open Chrome and run again' }
   [IO.File]::WriteAllLines((Join-Path $Here 'selftest.txt'), $o, $UTF8); return }
 
@@ -258,6 +267,8 @@ $mPause.add_Click({ $p = -not $S.paused; if (-not $p) { $S.since = [DateTime]::U
 $icon.ContextMenuStrip = $menu; $icon.Visible = $true; Set-Pause ([bool]$S.paused)
 Add-Entry ([ordered]@{ kind = 'recorder'; title = 'Recorder started'; project = 'Work board'; link = $null; tech = [ordered]@{ version = $VERSION; code_sha256 = $CodeSha; rules_sha256 = $RulesSha; windows = [Environment]::OSVersion.Version.ToString() } })
 
+$last = Join-Path $Here 'selftest.txt'   # after an update, check this version once
+if (-not (Test-Path $last) -or [IO.File]::ReadAllText($last) -notmatch "Recorder $([regex]::Escape($VERSION)) self-test") { Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$Me`" -SelfTest" }
 $timer = New-Object Windows.Forms.Timer; $timer.Interval = 15000
 $timer.add_Tick({ if ($script:busy) { return }; $script:busy = $true; $script:n++
   if (-not $S.paused) { try { Watch-Window } catch { Write-Log "Window: $($_.Exception.Message)" }
