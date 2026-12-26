@@ -70,7 +70,7 @@ function Get-FileEntry([string]$path, [string]$sha) {
 if ($LogicOnly) { return }
 
 # ---------------------------------------------------------------- this laptop
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes, Microsoft.VisualBasic, System.Security
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes, System.Security
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System; using System.Text; using System.Drawing; using System.Runtime.InteropServices;
@@ -150,9 +150,13 @@ if ($SelfTest) {   # writes selftest.txt next to this script; sends nothing
   [IO.File]::WriteAllLines((Join-Path $Here 'selftest.txt'), $o, $UTF8); return }
 
 if ($Install) {
-  $k = [Microsoft.VisualBasic.Interaction]::InputBox("Paste the connection key from the Live Work Board.`n`nBoard > Access and devices > Connect this laptop", 'Motion Work Recorder', '').Trim()
-  if (-not $k) { return }
-  try { [void](Send-Entries $k @()) } catch { [void][Windows.Forms.MessageBox]::Show("The board did not accept this key, or there is no internet.`n`n$($_.Exception.Message)", 'Motion Work Recorder'); return }
+  # the key is made here and never leaves this laptop except to sign in; the board is given only its SHA-256
+  $r = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($r); $k = -join ($r | ForEach-Object { $_.ToString('x2') })
+  $kh = -join ([Security.Cryptography.SHA256]::Create().ComputeHash($UTF8.GetBytes($k)) | ForEach-Object { $_.ToString('x2') })
+  Start-Process ($BOARD + '#connect=recorder.' + $kh)
+  Write-Host "`n  Motion Work Recorder`n`n  Your browser has opened the Live Work Board. Sign in if asked, then press Connect.`n  This window finishes by itself. Close it to cancel.`n"
+  $ok = $false; for ($i = 0; $i -lt 150 -and -not $ok; $i++) { Start-Sleep 4; try { [void](Send-Entries $k @()); $ok = $true } catch { Write-Host '.' -NoNewline } }
+  if (-not $ok) { [void][Windows.Forms.MessageBox]::Show('Not connected within 10 minutes. Run "1 Install.cmd" again when you are ready.', 'Motion Work Recorder'); return }
   [IO.File]::WriteAllBytes($KeyFile, [Security.Cryptography.ProtectedData]::Protect($UTF8.GetBytes($k), $null, 'CurrentUser')); $k = $null
   Stop-Others
   $s = (New-Object -ComObject WScript.Shell).CreateShortcut($Startup); $s.TargetPath = 'powershell.exe'; $s.WindowStyle = 7

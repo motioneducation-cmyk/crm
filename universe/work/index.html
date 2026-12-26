@@ -217,7 +217,7 @@ async function proof() {
   $('#view').innerHTML = '<div class="box"><h2>Checking every entry in your browser…</h2></div>'; let c; try { c = await check(); } catch (e) { $('#view').innerHTML = '<div class="empty"><b>The check could not finish</b>Check your connection and open this tab again.</div>'; say(e); return; }
   if (S.tab !== 'proof') return; S.chk = c; const f = x => (c.by[x] || 0).toLocaleString('en-IN');
   $('#view').innerHTML = `<div class="box"><h2>${c.ok && c.kept !== false ? 'No entry has been changed or removed' : 'Something does not match'}</h2><p>Your browser just recalculated this. It did not ask the server for the answer.</p>
-    ${C(c.ok, 'Entries are complete and in order', c.ok ? `${c.n.toLocaleString('en-IN')} entries checked, number 1 to ${c.n}. Each one is locked to the one before it with SHA-256.${c.hidden ? ` ${c.hidden} hidden by the owner: their place in the chain is checked, their content is not shown.` : ''}` : `The first mismatch is at entry ${c.bad}.`)}
+    ${C(c.ok, 'Entries are complete and in order', c.ok ? `${c.n === 1 ? '1 entry checked' : c.n.toLocaleString('en-IN') + ' entries checked, number 1 to ' + c.n}. Each one is locked to the one before it with SHA-256.${c.hidden ? ` ${c.hidden} hidden by the owner: their place in the chain is checked, their content is not shown.` : ''}` : `The first mismatch is at entry ${c.bad}.`)}
     ${C(c.kept, 'Same history as your last visit', c.kept === null ? 'This is your first check in this browser. It will remember today’s last entry and compare next time.' : c.kept ? `Entry ${c.seen.n}, which your browser remembered on ${full(c.seen.t)}, is unchanged.` : 'The history your browser remembered is not the same as the history now. Ask why before relying on this board.')}
     ${C(c.code, 'Recorder code is the published code', c.code === null ? 'No laptop recorder is connected, or its code could not be compared.' : c.code ? 'The recorder on the laptop reports the same fingerprint as the script published here.' : 'The recorder reports a different fingerprint from the script published here. It may be an older version.')}
     ${C(c.rules, 'Recording rules are the published rules', c.rules === null ? 'Nothing to compare yet.' : c.rules ? 'The laptop uses the same rules file as the one published here.' : 'The rules on the laptop were changed. Entries are still valid, but it may record more or less than the published list.')}
@@ -252,9 +252,7 @@ function access() {
   $('#cp').onclick = () => navigator.clipboard.writeText(location.origin + location.pathname).then(() => toast('Link copied'), () => toast(location.href));
   $$('[data-u]').forEach(b => b.onclick = async () => { try { await rpc('mw_unshare', { p_board: S.b.id, p_email: b.dataset.u }); await re(); toast('Access removed'); } catch (x) { say(x); } });
   $$('[data-d]').forEach(b => b.onclick = async () => { try { await rpc('mw_disconnect', { p_board: S.b.id, p_device: b.dataset.d }); await re(); await poll(); toast('Disconnected'); } catch (x) { say(x); } });
-  $$('[data-c]').forEach(b => b.onclick = async () => { const s = b.dataset.c, k = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join(''); try { await rpc('mw_connect', { p_board: S.b.id, p_name: s === 'recorder' ? 'Work laptop' : 'AI work log', p_source: s, p_key_hash: await sha(k) }); await re();
-    layer(`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="kh"><h2 id="kh" style="margin:0;font-size:21px">Connection key</h2><p class="sub">${s === 'recorder' ? 'Paste this in the recorder’s setup window.' : 'Save this in the tracker’s Apps Script as WORK_BOARD_KEY.'} It is shown once and is not stored here.</p><div class="key">${k}</div><div class="foot"><button class="btn" id="kc">Copy</button><button class="btn pri" id="kd">Done</button></div></div>`);
-    $('#kc').onclick = () => navigator.clipboard.writeText(k).then(() => toast('Key copied')); $('#kd').onclick = shut; } catch (x) { say(x); } });
+  $$('[data-c]').forEach(b => b.onclick = () => { const r = b.dataset.c === 'recorder'; layer(`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="kh"><h2 id="kh" style="margin:0;font-size:21px">${b.textContent}</h2><p class="sub">${r ? 'On the laptop, open Documents, then Motion Work Recorder, and double-click “1 Install”. This page opens again and asks you to press Connect.' : 'In the Master Project Tracker, open Extensions, then Apps Script, and run startWorkBoard. Open the link it prints and press Connect.'}</p><div class="foot"><button class="btn pri" id="kd">Done</button></div></div>`); $('#kd').onclick = shut; });
 }
 
 /* ---------- dialogs ---------- */
@@ -279,10 +277,21 @@ function none() {
     : '<div class="empty"><b>No work board is shared with you</b>Ask the owner to add your email.</div>';
   if (S.can) $('#cf').onsubmit = async e => { e.preventDefault(); try { await rpc('mw_create', { p_person: $('#c1').value, p_headline: $('#c2').value }); await boot(); S.tab = 'access'; frame(); } catch (x) { say(x); } };
 }
+// a recorder makes its own key and opens this page with only the key's SHA-256: #connect=<source>.<sha256>
+const ask = () => { const m = /^#connect=(recorder|worklog)\.([0-9a-f]{64})$/.exec(location.hash); try { if (m) { sessionStorage.setItem('mwb.connect', m[0]); history.replaceState(null, '', location.pathname); } return /^#connect=(recorder|worklog)\.([0-9a-f]{64})$/.exec(sessionStorage.getItem('mwb.connect') || ''); } catch (e) { return m; } };
+function connectDialog(m) {
+  const done = () => { try { sessionStorage.removeItem('mwb.connect'); } catch (e) {} }, b = S.boards.find(x => x.owner), n = m[1] === 'recorder' ? 'Work laptop' : 'AI work log';
+  if (!b) { done(); toast('Create your board first, then start the set-up again.'); return; }
+  layer(`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="qh"><h2 id="qh" style="margin:0;font-size:21px">Connect ${m[1] === 'recorder' ? 'this laptop' : 'the AI work log'}?</h2><p class="sub">It will add work entries to your board automatically. Connect only if you started this set-up yourself just now.</p><div class="foot"><button class="btn" id="qn">Cancel</button><button class="btn pri" id="qy">Connect</button></div></div>`);
+  $('#qn').onclick = () => { done(); shut(); };
+  $('#qy').onclick = async () => { $('#qy').disabled = true; try { await rpc('mw_connect', { p_board: b.id, p_name: n, p_source: m[1], p_key_hash: m[2] }); done(); shut(); S.tab = 'access'; await open(b); toast(n + ' connected'); } catch (x) { $('#qy').disabled = false; say(x); } };
+}
+addEventListener('hashchange', () => { const m = S.me && ask(); if (m) connectDialog(m); });
 async function boot() {
+  const want = ask();
   const { data } = await sb.auth.getSession(), u = data && data.session && data.session.user; if (!u) { location.replace('../#open-work'); return; }
   S.me = u.email.toLowerCase(); $('#who').textContent = S.me;
-  try { const m = await rpc('mw_me'); S.can = m.can_create; S.boards = m.boards; if (!S.boards.length) return none(); await open(S.boards[0]); }
+  try { const m = await rpc('mw_me'); S.can = m.can_create; S.boards = m.boards; if (!S.boards.length) return none(); await open(S.boards[0]); if (want) connectDialog(want); }
   catch (e) { console.warn(e); $('#app').innerHTML = '<div class="empty"><b>The board could not load</b>Check your connection and try again.<br><br><button class="btn" onclick="location.reload()">Try again</button></div>'; }
 }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.replace('../'); });
