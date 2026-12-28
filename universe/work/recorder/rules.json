@@ -16,11 +16,11 @@
     { "host": "github.com", "path": "/motioneducation-cmyk", "app": "GitHub", "title": true, "link": true, "shot": true },
     { "host": "supabase.com", "path": "/dashboard", "app": "Supabase database console", "title": false, "shot": false },
     { "host": "mis.mescray001.com", "app": "Unidesk", "project": "Unidesk", "title": false, "shot": false },
-    { "host": "mail.zoho.in", "app": "Zoho Mail (company email)", "project": "Coordination", "title": false, "shot": false },
+    { "host": "mail.zoho.in", "app": "Zoho Mail (company email)", "project": "Coordination", "title": false, "shot": true },
     { "host": "claude.ai", "app": "Claude (AI workspace)", "title": true, "shot": false },
     { "host": "chatgpt.com", "app": "ChatGPT (AI workspace)", "title": true, "shot": false },
     { "host": "app.emergent.sh", "app": "Emergent app builder", "project": "Motion Connect 360", "title": false, "shot": true },
-    { "host": "web.whatsapp.com", "app": "WhatsApp", "project": "Coordination", "title": false, "shot": false, "everyHours": 6 },
+    { "host": "web.whatsapp.com", "app": "WhatsApp", "project": "Coordination", "title": false, "shot": true, "blur": true },
     { "host": "meet.google.com", "app": "Google Meet", "project": "Coordination", "title": false, "shot": false },
     { "host": "motion.ac.in", "app": "Motion website", "title": false, "shot": true }
   ],
@@ -32,8 +32,8 @@
     { "process": "CorelDRW", "app": "CorelDRAW", "title": true, "shot": true },
     { "process": "claude", "app": "Claude (AI workspace)", "title": false, "shot": false },
     { "process": "ChatGPT", "app": "ChatGPT (AI workspace)", "title": false, "shot": false },
-    { "process": "WhatsApp", "app": "WhatsApp", "project": "Coordination", "title": false, "shot": false, "everyHours": 6 },
-    { "process": "WhatsApp.Root", "app": "WhatsApp", "project": "Coordination", "title": false, "shot": false, "everyHours": 6 },
+    { "process": "WhatsApp", "app": "WhatsApp", "project": "Coordination", "title": false, "shot": true, "blur": true },
+    { "process": "WhatsApp.Root", "app": "WhatsApp", "project": "Coordination", "title": false, "shot": true, "blur": true },
     { "process": "Zoom", "app": "Zoom", "project": "Coordination", "title": false, "shot": false }
   ],
   "browsers": ["chrome", "msedge"],
@@ -57,6 +57,5 @@
     "onlyIfNamed": "motion|study.?cent|action.?plan|leadership|branding|audit|unidesk|brd|crm|sop|centre|center|foundation.?day|universe|tower|\\bkits?\\b|enrol|dlp",
     "skipFolders": "\\\\(Personal|Private|node_modules|\\.git|AI Permission Watcher|Motion Work Recorder)(\\\\|$)"
   },
-  "screenshots": { "on": true, "holdMinutes": 10, "perDay": 40, "maxWidth": 1280 },
-  "repeatHours": 2
+  "screenshots": { "on": true, "holdMinutes": 10, "perDay": 100, "samePageMinutes": 10, "maxWidth": 1280 }
 }

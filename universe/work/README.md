@@ -15,6 +15,7 @@ Shows one person's work in plain words, with the technical record and proof besi
 - Never put entries, keys or pictures in this public repo.
 - A change to `WorkRecorder.ps1` or `rules.json` must be copied to the laptop too, or the Proof check says they differ.
 - The recorder never measures hours, idle time or time spent. Do not describe the board as an attendance record.
+- Live is shown only while the laptop recorder is in contact. Never show work as going on while the laptop is off.
 - Limits a reviewer should know are listed on the page under Proof check > What this cannot prove.
 
-**Tested (26 Dec 2026):** database rules, recording rules, and the page end to end against a local copy. Live since 26 Dec 2026 (database and page). The recorder is not yet proven on Windows. `WorkRecorder.ps1 -SelfTest` checks the Windows parts and sends nothing.
+**Tested (26 Dec 2026):** database rules, recording rules, and the page end to end against a local copy. Live since 26 Dec 2026 (database and page). Recorder 1.3 passed its self-test on Windows, pictures included. `WorkRecorder.ps1 -SelfTest` checks the Windows parts and sends nothing.

@@ -68,6 +68,10 @@ code,pre{font:12.5px/1.55 ui-monospace,"SF Mono",Consolas,monospace}pre{margin:0
 .pj{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 4px;border-top:1px solid var(--line)}.pj:first-of-type{border-top:0}.pj small{color:var(--mut);display:block;font-size:12.5px}.bar{height:5px;border-radius:3px;background:rgba(150,185,255,.16);margin-top:7px;max-width:240px;overflow:hidden}.bar b{display:block;height:100%;background:#34C759}
 .key{font:15px/1.5 ui-monospace,Consolas,monospace;user-select:all;overflow-wrap:anywhere;background:#060C1A;border-radius:12px;padding:12px;margin:12px 0}
 .x{display:none}
+.live b{font-weight:600;color:var(--ink)}.live .o{color:var(--mut)}
+.sum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.sum div{border-radius:16px;padding:9px 15px;background:var(--glass);box-shadow:var(--rim);font-size:13px;color:var(--ink2)}.sum b{font-size:18px;color:var(--ink);margin-right:6px;font-variant-numeric:tabular-nums}
+.card.tl{padding:8px 0 0}.th{display:block;width:176px;max-width:100%;height:96px;object-fit:cover;object-position:top;border-radius:9px;margin-top:8px;background:#060C1A;box-shadow:0 0 0 1px var(--line)}
+.steps{margin:0;padding:0;list-style:none}.steps li{padding:13px 0;border-top:1px solid var(--line);max-width:76ch}.steps li:first-child{border-top:0}.steps b{display:block}.steps p{margin:3px 0 0;color:var(--ink2);font-size:14.5px}
 @media (max-width:860px){.duo,.two{grid-template-columns:1fr}.pane{display:none}.pane.open{display:block;position:fixed;inset:auto 0 0;top:auto;max-height:82vh;z-index:35;border-radius:24px 24px 0 0;background:#0C1426;box-shadow:0 -20px 60px #000;padding:18px 16px 30px}.pane .x{display:grid;margin-left:auto}.wrap{padding:18px 14px 80px}h1{font-size:26px}.top{padding:8px 14px}.top .who{display:none}.box{padding:16px}.pj{grid-template-columns:minmax(0,1fr) auto}.pj .btn{grid-column:2}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -115,21 +119,21 @@ async function github() {
 }
 async function open(b) {
   S.b = b; S.rows = []; S.sel = null; S.chk = null; S.p = S.q = S.src = '';
-  const [st, f, p] = await Promise.all([rpc('mw_status', { p_board: b.id }), rpc('mw_feed', { p_board: b.id, p_limit: 300 }), rpc('mw_projects', { p_board: b.id }), github()]);
-  S.st = st; S.rows = f.map(row); S.more = f.length === 300; S.pj = p; frame();
+  const [st, f, p] = await Promise.all([rpc('mw_status', { p_board: b.id }), rpc('mw_feed', { p_board: b.id, p_limit: 1000 }), rpc('mw_projects', { p_board: b.id }), github()]);
+  S.st = st; S.rows = f.map(row); S.more = f.length === 1000; S.pj = p; frame();
 }
 let polling = null; const poll = () => polling || (polling = poll1().finally(() => { polling = null; }));
 async function poll1() {
   if (!S.b || document.hidden) return;
   try { const id = S.b.id, st = await rpc('mw_status', { p_board: id }), top = S.rows.length ? S.rows[0].n : 0; let f = [];
     if (st.head && st.head.n > top) f = await rpc('mw_feed', { p_board: id, p_after: top, p_limit: 1000 });
-    await github(); if (S.b.id !== id) return; S.st = st; S.rows = f.map(row).concat(S.rows); live();
-    if (S.tab === 'work' && !$('#sh')) list(); } catch (e) { live(true); }
+    await github(); if (S.b.id !== id) return; S.st = st; const gits = S.git.length && S.git[0].id; S.rows = f.map(row).concat(S.rows); live();
+    if (S.tab === 'work' && !$('#sh') && (f.length || gits !== S.drawn)) list(); } catch (e) { live(true); }
 }
 
 /* ---------- page ---------- */
 function frame() {
-  const T = [['work', 'Work'], ['projects', 'Projects'], ['proof', 'Proof check'], ['how', 'What is recorded']]; if (own()) T.push(['access', 'Access and devices']);
+  const T = [['work', 'Work'], ['projects', 'Projects'], ['proof', 'How it is checked'], ['how', 'What is recorded']]; if (own()) T.push(['access', 'Access and devices']);
   $('#app').innerHTML = `<div class="head"><div><h1>${esc(S.b.person)}</h1><p class="sub">${esc(S.b.headline || 'Live work board')}</p><div id="live"></div></div>
     ${S.boards.length > 1 ? `<select class="in" id="bs" style="width:auto" aria-label="Choose a board">${S.boards.map(b => `<option value="${b.id}" ${b.id === S.b.id ? 'selected' : ''}>${esc(b.person)}</option>`).join('')}</select>` : ''}
     ${own() ? '<button class="btn pri" id="addb">Add entry</button>' : ''}</div>
@@ -139,8 +143,11 @@ function frame() {
   if ($('#addb')) $('#addb').onclick = addDialog;
   live(); view();
 }
-function live(err) { const el = $('#live'); if (!el) return; const last = S.rows.find(r => r.src !== 'board'), rec = S.st.devices.some(d => !d.cancelled);
-  el.className = 'live' + (err || !rec ? ' off' : ''); el.innerHTML = `<i></i><span>${err ? 'No connection. Showing what was loaded earlier.' : last ? 'Latest entry ' + ago(last.raw.received) : 'No entries yet'}</span>`; }
+// Live means the laptop recorder has been in contact in the last few minutes. Otherwise the last known work stays on show, without claiming it is still going on.
+function live(err) { const el = $('#live'); if (!el) return;
+  const on = S.st.devices.some(d => d.source === 'recorder' && !d.cancelled && d.last_seen && Date.now() - new Date(d.last_seen) < 8 * 6e4), last = S.rows.find(r => r.kind === 'app'), sw = S.rows.find(r => r.kind === 'recorder');
+  const st = err ? 'No connection' : !on ? 'Offline' : sw && /paused/.test(sw.title) ? 'Paused' : 'Live';
+  el.className = 'live' + (st === 'Live' ? '' : ' off'); el.innerHTML = `<i></i><span><b>${st}</b>${last ? ` <span class="o">· Last opened: ${esc(last.title.replace(/^(Opened|Used) /, ''))}</span>` : ''}</span>`; }
 const view = () => ({ work, projects, proof, how, access })[S.tab]();
 
 const all = () => S.rows.concat(S.git).sort((a, b) => new Date(b.at) - new Date(a.at));
@@ -153,21 +160,33 @@ function work() {
     <select class="in" id="fp" aria-label="Project"><option value="">All projects</option>${ps.map(p => `<option ${p === S.p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
     <select class="in" id="fs" aria-label="Kind of entry">${[['', 'All work'], ['proof', 'With proof attached'], ['recorder', 'Automatic, from the laptop'], ['worklog', 'AI work log'], ['github', 'GitHub'], ['manual', 'Added by hand'], ['board', 'Board records']].map(([k, n]) => `<option value="${k}" ${k === S.src ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     ${S.gitErr ? '<div class="note" style="margin-bottom:14px">GitHub did not answer, so published code is missing from this list right now.</div>' : ''}
-    <div class="duo" style="margin-top:16px"><div id="list"></div><aside class="pane" id="pane" aria-live="polite"></aside></div>`;
+    <div id="sum" style="margin-top:16px"></div><div class="duo"><div id="list"></div><aside class="pane" id="pane" aria-live="polite"></aside></div>`;
   $('#q').oninput = e => { S.q = e.target.value; list(); }; $('#fp').onchange = e => { S.p = e.target.value; list(); }; $('#fs').onchange = e => { S.src = e.target.value; list(); };
   list();
 }
+// a picture belongs to the moment it was taken: show it on that entry, not as a separate line
+function joined() { const rows = all(), app = new Map(); rows.forEach(r => { if (r.kind === 'app') app.set(r.at + r.tech.app, r); });
+  return rows.filter(r => { const a = r.shot && app.get(r.at + r.tech.app); if (a) a.pic = r; return !a; }); }
+const NEWS = [['tasks finished', r => r.src === 'worklog'], ['files saved', r => r.kind === 'file'], ['updates published', r => r.src === 'github'], ['apps and pages opened', r => r.kind === 'app'], ['screen pictures', r => r.shot || r.pic], ['added by hand', r => r.src === 'manual']];
+function summary(rows) { const t = rows.filter(r => day(r.at) === day(Date.now()) && !isBoard(r)), c = NEWS.map(([n, f]) => [t.filter(f).length, n]).filter(x => x[0]), ps = [...new Set(t.map(r => r.project))].filter(p => p !== 'General').length;
+  $('#sum').innerHTML = c.length ? `<div class="sum" aria-label="Today so far">${ps ? `<div><b>${ps}</b>${ps === 1 ? 'project' : 'projects'} today</div>` : ''}${c.map(([n, l]) => `<div><b>${n}</b>${n === 1 ? l.replace(/^(\w+?)s\b/, '$1').replace('app and pages', 'app or page').replace('screen pictures', 'screen picture') : l}</div>`).join('')}</div>` : ''; }
+const pics = new Map(); // picture path -> { url, same }, loaded once
+const loadPic = r => { if (!pics.has(r.shot)) pics.set(r.shot, (async () => { const { data, error } = await sb.storage.from('mw-shots').download(r.shot); if (error || !data) { setTimeout(() => pics.delete(r.shot), 6e4); return null; } return { url: URL.createObjectURL(data), same: await sha(await data.arrayBuffer()) === r.tech.image_sha256 }; })()); return pics.get(r.shot); };
+const eye = new IntersectionObserver(es => es.forEach(async e => { if (!e.isIntersecting) return; eye.unobserve(e.target); const p = await loadPic(S.byShot.get(e.target.dataset.shot)); if (p) e.target.src = p.url; else e.target.remove(); }), { rootMargin: '200px' });
 function list() {
-  const el = $('#list'); if (!el) return; const rows = all().filter(hit).filter(r => !S.more || r.src !== 'github' || !S.rows.length || new Date(r.at) >= new Date(S.rows[S.rows.length - 1].at)), days = {};
-  rows.forEach(r => { const d = days[day(r.at)] = days[day(r.at)] || {}; (d[r.project] = d[r.project] || []).push(r); });
-  el.innerHTML = Object.entries(days).map(([d, g]) => `<section class="day"><h2>${dayName(d)}</h2>${Object.entries(g).map(([p, rs]) => `<div class="card"><h3>${esc(p)}<span>${rs.length} ${rs.length === 1 ? 'entry' : 'entries'}</span></h3><ul>${rs.map(r =>
-    `<li><button class="e m-${r.src === 'recorder' ? r.kind : r.src}" data-id="${r.id}" aria-current="${r.id === (S.sel || {}).id}"><span><b>${esc(r.title)}</b><small>${[SRC[r.src][1], proofOf(r)].filter(Boolean).join(' · ')}</small></span><time>${clock(r.at)}</time></button></li>`).join('')}</ul></div>`).join('')}</section>`).join('')
+  const el = $('#list'); if (!el) return; const J = joined(); summary(J); S.drawn = S.git.length && S.git[0].id;
+  const rows = J.filter(hit).filter(r => !S.more || r.src !== 'github' || !S.rows.length || new Date(r.at) >= new Date(S.rows[S.rows.length - 1].at)), days = {};
+  rows.forEach(r => (days[day(r.at)] = days[day(r.at)] || []).push(r)); S.byShot = new Map(rows.filter(r => r.pic || r.shot).map(r => [(r.pic || r).shot, r.pic || r]));
+  el.innerHTML = Object.entries(days).map(([d, rs]) => `<section class="day"><h2>${dayName(d)}</h2><div class="card tl"><ul>${rs.map(r => { const s = (r.pic || r).shot, pf = s ? '' : proofOf(r);
+    return `<li><button class="e m-${r.src === 'recorder' ? r.kind : r.src}" data-id="${r.id}" aria-current="${r.id === (S.sel || {}).id}"><span><b>${esc(r.title)}</b><small>${[r.project === 'General' ? '' : esc(r.project), SRC[r.src][1], pf].filter(Boolean).join(' · ')}</small>${s ? `<img class="th" data-shot="${esc(s)}" alt="Screen picture">` : ''}</span><time>${clock(r.at)}</time></button></li>`; }).join('')}</ul></div></section>`).join('')
     || `<div class="empty" style="margin-top:0"><b>${S.q || S.p || S.src ? 'Nothing matches' : 'No work entries yet'}</b>${S.q || S.p || S.src ? 'Try another search or filter.' : own() ? 'Connect the laptop under Access and devices to start.' : 'Entries appear here as work happens.'}</div>`;
-  if (S.more) { el.insertAdjacentHTML('beforeend', '<button class="btn" id="older">Show older entries</button>'); $('#older').onclick = async () => { try { const f = await rpc('mw_feed', { p_board: S.b.id, p_before: S.rows[S.rows.length - 1].n, p_limit: 300 }); S.rows = S.rows.concat(f.map(row)); S.more = f.length === 300; list(); } catch (e) { say(e); } }; }
+  $$('.th', el).forEach(i => eye.observe(i));
+  if (S.more) { el.insertAdjacentHTML('beforeend', '<button class="btn" id="older">Show older entries</button>'); $('#older').onclick = async () => { try { const f = await rpc('mw_feed', { p_board: S.b.id, p_before: S.rows[S.rows.length - 1].n, p_limit: 1000 }); S.rows = S.rows.concat(f.map(row)); S.more = f.length === 1000; list(); } catch (e) { say(e); } }; }
   $$('.e', el).forEach(b => b.onclick = () => { S.sel = rows.find(r => r.id === b.dataset.id); $$('.e', el).forEach(x => x.setAttribute('aria-current', x === b)); pane(true); });
-  if (!S.sel || !rows.some(r => r.id === S.sel.id)) { S.sel = rows[0] || null; if (S.sel) { const b = $(`.e[data-id="${S.sel.id}"]`, el); if (b) b.setAttribute('aria-current', 'true'); } pane(false); } else if (!$('#pane').innerHTML) pane(false);
+  const now = S.sel && rows.find(r => r.id === S.sel.id);
+  if (!now) { S.sel = rows[0] || null; if (S.sel) { const b = $(`.e[data-id="${S.sel.id}"]`, el); if (b) b.setAttribute('aria-current', 'true'); } pane(false); } else if (!$('#pane').innerHTML || !!now.pic !== !!$('#pic').innerHTML && now.pic) { S.sel = now; pane(false); }
 }
-const NAME = { app: 'App', process: 'Windows process', address: 'Address', file: 'File', size: 'Size', bytes: 'Bytes', file_sha256: 'File SHA-256', saved_at: 'Saved at (UTC)', image_sha256: 'Picture SHA-256', width: 'Width (px)', height: 'Height (px)', repository: 'Repository', commit: 'Commit', author: 'Author', committed_by: 'Committed by', signature_checked_by_github: 'Signature verified', added_by: 'Added by', code_sha256: 'Recorder code SHA-256', rules_sha256: 'Rules SHA-256', version: 'Recorder version', windows: 'Windows version', ai: 'AI used', files: 'Files changed', project_id: 'Tracker ID', sheet_row: 'Log row', reason: 'Reason' };
+const NAME = { app: 'App', process: 'Windows process', address: 'Address', file: 'File', size: 'Size', bytes: 'Bytes', file_sha256: 'File SHA-256', saved_at: 'Saved at (UTC)', image_sha256: 'Picture SHA-256', width: 'Width (px)', height: 'Height (px)', repository: 'Repository', commit: 'Commit', author: 'Author', committed_by: 'Committed by', signature_checked_by_github: 'Signature verified', added_by: 'Added by', blurred: 'Blurred', code_sha256: 'Recorder code SHA-256', rules_sha256: 'Rules SHA-256', version: 'Recorder version', windows: 'Windows version', ai: 'AI used', files: 'Files changed', project_id: 'Tracker ID', sheet_row: 'Log row', reason: 'Reason' };
 const dl = o => `<dl>${Object.entries(o).filter(([, v]) => v != null && v !== '').map(([k, v]) => `<dt>${esc(NAME[k] || k)}</dt><dd>${/sha256|^commit$/.test(k) ? `<code>${esc(v)}</code>` : esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd>`).join('')}</dl>`;
 function pane(openIt) {
   const el = $('#pane'), r = S.sel; if (!el) return; if (!r) { el.hidden = true; return; } el.hidden = false; if (openIt) el.classList.add('open'); el.scrollTop = 0;
@@ -179,14 +198,13 @@ function pane(openIt) {
     ${r.n ? `<details><summary>Raw entry and hashes</summary><pre>${esc(r.raw.body ? JSON.stringify(JSON.parse(r.raw.body), null, 2) : 'Hidden')}\n\nprevious  ${r.raw.prev}\nthis      ${r.raw.hash}</pre></details>` : ''}
     ${own() && r.n && r.src !== 'board' && !r.hidden ? '<p style="margin-top:20px"><button class="btn sm dang" id="hide">Hide this entry</button></p>' : ''}`;
   $('.x', el).onclick = () => el.classList.remove('open'); if ($('#hide')) $('#hide').onclick = () => hideDialog(r);
-  if (r.shot) picture(r); if (r.src === 'github') commit(r);
+  if (r.shot || r.pic) picture(r); if (r.src === 'github') commit(r);
 }
 async function picture(r) {
-  const el = $('#pic'); el.innerHTML = '<div class="note">Loading the picture…</div>';
-  const { data, error } = await sb.storage.from('mw-shots').download(r.shot); if (S.sel !== r || !$('#pic')) return;
-  if (error || !data) { $('#pic').innerHTML = '<div class="note">The picture has not been uploaded yet, or was removed.</div>'; return; }
-  const same = await sha(await data.arrayBuffer()) === r.tech.image_sha256; if (S.sel !== r) return; const u = URL.createObjectURL(data);
-  $('#pic').innerHTML = `<a href="${u}" target="_blank"><img class="pic" src="${u}" alt="${esc(r.title)}"></a><div class="note ${same ? '' : 'err'}">${same ? 'Checked now in your browser: the picture matches the fingerprint in the record.' : 'This picture does not match its fingerprint in the record.'}</div>`;
+  const x = r.pic || r, el = $('#pic'); el.innerHTML = '<div class="note">Loading the picture…</div>'; const p = await loadPic(x); if (S.sel !== r || !$('#pic')) return;
+  if (!p) { $('#pic').innerHTML = '<div class="note">The picture has not been uploaded yet, or was removed.</div>'; return; }
+  $('#pic').innerHTML = `<a href="${p.url}" target="_blank"><img class="pic" src="${p.url}" alt="Screen picture"></a><div class="note ${p.same ? '' : 'err'}">${p.same ? 'Checked: this is the same picture the laptop recorded. It has not been changed.' : 'This picture is not the one the laptop recorded.'}${x.tech.blurred ? ' Chats are blurred on the laptop itself, so nobody can read them here.' : ''}</div>${r.pic ? `<details><summary>Picture record</summary><div style="height:10px"></div>${dl(Object.assign({ 'Entry number': x.n }, x.tech))}${own() && !x.hidden ? '<p><button class="btn sm dang" id="hp">Hide only the picture</button></p>' : ''}</details>` : ''}`;
+  if ($('#hp')) $('#hp').onclick = () => hideDialog(x);
 }
 async function commit(r) { try { const x = r.x || (r.x = await (await fetch(`https://api.github.com/repos/${REPO}/commits/${r.sha}`)).json()); if (S.sel !== r || !x.stats || !$('#gx')) return;
   $('#gx').innerHTML = `<div style="height:7px"></div>${dl({ 'Lines added': x.stats.additions, 'Lines removed': x.stats.deletions })}<details><summary>${x.files.length} ${x.files.length === 1 ? 'file' : 'files'} changed</summary><pre>${x.files.map(f => `+${f.additions} -${f.deletions}  ${esc(f.filename)}`).join('\n')}</pre></details>`; } catch (e) {} }
@@ -214,31 +232,35 @@ async function check() {
 }
 const C = (s, h, p) => `<div class="chk ${s === true ? 'y' : s === false ? 'n' : ''}"><span>${s === true ? '✓' : s === false ? '!' : '–'}</span><div><b>${h}</b><p>${p}</p></div></div>`;
 async function proof() {
-  $('#view').innerHTML = '<div class="box"><h2>Checking every entry in your browser…</h2></div>'; let c; try { c = await check(); } catch (e) { $('#view').innerHTML = '<div class="empty"><b>The check could not finish</b>Check your connection and open this tab again.</div>'; say(e); return; }
+  $('#view').innerHTML = '<div class="box"><h2>Checking every entry…</h2></div>'; let c; try { c = await check(); } catch (e) { $('#view').innerHTML = '<div class="empty"><b>The check could not finish</b>Check your connection and open this tab again.</div>'; say(e); return; }
   if (S.tab !== 'proof') return; S.chk = c; const f = x => (c.by[x] || 0).toLocaleString('en-IN');
-  $('#view').innerHTML = `<div class="box"><h2>${c.ok && c.kept !== false ? 'No entry has been changed or removed' : 'Something does not match'}</h2><p>Your browser just recalculated this. It did not ask the server for the answer.</p>
-    ${C(c.ok, 'Entries are complete and in order', c.ok ? `${c.n === 1 ? '1 entry checked' : c.n.toLocaleString('en-IN') + ' entries checked, number 1 to ' + c.n}. Each one is locked to the one before it with SHA-256.${c.hidden ? ` ${c.hidden} hidden by the owner: their place in the chain is checked, their content is not shown.` : ''}` : `The first mismatch is at entry ${c.bad}.`)}
-    ${C(c.kept, 'Same history as your last visit', c.kept === null ? 'This is your first check in this browser. It will remember today’s last entry and compare next time.' : c.kept ? `Entry ${c.seen.n}, which your browser remembered on ${full(c.seen.t)}, is unchanged.` : 'The history your browser remembered is not the same as the history now. Ask why before relying on this board.')}
-    ${C(c.code, 'Recorder code is the published code', c.code === null ? 'No laptop recorder is connected, or its code could not be compared.' : c.code ? 'The recorder on the laptop reports the same fingerprint as the script published here.' : 'The recorder reports a different fingerprint from the script published here. It may be an older version.')}
-    ${C(c.rules, 'Recording rules are the published rules', c.rules === null ? 'Nothing to compare yet.' : c.rules ? 'The laptop uses the same rules file as the one published here.' : 'The rules on the laptop were changed. Entries are still valid, but it may record more or less than the published list.')}
-    ${C(!S.gitErr, 'GitHub answers independently', S.gitErr ? 'GitHub did not answer. Try again later.' : `${S.git.length} recent code changes were read straight from GitHub.`)}
-    <p style="margin-top:14px"><button class="btn" id="rc">Download a receipt</button></p><div class="note">Keep the receipt, or email it to someone. It holds the last entry’s number and fingerprint. If the history is ever rebuilt, it will no longer match.</div></div>
-    <div class="box"><h2>Where the entries come from</h2><dl><dt>Laptop recorder</dt><dd>${f('recorder')}</dd><dt>AI work log</dt><dd>${f('worklog')}</dd><dt>Added by hand</dt><dd>${f('manual')}</dd><dt>Board records</dt><dd>${f('board')}</dd></dl></div>
-    <div class="box"><h2>For the technical reviewer</h2><p>All of it is open to read. Nothing is compiled or hidden.</p><ul class="t">
-      <li><a href="https://github.com/${REPO}/blob/main/universe/work/recorder/WorkRecorder.ps1" target="_blank" rel="noopener">Laptop recorder</a> and its <a href="https://github.com/${REPO}/blob/main/universe/work/recorder/rules.json" target="_blank" rel="noopener">recording rules</a></li>
-      <li><a href="https://github.com/${REPO}/blob/main/universe/sql/work.sql" target="_blank" rel="noopener">Database rules</a>: add-only table, access checks, hash chain</li>
-      <li>Hash of an entry: <code>sha256(previous_hash + "\\n" + raw_entry)</code>, UTF-8, first previous hash is 64 zeros</li></ul></div>
-    <div class="box"><h2>What this cannot prove</h2><ul class="t">
-      <li>The owner runs both the laptop and the database. Someone with the recorder’s key could send made-up “automatic” entries. A database administrator could rebuild the whole history, which the second check above would show to anyone who has opened the board before.</li>
-      <li>For the strongest assurance, have the IT team hold the database administrator account.</li>
-      <li>“Opened” or “Used” means exactly that. Judge the work by its results: files, published code, live links and project status.</li></ul></div>`;
+  const who = esc(S.b.person.split(' ')[0]), good = c.ok && c.kept !== false, pics = S.rows.filter(r => r.shot).length, files = S.rows.filter(r => r.tech.file_sha256).length, links = S.rows.filter(r => r.link).length + S.git.length, num = n => n.toLocaleString('en-IN');
+  $('#view').innerHTML = `<div class="box"><h2>${good ? 'No work entry has been changed' : 'Something does not match'}</h2><p>${good ? `${num(c.n)} entries were checked just now, when you opened this page. None was changed or deleted after it was recorded.` : 'Please ask about this before relying on the board. The details are below.'}</p></div>
+    <div class="box"><h2>How ${who}’s work gets here</h2><ol class="steps">
+      <li><b>1. The laptop records it by itself</b><p>When a work app, page or file is opened or saved, an entry is sent automatically with the time. ${who} does not type it. Anything typed by hand is always marked “Added by hand” (${num(c.by.manual || 0)} so far).</p></li>
+      <li><b>2. The entry is locked</b><p>Once an entry is saved, this board gives no way to edit or delete it, not even to ${who}. A personal entry can only be hidden, and then you see that something was hidden and why (${num(c.hidden)} so far).</p></li>
+      <li><b>3. Proof is attached</b><p>Screen pictures, saved files and links to the actual work sit beside the entry, so you can look at the work itself.</p></li></ol></div>
+    <div class="box"><h2>How it is double-checked</h2>
+      ${C(c.ok, 'No entry is missing or changed', c.ok ? `Entries are numbered 1 to ${num(c.n)}, and each one is linked to the one before it. If an old entry were changed or removed, this check would fail.` : `The first problem is at entry ${c.bad}.`)}
+      ${C(c.kept, 'The past is the same as when you last looked', c.kept === null ? 'This is your first visit on this device. From the next visit, the history is compared with what you saw today.' : c.kept ? `Compared with your visit on ${full(c.seen.t).replace(/:\d\d (am|pm) IST/i, ' $1')}. Nothing from before was changed.` : 'The history is not the same as at your last visit.')}
+      ${C(!S.gitErr, 'GitHub confirms the published work', S.gitErr ? 'GitHub did not answer. Try again later.' : `Apps and updates that were published are read directly from GitHub, an outside company’s website. ${S.git.length} recent ones are listed there, separately from this board.`)}
+      ${C(c.code === false || c.rules === false ? false : c.code, 'The laptop uses the published recorder', c.code === null ? 'No laptop is connected, or it could not be compared right now.' : c.code && c.rules !== false ? 'The recorder on the laptop is the same one that is published for anyone to read.' : 'The recorder on the laptop is a different version from the published one. This is normal for a few minutes after an update.')}</div>
+    <div class="box"><h2>Check any entry yourself</h2><ol class="steps"><li><p>Open <b style="display:inline">Work</b> and select an entry. Look at its picture, or press “Open the actual work” to see the sheet, document or app. Right now there are ${num(pics)} pictures, ${num(files)} saved files and ${num(links)} links to look at.</p></li><li><p>For a saved file, ask ${who} for it. Its fingerprint in the entry proves whether it is the same file.</p></li></ol></div>
+    <div class="box"><h2>Good to know</h2><ul class="t"><li>“Opened” or “Used” means only that. Judge the work by its results: finished tasks, saved files, published updates and project status.</li><li>This board shows work, not working hours.</li><li>${who} manages the laptop and the database. For the strongest assurance, the IT team can hold the database administrator account.</li></ul>
+      <details><summary>For the technical team</summary><ul class="t" style="margin-top:10px">
+      <li><a href="https://github.com/${REPO}/blob/main/universe/work/recorder/WorkRecorder.ps1" target="_blank" rel="noopener">Laptop recorder</a>, its <a href="https://github.com/${REPO}/blob/main/universe/work/recorder/rules.json" target="_blank" rel="noopener">recording rules</a> and the <a href="https://github.com/${REPO}/blob/main/universe/sql/work.sql" target="_blank" rel="noopener">database rules</a>. All of it is open to read.</li>
+      <li>Hash of an entry: <code>sha256(previous_hash + "\\n" + raw_entry)</code>, UTF-8; the first previous hash is 64 zeros. This page recalculates the chain in the reader’s browser.</li>
+      <li>Limits: someone with the recorder’s key could send made-up “automatic” entries. A database administrator could rebuild the whole history, which the second check above would show to anyone who has opened the board before.</li>
+      <li>A receipt holds the last entry’s number and fingerprint. A rebuilt history would no longer match it.</li></ul><p><button class="btn sm" id="rc">Download a receipt</button></p></details></div>`;
   $('#rc').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ board: S.b.person, board_id: S.b.id, checked_at: c.t, checked_by: S.me, entries: c.n, last_entry: c.tail && c.tail.n, last_hash: c.tail && c.tail.hash, chain_ok: c.ok }, null, 2)], { type: 'application/json' })); a.download = `work-board-receipt-${day(Date.now())}.json`; a.click(); };
 }
 
 function how() {
-  $('#view').innerHTML = `<div class="two"><div class="box"><h2>Recorded automatically</h2><ul class="t"><li>Work apps and sites from a fixed list: Motion apps, Google Sheets, Slides and Docs, PowerPoint, Excel, Word, CorelDRAW, GitHub, Unidesk, Zoho Mail, Claude, ChatGPT and a few more</li><li>Work files that were saved: name, size and a SHA-256 fingerprint</li><li>Pictures of listed work windows, up to 40 a day</li><li>Finished tasks from the shared AI work log</li><li>Published code, read live from GitHub</li><li>Project status, from Projects in Motion Universe</li></ul></div>
-    <div class="box"><h2>Not recorded</h2><ul class="t"><li><b>Hours, time spent and idle time.</b> This board shows work and results, not attendance</li><li>Anything outside the fixed list, and private browser windows</li><li>Names or messages in WhatsApp; subjects or text of emails. Only “Used WhatsApp” or “Used Zoho Mail”</li><li>Student records in Unidesk. Only “Used Unidesk”, with no picture</li><li>Keystrokes, passwords, clipboard, sound or camera</li><li>Windows, files and pages with personal words such as salary, bank details or medical report</li></ul></div></div>
-    <div class="box"><h2>How to read it</h2><ul class="t"><li>The left side says what was done in plain words. Select an entry to see the technical record and proof on the right.</li><li>Entries appear about a minute after they happen. Pictures wait 10 minutes on the laptop first, so a personal one can be removed. A removed picture is noted.</li><li>The recorder can be paused. Pausing and resuming appear under Board records.</li><li>Entries added by hand always say so.</li></ul></div>`;
+  const who = esc(S.b.person.split(' ')[0]);
+  $('#view').innerHTML = `<div class="box"><h2>In one line</h2><p>When ${who} works on the laptop, the work shows up here by itself, with proof. Personal things stay out.</p></div>
+    <div class="two"><div class="box"><h2>What you will see</h2><ul class="t"><li><b>Which work app or page was opened, and when.</b> For example a Google Sheet, a presentation, Unidesk or a Motion app. If it is opened again later, it is listed again</li><li><b>Pictures of the screen</b> while working, including company email</li><li><b>Files that were saved,</b> such as presentations, Excel sheets and designs</li><li><b>Tasks finished</b> with the help of Claude and ChatGPT</li><li><b>Apps and updates published</b> for Motion</li><li><b>Projects:</b> what is going on, what is coming next and what is done</li></ul></div>
+    <div class="box"><h2>What you will not see</h2><ul class="t"><li><b>WhatsApp chats.</b> You see that WhatsApp was opened, with a blurred picture. Chats are hidden to protect the privacy of the people in them</li><li><b>Student details</b> from Unidesk. You see only that Unidesk was used</li><li><b>Personal websites, apps and files.</b> They are not recorded at all</li><li><b>Passwords or anything typed</b></li><li><b>Working hours or breaks.</b> This page is about work done, not attendance</li></ul></div></div>
+    <div class="box"><h2>What the words mean</h2><dl><dt>Live</dt><dd>The laptop is on and connected right now</dd><dt>Offline</dt><dd>The laptop is off, asleep or without internet. Everything recorded earlier stays here</dd><dt>Paused</dt><dd>Recording was paused by ${who}, for example for something personal</dd><dt>Last opened</dt><dd>The last work app or page that was opened</dd><dt>Automatic</dt><dd>Recorded by the laptop itself</dd><dt>Added by hand</dt><dd>Typed in by ${who}, for example a phone call or a meeting</dd></dl><p style="margin-top:14px">New entries take about a minute to appear. Pictures take about 10 minutes, so that a personal one can be removed first. If one is removed, that is noted here.</p></div>`;
 }
 
 function access() {

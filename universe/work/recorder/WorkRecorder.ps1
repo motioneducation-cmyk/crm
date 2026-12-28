@@ -1,15 +1,15 @@
 <#
-  Motion Work Recorder 1.3  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
+  Motion Work Recorder 1.4  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
 
   Records:  which listed work app, site or file is in use (rules.json), work files that were saved (name, size, SHA-256 fingerprint),
-            and pictures of listed work windows only.
+            and pictures of listed work windows only. WhatsApp pictures are blurred here, before they are saved.
   Never:    keystrokes, clipboard, passwords, message text, chat names, email subjects, sound, camera, whole-screen pictures,
             how long anything was used, idle time, or any app or site that is not listed in rules.json.
   Always visible: tray icon with Pause, waiting pictures and the full local log. No admin rights. Plain script, nothing to compile.
 #>
 param([switch]$Install, [switch]$Uninstall, [switch]$Restart, [switch]$SelfTest, [switch]$LogicOnly)
 $ErrorActionPreference = 'Stop'
-$VERSION = '1.3'
+$VERSION = '1.4'
 $API = 'https://namzpdkocxmgoxkqjizf.supabase.co'
 $PUBLIC_KEY = 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm'   # public by design; the board key below is the real check
 $BOARD = 'https://motioneducation-cmyk.github.io/crm/universe/work/'
@@ -52,8 +52,7 @@ function Get-WindowEntry([string]$process, [string]$title, [string]$url) {
   $text = if ($name) { "Opened ${LQ}$name${RQ} in $($rule.app)" } else { "Used $($rule.app)" }
   $tech = [ordered]@{ app = $rule.app; process = $process }
   if ($clean) { $tech.address = if ($rule.link) { $clean } else { ([Uri]$clean).Host } }
-  $hours = if ($rule.everyHours) { $rule.everyHours } else { $Rules.repeatHours }
-  return @{ key = "$($rule.app)|$name"; hours = $hours; shot = [bool]$rule.shot; browser = [bool]$clean; app = $rule.app; name = $name
+  return @{ key = "$($rule.app)|$name"; shot = [bool]$rule.shot; blur = [bool]$rule.blur; browser = [bool]$clean; app = $rule.app; name = $name
     entry = [ordered]@{ kind = 'app'; title = $text; project = (Get-Project $rule "$name $clean"); link = $(if ($rule.link) { $clean } else { $null }); tech = $tech } } }
 function Test-WorkFile([string]$path) {
   $f = $Rules.files; $name = [IO.Path]::GetFileName(($path -replace "\\", "/")); $ext = [IO.Path]::GetExtension($path).TrimStart('.').ToLower()
@@ -120,7 +119,7 @@ function Get-PageArea([IntPtr]$h) {   # the page itself, by the name Chrome give
   $b = $v.Current.BoundingRectangle; $w = New-Object Win+RECT; [void][Win]::GetWindowRect($h, [ref]$w)
   if ($b.IsEmpty -or $b.Width -lt 200 -or $b.Y - $w.T -lt 40) { return $null }
   return New-Object Drawing.Rectangle([int]$b.X, [int]$b.Y, [int]$b.Width, [int]$b.Height) }
-function Save-Picture([IntPtr]$h, $area, [string]$file) {   # $area = the page itself, so tab names, bookmarks and the address bar are cut off
+function Save-Picture([IntPtr]$h, $area, [string]$file, [string]$cover) {   # $area = the page itself, so tab names, bookmarks and the address bar are cut off
   $src = [Win]::Picture($h); if (-not $src) { return $null }
   try {
     $r = New-Object Win+RECT; [void][Win]::GetWindowRect($h, [ref]$r); $cut = New-Object Drawing.Rectangle(0, 0, $src.Width, $src.Height)
@@ -130,7 +129,15 @@ function Save-Picture([IntPtr]$h, $area, [string]$file) {   # $area = the page i
     if ($seen.Count -lt 3) { return $null }   # blank picture
     $w = [Math]::Min([int]$Rules.screenshots.maxWidth, $cut.Width); $t = [int]($cut.Height * $w / $cut.Width)
     $out = New-Object Drawing.Bitmap($w, $t); $g = [Drawing.Graphics]::FromImage($out); $g.InterpolationMode = 'HighQualityBicubic'
-    $g.DrawImage($src, (New-Object Drawing.Rectangle(0, 0, $w, $t)), $cut, 'Pixel'); $g.Dispose()
+    if ($cover) {   # shrink to 40 dots across and stretch back: the words are gone, not just covered
+      $tw = 40; $th = [Math]::Max(8, [int](40 * $cut.Height / $cut.Width)); $tiny = New-Object Drawing.Bitmap($tw, $th); $q = [Drawing.Graphics]::FromImage($tiny); $q.InterpolationMode = 'HighQualityBicubic'
+      $q.DrawImage($src, (New-Object Drawing.Rectangle(0, 0, $tw, $th)), $cut, 'Pixel'); $q.Dispose()
+      $g.DrawImage($tiny, (New-Object Drawing.Rectangle(0, 0, $w, $t)), (New-Object Drawing.Rectangle(0, 0, $tw, $th)), 'Pixel'); $tiny.Dispose()
+      $bar = New-Object Drawing.Rectangle(0, [int]($t / 2 - 40), $w, 80); $g.FillRectangle((New-Object Drawing.SolidBrush([Drawing.Color]::FromArgb(215, 12, 20, 38))), $bar)
+      $fmt = New-Object Drawing.StringFormat; $fmt.Alignment = 'Center'; $fmt.LineAlignment = 'Center'
+      $g.DrawString($cover, (New-Object Drawing.Font('Segoe UI', 24, [Drawing.FontStyle]::Bold, [Drawing.GraphicsUnit]::Pixel)), [Drawing.Brushes]::White, [Drawing.RectangleF]$bar, $fmt)
+    } else { $g.DrawImage($src, (New-Object Drawing.Rectangle(0, 0, $w, $t)), $cut, 'Pixel') }
+    $g.Dispose()
     $enc = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
     $p = New-Object Drawing.Imaging.EncoderParameters(1); $p.Param[0] = New-Object Drawing.Imaging.EncoderParameter([Drawing.Imaging.Encoder]::Quality, [long]62)
     $out.Save($file, $enc, $p); $out.Dispose(); return @{ width = $w; height = $t }
@@ -152,6 +159,7 @@ if ($SelfTest) {   # writes selftest.txt next to this script; sends nothing
     $o += & $check 'Browser address can be read' { $p = Get-BrowserPage $br.MainWindowHandle; if ($p) { 'host only: ' + ([Uri](Get-CleanUrl $p.url)).Host } }
     $o += & $check 'Page area can be found' { $a = Get-PageArea $br.MainWindowHandle; if ($a) { "$([int]$a.Width) x $([int]$a.Height)" } }
     $o += & $check 'Picture can be taken (deleted at once)' { $f = Join-Path $Data 'test.jpg'; $a = Get-PageArea $br.MainWindowHandle; if (-not $a) { throw 'page area unknown' }; $s = Save-Picture $br.MainWindowHandle $a $f; $k = (Get-Item $f).Length; Remove-Item $f; "$($s.width) x $($s.height), $(Get-Size $k)" }
+    $o += & $check 'Blurred picture can be made (deleted at once)' { $f = Join-Path $Data 'test.jpg'; $s = Save-Picture $br.MainWindowHandle (Get-PageArea $br.MainWindowHandle) $f 'Test: hidden for privacy'; $k = (Get-Item $f).Length; Remove-Item $f; "$($s.width) x $($s.height), $(Get-Size $k)" }
   } else { $o += 'SKIP  Browser checks: open Chrome and run again' }
   [IO.File]::WriteAllLines((Join-Path $Here 'selftest.txt'), $o, $UTF8); return }
 
@@ -184,34 +192,36 @@ if (Test-Path $QueueFile) { foreach ($l in [IO.File]::ReadAllLines($QueueFile)) 
 function Save-State { $old = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 172800; foreach ($k in @($S.seen.Keys)) { if ([long]$S.seen[$k] -lt $old) { $S.seen.Remove($k) } }
   [IO.File]::WriteAllText($StateFile, (ConvertTo-Json $S -Depth 5 -Compress), $UTF8) }
 function Save-Queue { [IO.File]::WriteAllLines($QueueFile, [string[]]@($Queue | ForEach-Object { ConvertTo-Json $_ -Depth 8 -Compress }), $UTF8) }
-function Add-Entry($e) { $e.id = [Guid]::NewGuid().ToString(); $e.at = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'); [void]$Queue.Add([pscustomobject]$e); Save-Queue; Write-Log "$($e.kind): $($e.title)" }
+function Add-Entry($e) { $e.id = [Guid]::NewGuid().ToString(); if (-not $e.at) { $e.at = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') }; [void]$Queue.Add([pscustomobject]$e); Save-Queue; Write-Log "$($e.kind): $($e.title)" }
 function Test-Due([string]$k, [double]$hours) { $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); if ($S.seen[$k] -and $now - [long]$S.seen[$k] -lt $hours * 3600) { return $false }; $S.seen[$k] = $now; return $true }
 
-$script:last = ''; $script:busy = $false; $script:n = 0; $script:retry = 0
+$script:last = ''; $script:seen = ''; $script:current = ''; $script:busy = $false; $script:n = 0; $script:retry = 0
 function Watch-Window {
   $h = [Win]::GetForegroundWindow(); if ($h -eq [IntPtr]::Zero) { return }
   [uint32]$p = 0; [void][Win]::GetWindowThreadProcessId($h, [ref]$p); $proc = (Get-Process -Id $p -ErrorAction SilentlyContinue).ProcessName; if (-not $proc) { return }
-  if ($Rules.browsers -notcontains $proc -and -not (Find-AppRule $proc)) { $script:last = ''; return }
+  if ($Rules.browsers -notcontains $proc -and -not (Find-AppRule $proc)) { $script:last = ''; $script:seen = ''; $script:current = ''; return }
   $title = [Win]::Title($h); $now = "$h|$title"; if ($now -ne $script:last) { $script:last = $now; return }   # must still be there on the next look
+  if ($now -eq $script:seen) { return }
   $url = ''; $page = $null; if ($Rules.browsers -contains $proc) { $page = Get-BrowserPage $h; if (-not $page) { return }; $url = $page.url }
-  $w = Get-WindowEntry $proc $title $url; if (-not $w -or -not (Test-Due $w.key $w.hours)) { return }
+  $script:seen = $now; $w = Get-WindowEntry $proc $title $url; if (-not $w) { $script:current = ''; return }
+  if ($w.key -eq $script:current) { return }; $script:current = $w.key   # every switch to another page or app is its own entry, also when coming back
   Add-Entry $w.entry
   $day = Get-Date -Format 'yyyy-MM-dd'; if ($S.shotDay -ne $day) { $S.shotDay = $day; $S.shots = 0 }
-  if (-not $Rules.screenshots.on -or -not $w.shot -or $S.shots -ge $Rules.screenshots.perDay) { return }
+  if (-not $Rules.screenshots.on -or -not $w.shot -or $S.shots -ge $Rules.screenshots.perDay -or -not (Test-Due "picture|$($w.key)" ($Rules.screenshots.samePageMinutes / 60))) { return }
   $area = $null; if ($page) { $area = Get-PageArea $h; if (-not $area) { return } }   # page not found: no picture, rather than one with tab names
   if ([Win]::Title($h) -ne $title) { return }
   $name = (Get-Date -Format 'HH.mm.ss') + ' ' + (($w.app + ' ' + $w.name) -replace '[^\w .-]', '').Trim(); if ($name.Length -gt 80) { $name = $name.Substring(0, 80).Trim() }
-  $jpg = Join-Path $Hold "$name.jpg"; $dim = Save-Picture $h $area $jpg; if (-not $dim) { return }
+  $jpg = Join-Path $Hold "$name.jpg"; $cover = if ($w.blur) { "$($w.app): chats are hidden for privacy" } else { '' }; $dim = Save-Picture $h $area $jpg $cover; if (-not $dim) { return }
   if ([Win]::Title($h) -ne $title) { Remove-Item -LiteralPath $jpg; return }    # the page changed while the picture was taken
   $S.shots++; $what = if ($w.name) { "${LQ}$($w.name)${RQ} in $($w.app)" } else { $w.app }
-  $meta = @{ entry = @{ kind = 'screen'; title = "Screen: $what"; project = $w.entry.project; link = $null; tech = @{ app = $w.app; width = $dim.width; height = $dim.height } }; app = $w.app }
+  $meta = @{ entry = @{ kind = 'screen'; title = "Screen: $what"; project = $w.entry.project; link = $null; tech = @{ app = $w.app; width = $dim.width; height = $dim.height } }; app = $w.app; at = $w.entry.at; blur = $w.blur }
   [IO.File]::WriteAllText("$jpg.json", (ConvertTo-Json $meta -Depth 6), $UTF8) }
 function Release-Pictures {
   foreach ($m in Get-ChildItem -LiteralPath $Hold -Filter '*.json') {
     if ($m.LastWriteTimeUtc -gt [DateTime]::UtcNow.AddMinutes(-$Rules.screenshots.holdMinutes)) { continue }
     $jpg = $m.FullName.Substring(0, $m.FullName.Length - 5); $meta = [IO.File]::ReadAllText($m.FullName) | ConvertFrom-Json
     if (Test-Path -LiteralPath $jpg) { $sha = Get-Sha $jpg; $e = [ordered]@{ kind = 'screen'; title = $meta.entry.title; project = $meta.entry.project; link = $null
-        tech = [ordered]@{ app = $meta.entry.tech.app; image_sha256 = $sha; width = $meta.entry.tech.width; height = $meta.entry.tech.height; bytes = (Get-Item -LiteralPath $jpg).Length } }
+        tech = [ordered]@{ app = $meta.entry.tech.app; image_sha256 = $sha; width = $meta.entry.tech.width; height = $meta.entry.tech.height; bytes = (Get-Item -LiteralPath $jpg).Length; blurred = $(if ($meta.blur) { 'On the laptop, before upload' } else { $null }) }; at = [string]$meta.at }
       Move-Item -Force -LiteralPath $jpg (Join-Path $Up "$sha.jpg"); Add-Entry $e }
     else { Add-Entry ([ordered]@{ kind = 'withheld'; title = "A picture of $($meta.app) was held back before upload"; project = $meta.entry.project; link = $null; tech = @{ reason = 'Deleted from the waiting folder by the user' } }) }
     Remove-Item -LiteralPath $m.FullName } }
@@ -227,7 +237,7 @@ function Watch-Files {
     try { $sha = Get-Sha $path } catch { continue }   # still being written: try again next time
     $f.dirty = $false; if ($sha -eq $f.sha) { continue }; $f.sha = $sha; $f.at = $now; Add-Entry (Get-FileEntry $path $sha) } }
 function Sync-Board {
-  if ($Queue.Count -gt 0 -or $script:n % 20 -eq 0) {
+  if ($Queue.Count -gt 0 -or $script:n % 60 -eq 0) {
     $batch = @($Queue | Select-Object -First 50); $r = Send-Entries $Key $batch; $done = @{}
     foreach ($e in @($r.entries)) { if ($e) { $done[$e.id] = 1; if ($e.error) { Write-Log "Refused: $($e.error)" }; if ($e.shot) { $sha = [IO.Path]::GetFileNameWithoutExtension($e.shot); [IO.File]::WriteAllText((Join-Path $Up "$sha.path"), $e.shot) } } }
     foreach ($e in $batch) { if ($done[$e.id]) { $Queue.Remove($e) } }; Save-Queue }
@@ -255,14 +265,14 @@ Add-Entry ([ordered]@{ kind = 'recorder'; title = 'Recorder started'; project = 
 
 $last = Join-Path $Here 'selftest.txt'   # after an update, check this version once
 if (-not (Test-Path $last) -or [IO.File]::ReadAllText($last) -notmatch "Recorder $([regex]::Escape($VERSION)) self-test") { Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$Me`" -SelfTest" }
-$timer = New-Object Windows.Forms.Timer; $timer.Interval = 15000
+$timer = New-Object Windows.Forms.Timer; $timer.Interval = 5000
 $timer.add_Tick({ if ($script:busy) { return }; $script:busy = $true; $script:n++
   if (-not $S.paused) { try { Watch-Window } catch { Write-Log "Window: $($_.Exception.Message)" }
-    if ($script:n % 8 -eq 1) { try { Watch-Files } catch { Write-Log "Files: $($_.Exception.Message)" } } }
-  if ($script:n % 20 -eq 0) { try { if ((Get-Sha $Me) -ne $CodeSha -or (Get-Sha $RulesFile) -ne $RulesSha) {   # an updated script or rules file was put in place: start again with it
+    if ($script:n % 24 -eq 1) { try { Watch-Files } catch { Write-Log "Files: $($_.Exception.Message)" } } }
+  if ($script:n % 60 -eq 0) { try { if ((Get-Sha $Me) -ne $CodeSha -or (Get-Sha $RulesFile) -ne $RulesSha) {   # an updated script or rules file was put in place: start again with it
         $e = $null; [void][Management.Automation.Language.Parser]::ParseFile($Me, [ref]$null, [ref]$e); $null = [IO.File]::ReadAllText($RulesFile) | ConvertFrom-Json
         if (-not $e.Count) { Write-Log 'Updated files found; restarting'; Save-State; $icon.Visible = $false; Start-Recorder; [Windows.Forms.Application]::Exit(); return } } } catch { Write-Log "Update check: $($_.Exception.Message)" } }
-  if ($script:n % 4 -eq 0) { try { Release-Pictures } catch { Write-Log "Pictures: $($_.Exception.Message)" }
+  if ($script:n % 12 -eq 0) { try { Release-Pictures } catch { Write-Log "Pictures: $($_.Exception.Message)" }
     try { if ($script:retry -gt 0) { $script:retry-- } else { Sync-Board } } catch { $script:retry = 4; Write-Log "No connection; entries are kept and sent later. $($_.Exception.Message)" }
     try { Save-State } catch {} }
   $script:busy = $false })
