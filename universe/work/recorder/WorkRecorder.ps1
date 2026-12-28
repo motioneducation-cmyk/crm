@@ -1,5 +1,5 @@
 <#
-  Motion Work Recorder 1.5  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
+  Motion Work Recorder 1.6  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
 
   Records:  which listed work app, site or file is in use (rules.json), work files that were saved (name, size, SHA-256 fingerprint),
             and pictures of listed work windows only. WhatsApp pictures are blurred here, before they are saved.
@@ -9,7 +9,7 @@
 #>
 param([switch]$Install, [switch]$Uninstall, [switch]$Restart, [switch]$SelfTest, [switch]$LogicOnly)
 $ErrorActionPreference = 'Stop'
-$VERSION = '1.5'
+$VERSION = '1.6'
 $API = 'https://namzpdkocxmgoxkqjizf.supabase.co'
 $PUBLIC_KEY = 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm'   # public by design; the board key below is the real check
 $BOARD = 'https://motioneducation-cmyk.github.io/crm/universe/work/'
@@ -52,7 +52,7 @@ function Get-WindowEntry([string]$process, [string]$title, [string]$url) {
   $text = if ($name) { "Opened ${LQ}$name${RQ} in $($rule.app)" } else { "Used $($rule.app)" }
   $tech = [ordered]@{ app = $rule.app; process = $process }
   if ($clean) { $tech.address = if ($rule.link) { $clean } else { ([Uri]$clean).Host } }
-  return @{ key = "$($rule.app)|$name"; shot = [bool]$rule.shot; blur = [bool]$rule.blur; browser = [bool]$clean; app = $rule.app; name = $name
+  return @{ key = "$($rule.app)|$name"; shot = [bool]($rule.shot -and -not ($rule.noShot -and $clean -and ([Uri]$clean).AbsolutePath -match $rule.noShot)); blur = [bool]$rule.blur; browser = [bool]$clean; app = $rule.app; name = $name
     entry = [ordered]@{ kind = 'app'; title = $text; project = (Get-Project $rule "$name $clean"); link = $(if ($rule.link) { $clean } else { $null }); tech = $tech } } }
 function Test-WorkFile([string]$path) {
   $f = $Rules.files; $name = [IO.Path]::GetFileName(($path -replace "\\", "/")); $ext = [IO.Path]::GetExtension($path).TrimStart('.').ToLower()
@@ -164,6 +164,13 @@ if ($SelfTest) {   # writes selftest.txt next to this script; sends nothing
     $o += & $check 'Picture can be taken (deleted at once)' { $f = Join-Path $Data 'test.jpg'; $a = Get-PageArea $br.MainWindowHandle; if (-not $a) { throw 'page area unknown' }; $s = Save-Picture $br.MainWindowHandle $a $f; $k = (Get-Item $f).Length; Remove-Item $f; "$($s.width) x $($s.height), $(Get-Size $k)" }
     $o += & $check 'A changed page can be told from an unchanged one' { $f = Join-Path $Data 'test.jpg'; [void](Save-Picture $br.MainWindowHandle (Get-PageArea $br.MainWindowHandle) $f ''); $l = Get-Look $f; Remove-Item $f; $l.Count -eq 576 }
     $o += & $check 'Blurred picture can be made (deleted at once)' { $f = Join-Path $Data 'test.jpg'; $s = Save-Picture $br.MainWindowHandle (Get-PageArea $br.MainWindowHandle) $f 'Test: hidden for privacy'; $k = (Get-Item $f).Length; Remove-Item $f; "$($s.width) x $($s.height), $(Get-Size $k)" }
+    foreach ($cw in @(Get-Process claude -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }) | Select-Object -First 1) { try {   # Claude window only: how a chat's project can be recognised
+      $h = $cw.MainWindowHandle; $w = New-Object Win+RECT; [void][Win]::GetWindowRect($h, [ref]$w); $o += "INFO  claude window $($w.L),$($w.T),$($w.R),$($w.B) title=$([Win]::Title($h))"
+      $root = [Windows.Automation.AutomationElement]::FromHandle($h); [void]$root.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition); Start-Sleep 3
+      $all = $root.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition); $o += "INFO  claude elements $($all.Count)"; $m = 0
+      foreach ($e in $all) { $k = $e.Current.ControlType.ProgrammaticName -replace 'ControlType.', ''; $b = $e.Current.BoundingRectangle; if ($b.IsEmpty) { continue }; $nm = $e.Current.Name; if ($nm.Length -gt 60) { $nm = $nm.Substring(0, 60) }
+        if ($m -lt 170 -and ($k -in 'Document', 'Hyperlink', 'Button', 'Header', 'TabItem' -or ($k -in 'Group', 'Pane' -and $e.Current.AutomationId) -or $b.Y -lt $w.T + 110) -and ($b.X -lt $w.L + 420 -or $b.Y -lt $w.T + 130)) { $m++; $o += "INFO  $k id=$($e.Current.AutomationId) $([int]$b.X),$([int]$b.Y) $([int]$b.Width)x$([int]$b.Height) $nm" } }
+    } catch { $o += "INFO  claude: $($_.Exception.Message)" } }
   } else { $o += 'SKIP  Browser checks: open Chrome and run again' }
   [IO.File]::WriteAllLines((Join-Path $Here 'selftest.txt'), $o, $UTF8); return }
 
@@ -252,7 +259,7 @@ function Sync-Board {
     foreach ($e in @($r.entries)) { if ($e) { $done[$e.id] = 1; if ($e.error) { Write-Log "Refused: $($e.error)" }; if ($e.shot) { $sha = [IO.Path]::GetFileNameWithoutExtension($e.shot); [IO.File]::WriteAllText((Join-Path $Up "$sha.path"), $e.shot) } } }
     foreach ($e in $batch) { if ($done[$e.id]) { $Queue.Remove($e) } }; Save-Queue }
   foreach ($m in Get-ChildItem -LiteralPath $Up -Filter '*.path') { $jpg = $m.FullName -replace '\.path$', '.jpg'; $to = [IO.File]::ReadAllText($m.FullName)
-    if (Test-Path $jpg) { try { [void](Invoke-RestMethod -Method Post -Uri "$API/storage/v1/object/mw-shots/$to" -Headers @{ apikey = $PUBLIC_KEY; 'x-upsert' = 'false' } -ContentType 'image/jpeg' -InFile $jpg -TimeoutSec 30) }
+    if (Test-Path $jpg) { try { [void](Invoke-RestMethod -Method Post -Uri "$API/storage/v1/object/mw-shots/$to" -Headers @{ apikey = $PUBLIC_KEY; 'x-upsert' = 'false'; 'cache-control' = 'max-age=2592000' } -ContentType 'image/jpeg' -InFile $jpg -TimeoutSec 30) }
       catch { $c = 0; try { $c = [int]$_.Exception.Response.StatusCode } catch {}; if (-not $c -or $c -ge 500 -or $m.CreationTimeUtc -gt [DateTime]::UtcNow.AddDays(-1)) { Write-Log "Picture upload will be tried again ($c)"; break } ; Write-Log "Picture upload given up ($c)" } }
     Remove-Item $m.FullName, $jpg -ErrorAction SilentlyContinue } }
 
