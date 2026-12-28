@@ -57,5 +57,5 @@
     "onlyIfNamed": "motion|study.?cent|action.?plan|leadership|branding|audit|unidesk|brd|crm|sop|centre|center|foundation.?day|universe|tower|\\bkits?\\b|enrol|dlp",
     "skipFolders": "\\\\(Personal|Private|node_modules|\\.git|AI Permission Watcher|Motion Work Recorder)(\\\\|$)"
   },
-  "screenshots": { "on": true, "holdMinutes": 10, "perDay": 100, "samePageMinutes": 10, "maxWidth": 1280 }
+  "screenshots": { "on": true, "holdMinutes": 0, "perDay": 150, "samePageMinutes": 10, "maxWidth": 1280 }
 }
