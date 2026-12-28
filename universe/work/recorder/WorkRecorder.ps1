@@ -1,5 +1,5 @@
 <#
-  Motion Work Recorder 1.7  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
+  Motion Work Recorder 1.8  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
 
   Records:  which listed work app, site or file is in use (rules.json), work files that were saved (name, size, SHA-256 fingerprint),
             and pictures of listed work windows only. WhatsApp pictures are blurred here, before they are saved.
@@ -9,7 +9,7 @@
 #>
 param([switch]$Install, [switch]$Uninstall, [switch]$Restart, [switch]$SelfTest, [switch]$LogicOnly)
 $ErrorActionPreference = 'Stop'
-$VERSION = '1.7'
+$VERSION = '1.8'
 $API = 'https://namzpdkocxmgoxkqjizf.supabase.co'
 $PUBLIC_KEY = 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm'   # public by design; the board key below is the real check
 $BOARD = 'https://motioneducation-cmyk.github.io/crm/universe/work/'
@@ -37,7 +37,7 @@ function Find-SiteRule([string]$url) {
     if ($u.Host -ne $s.host -and $u.Host -ne ('www.' + $s.host)) { continue }
     if ($s.path) { $p = $s.path.TrimEnd('/'); if ($u.AbsolutePath -ne $p -and -not $u.AbsolutePath.StartsWith($p + '/')) { continue } }
     return $s } return $null }
-function Find-AppRule([string]$process) { foreach ($a in $Rules.apps) { if ($a.process -eq $process) { return $a } } return $null }
+function Find-AppRule([string]$process) { foreach ($a in $Rules.apps) { if ($process -like $a.process) { return $a } } return $null }
 function Get-CleanTitle([string]$t) {
   $t = $t -replace '^\(\d+\)\s*', '' -replace '\s+[-\u2013\u2014]\s+(Google Chrome|Microsoft.? Edge|Google (Sheets|Slides|Docs|Forms)|PowerPoint|Excel|Word|Visual Studio Code|CorelDRAW.*|Claude|ChatGPT)$', ''
   $t = $t -replace '\s+[-\u2013\u2014]\s+(Google (Sheets|Slides|Docs|Forms)|Claude|ChatGPT)$', ''; return Protect-Text $t }
@@ -177,6 +177,7 @@ if ($SelfTest) {   # writes selftest.txt next to this script; sends nothing
     $o += & $check 'A changed page can be told from an unchanged one' { $f = Join-Path $Data 'test.jpg'; [void](Save-Picture $br.MainWindowHandle (Get-PageArea $br.MainWindowHandle) $f ''); $l = Get-Look $f; Remove-Item $f; $l.Count -eq 576 }
     $o += & $check 'Blurred picture can be made (deleted at once)' { $f = Join-Path $Data 'test.jpg'; $s = Save-Picture $br.MainWindowHandle (Get-PageArea $br.MainWindowHandle) $f 'Test: hidden for privacy'; $k = (Get-Item $f).Length; Remove-Item $f; "$($s.width) x $($s.height), $(Get-Size $k)" }
   } else { $o += 'SKIP  Browser checks: open Chrome and run again' }
+  $o += 'INFO  apps with a window: ' + ((Get-Process | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { $_.ProcessName } | Sort-Object -Unique) -join ', ')
   $cw = @(Get-Process claude -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }) | Select-Object -First 1
   if ($cw) { $h = $cw.MainWindowHandle; [void]@(Get-PinnedChats $h); Start-Sleep 3
     $o += & $check 'Claude: pinned chats can be read' { $l = @(Get-PinnedChats $h); if ($l.Count) { "$($l.Count) found" } }
@@ -217,29 +218,36 @@ function Add-Entry($e) { $e.id = [Guid]::NewGuid().ToString(); if (-not $e.at) {
 function Test-Due([string]$k, [double]$hours) { $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); if ($S.seen[$k] -and $now - [long]$S.seen[$k] -lt $hours * 3600) { return $false }; $S.seen[$k] = $now; return $true }
 
 $script:last = ''; $script:seen = ''; $script:current = ''; $script:open = $null; $script:busy = $false; $script:n = 0; $script:retry = 0
+$script:notes = @{}
+function Write-Note([string]$proc, [string]$why) {   # skipped.txt stays on this laptop: app name and reason, never a title or an address
+  $k = "$proc|$why"; $n = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); if ($script:notes[$k] -and $n - $script:notes[$k] -lt 300) { return }; $script:notes[$k] = $n
+  $f = Join-Path $Here 'skipped.txt'; $old = @(); if (Test-Path $f) { $old = @([IO.File]::ReadAllLines($f) | Select-Object -Last 150) }; [IO.File]::WriteAllLines($f, [string[]]($old + ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + "  $proc  $why")), $UTF8) }
+function Test-Same($w, [IntPtr]$h) {   # is this window still showing the same listed page or app? A changing title alone does not matter
+  $t = [Win]::Title($h); $u = ''; if ($w.browser) { $p = Get-BrowserPage $h; if (-not $p) { return $false }; $u = $p.url }
+  $x = Get-WindowEntry $w.entry.tech.process $t $u; return [bool]($x -and $x.key -eq $w.key -and $x.shot) }
+$script:same = 0
 function Watch-Window {
   $h = [Win]::GetForegroundWindow(); if ($h -eq [IntPtr]::Zero) { return }
   [uint32]$p = 0; [void][Win]::GetWindowThreadProcessId($h, [ref]$p); $proc = (Get-Process -Id $p -ErrorAction SilentlyContinue).ProcessName; if (-not $proc) { return }
-  if ($Rules.browsers -notcontains $proc -and -not (Find-AppRule $proc)) { $script:last = ''; $script:seen = ''; $script:current = ''; return }
-  $title = [Win]::Title($h); $now = "$h|$title"; if ($now -ne $script:last) { $script:last = $now; return }   # must still be there on the next look
+  if ($Rules.browsers -notcontains $proc -and -not (Find-AppRule $proc)) { $script:last = ''; $script:seen = ''; $script:current = ''; Write-Note $proc 'app is not on the list'; return }
+  $title = [Win]::Title($h); $now = "$h|$title"
+  if ($now -ne $script:last) { $script:same = if ("$($script:last)".StartsWith("$h|")) { $script:same + 1 } else { 0 }; $script:last = $now; if ($script:same -lt 2) { return } }   # wait for a second look; a title that keeps changing counts after the third
   if ($now -eq $script:seen) { if ($script:open) { Add-Picture $script:open $h $title $true }; return }   # still on the same page: a new picture now and then, if it looks different
-  $url = ''; $page = $null; if ($Rules.browsers -contains $proc) { $page = Get-BrowserPage $h; if (-not $page) { return }; $url = $page.url }
+  $url = ''; $page = $null; if ($Rules.browsers -contains $proc) { $page = Get-BrowserPage $h; if (-not $page) { Write-Note $proc 'address not readable, being typed, or a private window'; return }; $url = $page.url }
   if ($proc -eq 'claude' -or $url -match '^(https://)?claude\.ai/') { $l = @(Get-PinnedChats $h); if ($l.Count) { $script:Pinned = $l } }
-  $script:seen = $now; $script:open = $null; $w = Get-WindowEntry $proc $title $url; if (-not $w) { $script:current = ''; return }; $script:open = $w
+  $script:seen = $now; $script:open = $null; $w = Get-WindowEntry $proc $title $url; if (-not $w) { $script:current = ''; Write-Note $proc $(if (Test-Personal "$title $url") { 'left out: personal word' } else { 'site is not on the list' }); return }; $script:open = $w
   if ($w.key -eq $script:current) { return }; $script:current = $w.key   # every switch to another page or app is its own entry, also when coming back
   Add-Entry $w.entry; Add-Picture $w $h $title $false }
 $script:look = @{}
 function Add-Picture($w, [IntPtr]$h, [string]$title, [bool]$again) {
   $day = Get-Date -Format 'yyyy-MM-dd'; if ($S.shotDay -ne $day) { $S.shotDay = $day; $S.shots = 0 }
   if (-not $Rules.screenshots.on -or -not $w.shot -or $S.shots -ge $Rules.screenshots.perDay -or -not (Test-Due "picture|$($w.key)" ($Rules.screenshots.samePageMinutes / 60))) { return }
-  if ($again -and $w.browser) { $page = Get-BrowserPage $h; if (-not $page) { return }   # make sure it is still the same listed page, not another tab with the same title
-    $x = Get-WindowEntry $w.entry.tech.process $title $page.url; if (-not $x -or $x.key -ne $w.key) { return } }
-  $area = $null; if ($w.browser) { $area = Get-PageArea $h; if (-not $area) { return } }   # page not found: no picture, rather than one with tab names
-  if ($w.part) { $area = Get-PartArea $h $w.part; if (-not $area) { return } }
-  if ([Win]::Title($h) -ne $title) { return }
+  if (-not (Test-Same $w $h)) { Write-Note $w.app 'no picture: the page changed'; return }
+  $area = $null; if ($w.browser) { $area = Get-PageArea $h; if (-not $area) { Write-Note $w.app 'no picture: page area not found, or two pages side by side'; return } }   # page not found: no picture, rather than one with tab names
+  if ($w.part) { $area = Get-PartArea $h $w.part; if (-not $area) { Write-Note $w.app 'no picture: chat area not found'; return } }
   $name = (Get-Date -Format 'HH.mm.ss') + ' ' + (($w.app + ' ' + $w.name) -replace '[^\w .-]', '').Trim(); if ($name.Length -gt 80) { $name = $name.Substring(0, 80).Trim() }
-  $jpg = Join-Path $Hold "$name.jpg"; $cover = if ($w.blur) { "$($w.app): chats are hidden for privacy" } else { '' }; $dim = Save-Picture $h $area $jpg $cover; if (-not $dim) { return }
-  if ([Win]::Title($h) -ne $title) { Remove-Item -LiteralPath $jpg; return }    # the page changed while the picture was taken
+  $jpg = Join-Path $Hold "$name.jpg"; $cover = if ($w.blur) { "$($w.app): chats are hidden for privacy" } else { '' }; $dim = Save-Picture $h $area $jpg $cover; if (-not $dim) { Write-Note $w.app 'no picture: Windows gave a blank picture'; return }
+  if (-not (Test-Same $w $h)) { Remove-Item -LiteralPath $jpg; Write-Note $w.app 'no picture: the page changed'; return }    # the page changed while the picture was taken
   $new = Get-Look $jpg; $old = $script:look[$w.key]; $script:look[$w.key] = $new
   if ($again -and $old) { $diff = 0; for ($i = 0; $i -lt $new.Count; $i++) { if ([Math]::Abs($new[$i] - $old[$i]) -gt 60) { $diff++ } }; if ($diff -lt 12) { Remove-Item -LiteralPath $jpg; return } }   # nothing new on the page
   $S.shots++; $what = if ($w.name) { "${LQ}$($w.name)${RQ} in $($w.app)" } else { $w.app }

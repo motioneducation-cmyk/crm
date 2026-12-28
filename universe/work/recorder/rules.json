@@ -18,6 +18,7 @@
     { "host": "mis.mescray001.com", "app": "Unidesk", "project": "Unidesk", "title": false, "shot": true },
     { "host": "mail.zoho.in", "app": "Zoho Mail (company email)", "project": "Coordination", "title": false, "shot": true },
     { "host": "claude.ai", "app": "Claude (AI workspace)", "title": true, "shot": true, "chats": true, "part": "main-content" },
+    { "host": "chat.openai.com", "app": "ChatGPT (AI workspace)", "title": true, "shot": true },
     { "host": "chatgpt.com", "app": "ChatGPT (AI workspace)", "title": true, "shot": true },
     { "host": "app.emergent.sh", "app": "Emergent app builder", "project": "Motion Connect 360", "title": false, "shot": true },
     { "host": "web.whatsapp.com", "app": "WhatsApp", "project": "Coordination", "title": false, "shot": true, "blur": true },
@@ -40,7 +41,8 @@
     { "process": "Photoshop", "app": "Photoshop", "title": true, "shot": true },
     { "process": "Illustrator", "app": "Illustrator", "title": true, "shot": true },
     { "process": "claude", "app": "Claude (AI workspace)", "title": true, "shot": true, "chats": true, "part": "main-content" },
-    { "process": "ChatGPT", "app": "ChatGPT (AI workspace)", "title": false, "shot": true },
+    { "process": "Codex*", "app": "ChatGPT Codex (AI workspace)", "title": false, "shot": true },
+    { "process": "ChatGPT*", "app": "ChatGPT (AI workspace)", "title": false, "shot": true },
     { "process": "WhatsApp", "app": "WhatsApp", "project": "Coordination", "title": false, "shot": true, "blur": true },
     { "process": "WhatsApp.Root", "app": "WhatsApp", "project": "Coordination", "title": false, "shot": true, "blur": true },
     { "process": "Zoom", "app": "Zoom", "project": "Coordination", "title": false, "shot": false }
