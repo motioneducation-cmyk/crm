@@ -1,5 +1,5 @@
 <#
-  Motion Work Recorder 1.6  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
+  Motion Work Recorder 1.7  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
 
   Records:  which listed work app, site or file is in use (rules.json), work files that were saved (name, size, SHA-256 fingerprint),
             and pictures of listed work windows only. WhatsApp pictures are blurred here, before they are saved.
@@ -9,7 +9,7 @@
 #>
 param([switch]$Install, [switch]$Uninstall, [switch]$Restart, [switch]$SelfTest, [switch]$LogicOnly)
 $ErrorActionPreference = 'Stop'
-$VERSION = '1.6'
+$VERSION = '1.7'
 $API = 'https://namzpdkocxmgoxkqjizf.supabase.co'
 $PUBLIC_KEY = 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm'   # public by design; the board key below is the real check
 $BOARD = 'https://motioneducation-cmyk.github.io/crm/universe/work/'
@@ -41,6 +41,7 @@ function Find-AppRule([string]$process) { foreach ($a in $Rules.apps) { if ($a.p
 function Get-CleanTitle([string]$t) {
   $t = $t -replace '^\(\d+\)\s*', '' -replace '\s+[-\u2013\u2014]\s+(Google Chrome|Microsoft.? Edge|Google (Sheets|Slides|Docs|Forms)|PowerPoint|Excel|Word|Visual Studio Code|CorelDRAW.*|Claude|ChatGPT)$', ''
   $t = $t -replace '\s+[-\u2013\u2014]\s+(Google (Sheets|Slides|Docs|Forms)|Claude|ChatGPT)$', ''; return Protect-Text $t }
+$Pinned = @($Rules.claudeChats.pinned)
 # one window -> one entry, or $null for "write nothing"
 function Get-WindowEntry([string]$process, [string]$title, [string]$url) {
   $rule = $null; $clean = $null
@@ -49,10 +50,12 @@ function Get-WindowEntry([string]$process, [string]$title, [string]$url) {
   if (Test-Personal "$title $clean") { return $null }
   $name = if ($rule.title) { Get-CleanTitle $title } else { '' }
   if ($name -and $name -in 'Claude', 'ChatGPT', 'New chat', $rule.app) { $name = '' }
+  $shot = [bool]($rule.shot -and -not ($rule.noShot -and $clean -and ([Uri]$clean).AbsolutePath -match $rule.noShot))
+  if ($rule.chats) { $mine = @($Pinned | Where-Object { $name -and ($_ -eq $name -or $_.StartsWith("$name ")) }).Count -gt 0 -and $name -notmatch $Rules.claudeChats.never; if (-not $mine) { $name = ''; $shot = $false } }
   $text = if ($name) { "Opened ${LQ}$name${RQ} in $($rule.app)" } else { "Used $($rule.app)" }
   $tech = [ordered]@{ app = $rule.app; process = $process }
   if ($clean) { $tech.address = if ($rule.link) { $clean } else { ([Uri]$clean).Host } }
-  return @{ key = "$($rule.app)|$name"; shot = [bool]($rule.shot -and -not ($rule.noShot -and $clean -and ([Uri]$clean).AbsolutePath -match $rule.noShot)); blur = [bool]$rule.blur; browser = [bool]$clean; app = $rule.app; name = $name
+  return @{ key = "$($rule.app)|$name"; shot = $shot; part = [string]$rule.part; chats = [bool]$rule.chats; blur = [bool]$rule.blur; browser = [bool]$clean; app = $rule.app; name = $name
     entry = [ordered]@{ kind = 'app'; title = $text; project = (Get-Project $rule "$name $clean"); link = $(if ($rule.link) { $clean } else { $null }); tech = $tech } } }
 function Test-WorkFile([string]$path) {
   $f = $Rules.files; $name = [IO.Path]::GetFileName(($path -replace "\\", "/")); $ext = [IO.Path]::GetExtension($path).TrimStart('.').ToLower()
@@ -119,6 +122,15 @@ function Get-PageArea([IntPtr]$h) {   # the page itself, by the name Chrome give
   $b = $v.Current.BoundingRectangle; $w = New-Object Win+RECT; [void][Win]::GetWindowRect($h, [ref]$w)
   if ($b.IsEmpty -or $b.Width -lt 200 -or $b.Y - $w.T -lt 40) { return $null }
   return New-Object Drawing.Rectangle([int]$b.X, [int]$b.Y, [int]$b.Width, [int]$b.Height) }
+function Get-PartArea([IntPtr]$h, [string]$id) {   # one named part of a page, for example the open chat without the list of other chats
+  $A = [Windows.Automation.AutomationElement]; $e = $A::FromHandle($h).FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition($A::AutomationIdProperty, $id))); if (-not $e) { return $null }
+  $b = $e.Current.BoundingRectangle; if ($b.IsEmpty -or $b.Width -lt 200 -or $b.Height -lt 150) { return $null }; return New-Object Drawing.Rectangle([int]$b.X, [int]$b.Y, [int]$b.Width, [int]$b.Height) }
+function Get-PinnedChats([IntPtr]$h) {   # names under "Pinned" in Claude's sidebar; empty when the sidebar is closed
+  $A = [Windows.Automation.AutomationElement]; $C = [Windows.Automation.ControlType]; $is = { param($t) New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, $t) }
+  $in = $false; $names = @(); foreach ($e in $A::FromHandle($h).FindAll('Descendants', (New-Object Windows.Automation.OrCondition((& $is $C::Button), (& $is $C::Hyperlink))))) { $n = $e.Current.Name; $link = $e.Current.ControlType -eq $C::Hyperlink
+    if (-not $in) { if (-not $link -and $n -eq 'Pinned') { $in = $true }; continue }
+    if ($link) { if ($n) { $names += $n } } elseif ($n -notmatch '^(More options for|Toggle sessions for) ') { break } }
+  return $names }
 function Save-Picture([IntPtr]$h, $area, [string]$file, [string]$cover) {   # $area = the page itself, so tab names, bookmarks and the address bar are cut off
   $src = [Win]::Picture($h); if (-not $src) { return $null }
   try {
@@ -164,14 +176,12 @@ if ($SelfTest) {   # writes selftest.txt next to this script; sends nothing
     $o += & $check 'Picture can be taken (deleted at once)' { $f = Join-Path $Data 'test.jpg'; $a = Get-PageArea $br.MainWindowHandle; if (-not $a) { throw 'page area unknown' }; $s = Save-Picture $br.MainWindowHandle $a $f; $k = (Get-Item $f).Length; Remove-Item $f; "$($s.width) x $($s.height), $(Get-Size $k)" }
     $o += & $check 'A changed page can be told from an unchanged one' { $f = Join-Path $Data 'test.jpg'; [void](Save-Picture $br.MainWindowHandle (Get-PageArea $br.MainWindowHandle) $f ''); $l = Get-Look $f; Remove-Item $f; $l.Count -eq 576 }
     $o += & $check 'Blurred picture can be made (deleted at once)' { $f = Join-Path $Data 'test.jpg'; $s = Save-Picture $br.MainWindowHandle (Get-PageArea $br.MainWindowHandle) $f 'Test: hidden for privacy'; $k = (Get-Item $f).Length; Remove-Item $f; "$($s.width) x $($s.height), $(Get-Size $k)" }
-    foreach ($cw in @(Get-Process claude -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }) | Select-Object -First 1) { try {   # Claude window only: how a chat's project can be recognised
-      $h = $cw.MainWindowHandle; $w = New-Object Win+RECT; [void][Win]::GetWindowRect($h, [ref]$w); $o += "INFO  claude window $($w.L),$($w.T),$($w.R),$($w.B) title=$([Win]::Title($h))"
-      $root = [Windows.Automation.AutomationElement]::FromHandle($h); [void]$root.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition); Start-Sleep 3
-      $all = $root.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition); $o += "INFO  claude elements $($all.Count)"; $m = 0
-      foreach ($e in $all) { $k = $e.Current.ControlType.ProgrammaticName -replace 'ControlType.', ''; $b = $e.Current.BoundingRectangle; if ($b.IsEmpty) { continue }; $nm = $e.Current.Name; if ($nm.Length -gt 60) { $nm = $nm.Substring(0, 60) }
-        if ($m -lt 170 -and ($k -in 'Document', 'Hyperlink', 'Button', 'Header', 'TabItem' -or ($k -in 'Group', 'Pane' -and $e.Current.AutomationId) -or $b.Y -lt $w.T + 110) -and ($b.X -lt $w.L + 420 -or $b.Y -lt $w.T + 130)) { $m++; $o += "INFO  $k id=$($e.Current.AutomationId) $([int]$b.X),$([int]$b.Y) $([int]$b.Width)x$([int]$b.Height) $nm" } }
-    } catch { $o += "INFO  claude: $($_.Exception.Message)" } }
   } else { $o += 'SKIP  Browser checks: open Chrome and run again' }
+  $cw = @(Get-Process claude -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }) | Select-Object -First 1
+  if ($cw) { $h = $cw.MainWindowHandle; [void]@(Get-PinnedChats $h); Start-Sleep 3
+    $o += & $check 'Claude: pinned chats can be read' { $l = @(Get-PinnedChats $h); if ($l.Count) { "$($l.Count) found" } }
+    $o += & $check 'Claude: picture of the chat without the sidebar (deleted at once)' { $a = Get-PartArea $h 'main-content'; if (-not $a) { throw 'chat area unknown' }; $f = Join-Path $Data 'test.jpg'; $s = Save-Picture $h $a $f ''; $k = (Get-Item $f).Length; Remove-Item $f; "$($s.width) x $($s.height), $(Get-Size $k)" }
+  } else { $o += 'SKIP  Claude checks: Claude is not open' }
   [IO.File]::WriteAllLines((Join-Path $Here 'selftest.txt'), $o, $UTF8); return }
 
 if ($Install) {
@@ -214,6 +224,7 @@ function Watch-Window {
   $title = [Win]::Title($h); $now = "$h|$title"; if ($now -ne $script:last) { $script:last = $now; return }   # must still be there on the next look
   if ($now -eq $script:seen) { if ($script:open) { Add-Picture $script:open $h $title $true }; return }   # still on the same page: a new picture now and then, if it looks different
   $url = ''; $page = $null; if ($Rules.browsers -contains $proc) { $page = Get-BrowserPage $h; if (-not $page) { return }; $url = $page.url }
+  if ($proc -eq 'claude' -or $url -match '^(https://)?claude\.ai/') { $l = @(Get-PinnedChats $h); if ($l.Count) { $script:Pinned = $l } }
   $script:seen = $now; $script:open = $null; $w = Get-WindowEntry $proc $title $url; if (-not $w) { $script:current = ''; return }; $script:open = $w
   if ($w.key -eq $script:current) { return }; $script:current = $w.key   # every switch to another page or app is its own entry, also when coming back
   Add-Entry $w.entry; Add-Picture $w $h $title $false }
@@ -224,6 +235,7 @@ function Add-Picture($w, [IntPtr]$h, [string]$title, [bool]$again) {
   if ($again -and $w.browser) { $page = Get-BrowserPage $h; if (-not $page) { return }   # make sure it is still the same listed page, not another tab with the same title
     $x = Get-WindowEntry $w.entry.tech.process $title $page.url; if (-not $x -or $x.key -ne $w.key) { return } }
   $area = $null; if ($w.browser) { $area = Get-PageArea $h; if (-not $area) { return } }   # page not found: no picture, rather than one with tab names
+  if ($w.part) { $area = Get-PartArea $h $w.part; if (-not $area) { return } }
   if ([Win]::Title($h) -ne $title) { return }
   $name = (Get-Date -Format 'HH.mm.ss') + ' ' + (($w.app + ' ' + $w.name) -replace '[^\w .-]', '').Trim(); if ($name.Length -gt 80) { $name = $name.Substring(0, 80).Trim() }
   $jpg = Join-Path $Hold "$name.jpg"; $cover = if ($w.blur) { "$($w.app): chats are hidden for privacy" } else { '' }; $dim = Save-Picture $h $area $jpg $cover; if (-not $dim) { return }
