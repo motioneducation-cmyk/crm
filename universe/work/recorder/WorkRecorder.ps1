@@ -1,5 +1,5 @@
 <#
-  Motion Work Recorder 1.8  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
+  Motion Work Recorder 1.9  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
 
   Records:  which listed work app, site or file is in use (rules.json), work files that were saved (name, size, SHA-256 fingerprint),
             and pictures of listed work windows only. WhatsApp pictures are blurred here, before they are saved.
@@ -9,7 +9,7 @@
 #>
 param([switch]$Install, [switch]$Uninstall, [switch]$Restart, [switch]$SelfTest, [switch]$LogicOnly)
 $ErrorActionPreference = 'Stop'
-$VERSION = '1.8'
+$VERSION = '1.9'
 $API = 'https://namzpdkocxmgoxkqjizf.supabase.co'
 $PUBLIC_KEY = 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm'   # public by design; the board key below is the real check
 $BOARD = 'https://motioneducation-cmyk.github.io/crm/universe/work/'
@@ -239,15 +239,16 @@ function Watch-Window {
   if ($w.key -eq $script:current) { return }; $script:current = $w.key   # every switch to another page or app is its own entry, also when coming back
   Add-Entry $w.entry; Add-Picture $w $h $title $false }
 $script:look = @{}
+function Redo-Picture($w) { $S.seen["picture|$($w.key)"] = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - $Rules.screenshots.samePageMinutes * 60 + 20 }   # a failed picture is tried again after 20 seconds
 function Add-Picture($w, [IntPtr]$h, [string]$title, [bool]$again) {
   $day = Get-Date -Format 'yyyy-MM-dd'; if ($S.shotDay -ne $day) { $S.shotDay = $day; $S.shots = 0 }
   if (-not $Rules.screenshots.on -or -not $w.shot -or $S.shots -ge $Rules.screenshots.perDay -or -not (Test-Due "picture|$($w.key)" ($Rules.screenshots.samePageMinutes / 60))) { return }
-  if (-not (Test-Same $w $h)) { Write-Note $w.app 'no picture: the page changed'; return }
-  $area = $null; if ($w.browser) { $area = Get-PageArea $h; if (-not $area) { Write-Note $w.app 'no picture: page area not found, or two pages side by side'; return } }   # page not found: no picture, rather than one with tab names
-  if ($w.part) { $area = Get-PartArea $h $w.part; if (-not $area) { Write-Note $w.app 'no picture: chat area not found'; return } }
+  if (-not (Test-Same $w $h)) { Write-Note $w.app 'no picture: the page changed'; Redo-Picture $w; return }
+  $area = $null; if ($w.browser) { $area = Get-PageArea $h; if (-not $area) { Write-Note $w.app 'no picture: page area not found, or two pages side by side'; Redo-Picture $w; return } }   # page not found: no picture, rather than one with tab names
+  if ($w.part) { $area = Get-PartArea $h $w.part; if (-not $area) { Write-Note $w.app 'no picture: chat area not found'; Redo-Picture $w; return } }
   $name = (Get-Date -Format 'HH.mm.ss') + ' ' + (($w.app + ' ' + $w.name) -replace '[^\w .-]', '').Trim(); if ($name.Length -gt 80) { $name = $name.Substring(0, 80).Trim() }
-  $jpg = Join-Path $Hold "$name.jpg"; $cover = if ($w.blur) { "$($w.app): chats are hidden for privacy" } else { '' }; $dim = Save-Picture $h $area $jpg $cover; if (-not $dim) { Write-Note $w.app 'no picture: Windows gave a blank picture'; return }
-  if (-not (Test-Same $w $h)) { Remove-Item -LiteralPath $jpg; Write-Note $w.app 'no picture: the page changed'; return }    # the page changed while the picture was taken
+  $jpg = Join-Path $Hold "$name.jpg"; $cover = if ($w.blur) { "$($w.app): chats are hidden for privacy" } else { '' }; $dim = Save-Picture $h $area $jpg $cover; if (-not $dim) { Write-Note $w.app 'no picture: Windows gave a blank picture'; Redo-Picture $w; return }
+  if (-not (Test-Same $w $h)) { Remove-Item -LiteralPath $jpg; Write-Note $w.app 'no picture: the page changed'; Redo-Picture $w; return }    # the page changed while the picture was taken
   $new = Get-Look $jpg; $old = $script:look[$w.key]; $script:look[$w.key] = $new
   if ($again -and $old) { $diff = 0; for ($i = 0; $i -lt $new.Count; $i++) { if ([Math]::Abs($new[$i] - $old[$i]) -gt 60) { $diff++ } }; if ($diff -lt 12) { Remove-Item -LiteralPath $jpg; return } }   # nothing new on the page
   $S.shots++; $what = if ($w.name) { "${LQ}$($w.name)${RQ} in $($w.app)" } else { $w.app }
