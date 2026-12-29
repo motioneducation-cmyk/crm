@@ -1,5 +1,5 @@
 <#
-  Motion Work Recorder 2.0  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
+  Motion Work Recorder 2.1  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
 
   Records:  which listed work app, site or file is in use (rules.json), work files that were saved (name, size, SHA-256 fingerprint),
             and pictures of listed work windows only. WhatsApp pictures are blurred here, before they are saved.
@@ -9,7 +9,7 @@
 #>
 param([switch]$Install, [switch]$Uninstall, [switch]$Restart, [switch]$SelfTest, [switch]$LogicOnly)
 $ErrorActionPreference = 'Stop'
-$VERSION = '2.0'
+$VERSION = '2.1'
 $API = 'https://namzpdkocxmgoxkqjizf.supabase.co'
 $PUBLIC_KEY = 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm'   # public by design; the board key below is the real check
 $BOARD = 'https://motioneducation-cmyk.github.io/crm/universe/work/'
@@ -307,8 +307,7 @@ $timer = New-Object Windows.Forms.Timer; $timer.Interval = 5000
 $script:contact = $null; $script:wait = 2; $script:tick = [DateTime]::UtcNow
 $timer.add_Tick({ if ($script:busy) { return }; $script:busy = $true; $script:n++
   if (([DateTime]::UtcNow - $script:tick).TotalSeconds -gt 40) { $script:contact = $null; $script:retry = 0; $script:wait = 2; Write-Log 'Back after a break' }; $script:tick = [DateTime]::UtcNow   # the laptop was asleep: get in touch at once
-  if (-not $S.paused) { try { Watch-Window } catch { Write-Log "Window: $($_.Exception.Message)" }
-    if ($script:n % 24 -eq 1) { try { Watch-Files } catch { Write-Log "Files: $($_.Exception.Message)" } } }
+  if (-not $S.paused) { if ($script:n % 24 -eq 1) { try { Watch-Files } catch { Write-Log "Files: $($_.Exception.Message)" } } }
   if ($script:n % 12 -eq 0) { try { if ((Get-Sha $Me) -ne $CodeSha -or (Get-Sha $RulesFile) -ne $RulesSha) {   # an updated script or rules file was put in place: start again with it
         $e = $null; [void][Management.Automation.Language.Parser]::ParseFile($Me, [ref]$null, [ref]$e); $null = [IO.File]::ReadAllText($RulesFile) | ConvertFrom-Json
         if (-not $e.Count) { Write-Log 'Updated files found; restarting'; Save-State; $icon.Visible = $false; Start-Recorder; [Windows.Forms.Application]::Exit(); return } } } catch { Write-Log "Update check: $($_.Exception.Message)" } }
@@ -317,4 +316,6 @@ $timer.add_Tick({ if ($script:busy) { return }; $script:busy = $true; $script:n+
     catch { $script:retry = $script:wait; $script:wait = [Math]::Min(6, $script:wait * 2); Write-Log "Could not send; entries are kept and tried again. $($_.Exception.Message)"; Write-Note 'sending' "failed, will try again: $($_.Exception.Message)" } }   # 10, then 20, then every 30 seconds
   if ($script:n % 12 -eq 0) { try { Save-State } catch {} }
   $script:busy = $false })
-$timer.Start(); [Windows.Forms.Application]::Run(); $icon.Dispose(); $mutex.ReleaseMutex()
+$eye = New-Object Windows.Forms.Timer; $eye.Interval = 1500   # look at the front window often, so that a short visit counts too
+$eye.add_Tick({ if ($script:busy -or $S.paused) { return }; $script:busy = $true; try { Watch-Window } catch { Write-Log "Window: $($_.Exception.Message)" }; $script:busy = $false })
+$eye.Start(); $timer.Start(); [Windows.Forms.Application]::Run(); $icon.Dispose(); $mutex.ReleaseMutex()

@@ -5,7 +5,7 @@
     { "host": "motioneducation-cmyk.github.io", "path": "/crm/control-tower", "app": "Motion Readiness Tower", "project": "Readiness Tower", "title": false, "shot": true },
     { "host": "motioneducation-cmyk.github.io", "path": "/crm/blueprint", "app": "Motion Infra 360", "project": "Motion Infra 360", "title": false, "shot": true },
     { "host": "motioneducation-cmyk.github.io", "path": "/crm/universe/projects", "app": "Motion Universe Projects", "project": "Action Plan", "title": false, "shot": true },
-    { "host": "motioneducation-cmyk.github.io", "path": "/crm/universe/work", "app": "Live Work Board", "project": "Work board", "ignore": true },
+    { "host": "motioneducation-cmyk.github.io", "path": "/crm/universe/work", "app": "Live Work Board", "project": "Work board", "title": false, "shot": false },
     { "host": "motioneducation-cmyk.github.io", "path": "/crm/universe", "app": "Motion Universe", "project": "Motion Universe", "title": false, "shot": true },
     { "host": "motioneducation-cmyk.github.io", "path": "/crm", "app": "Motion Ticketing 360", "project": "Ticketing 360", "title": false, "shot": true },
     { "host": "docs.google.com", "path": "/spreadsheets", "app": "Google Sheets", "title": true, "link": true, "shot": true },
