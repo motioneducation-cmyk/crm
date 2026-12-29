@@ -9,7 +9,7 @@ const STEP_OPS = [['eq', '='], ['ge', '≥'], ['le', '≤'], ['gt', '>'], ['lt',
 
 /* ---------- per-row helpers ---------- */
 function stepsOf(r) {                                   // N/A marked by a person counts as done; structural N/A (SIP) is not a step
-  const total = r.ctype === 'SIP' ? 5 : 7;
+  const total = r.ctype === 'SIP' ? 6 : 7;
   if (!r.wf || r.wf === 'not_started') return { done: 0, total };
   let done = 0, n = 0;
   for (const s of STAGES) { const t = r.tasks[s]; if (!t) continue; if (t.status === 'na' && !t.na_marked) continue; n++; if (t.status === 'completed' || t.na_marked) done++; }
@@ -20,7 +20,7 @@ function dayDiff(a, b) { return Math.max(0, Math.round((Date.parse(istDay(b)) - 
 function royDays(r) {                                   // whole days, Program Creation done → Royalty done (or today)
   const t = r.tasks?.ROY; if (!t || t.status === 'na') return null;
   const sip = r.ctype === 'SIP', p = r.tasks.PROG;
-  const base = sip ? (t.activated_at || r.activated_at) : (p && p.status === 'completed' ? p.completed_at : null);
+  const base = p && p.status === 'completed' ? p.completed_at : (sip ? (t.activated_at || r.activated_at) : null);
   if (!base) return null;
   const done = t.status === 'completed';
   return { days: dayDiff(base, done ? t.completed_at : new Date()), done, sip };
