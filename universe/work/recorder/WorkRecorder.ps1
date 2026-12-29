@@ -1,5 +1,5 @@
 <#
-  Motion Work Recorder 1.9  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
+  Motion Work Recorder 2.0  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
 
   Records:  which listed work app, site or file is in use (rules.json), work files that were saved (name, size, SHA-256 fingerprint),
             and pictures of listed work windows only. WhatsApp pictures are blurred here, before they are saved.
@@ -9,7 +9,7 @@
 #>
 param([switch]$Install, [switch]$Uninstall, [switch]$Restart, [switch]$SelfTest, [switch]$LogicOnly)
 $ErrorActionPreference = 'Stop'
-$VERSION = '1.9'
+$VERSION = '2.0'
 $API = 'https://namzpdkocxmgoxkqjizf.supabase.co'
 $PUBLIC_KEY = 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm'   # public by design; the board key below is the real check
 $BOARD = 'https://motioneducation-cmyk.github.io/crm/universe/work/'
@@ -104,7 +104,7 @@ function Get-Key { if (-not (Test-Path $KeyFile)) { return $null }   # stored en
 function Send-Entries($key, $list) {
   $info = @{ version = $VERSION; code_sha256 = $CodeSha }
   $body = ConvertTo-Json -Depth 8 -Compress -InputObject @{ p_key = $key; p_entries = @($list); p_info = $info }
-  return Invoke-RestMethod -Method Post -Uri "$API/rest/v1/rpc/mw_ingest" -Headers @{ apikey = $PUBLIC_KEY } -ContentType 'application/json; charset=utf-8' -Body $UTF8.GetBytes($body) -TimeoutSec 15 }
+  return Invoke-RestMethod -Method Post -Uri "$API/rest/v1/rpc/mw_ingest" -Headers @{ apikey = $PUBLIC_KEY } -ContentType 'application/json; charset=utf-8' -Body $UTF8.GetBytes($body) -TimeoutSec 12 -DisableKeepAlive }
 function Start-Recorder { Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$Me`"" }
 function Stop-Others { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine.Contains($Me) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } }
 
@@ -275,12 +275,12 @@ function Watch-Files {
     try { $sha = Get-Sha $path } catch { continue }   # still being written: try again next time
     $f.dirty = $false; if ($sha -eq $f.sha) { continue }; $f.sha = $sha; $f.at = $now; Add-Entry (Get-FileEntry $path $sha) } }
 function Sync-Board {
-  if ($Queue.Count -gt 0 -or $script:n % 60 -eq 0) {
+  if ($Queue.Count -gt 0 -or -not $script:contact -or ([DateTime]::UtcNow - $script:contact).TotalMinutes -ge 3) {   # something to send, or a sign of life every 3 minutes
     $batch = @($Queue | Select-Object -First 50); $r = Send-Entries $Key $batch; $done = @{}
     foreach ($e in @($r.entries)) { if ($e) { $done[$e.id] = 1; if ($e.error) { Write-Log "Refused: $($e.error)" }; if ($e.shot) { $sha = [IO.Path]::GetFileNameWithoutExtension($e.shot); [IO.File]::WriteAllText((Join-Path $Up "$sha.path"), $e.shot) } } }
-    foreach ($e in $batch) { if ($done[$e.id]) { $Queue.Remove($e) } }; Save-Queue }
+    foreach ($e in $batch) { if ($done[$e.id]) { $Queue.Remove($e) } }; Save-Queue; $script:contact = [DateTime]::UtcNow }
   foreach ($m in Get-ChildItem -LiteralPath $Up -Filter '*.path') { $jpg = $m.FullName -replace '\.path$', '.jpg'; $to = [IO.File]::ReadAllText($m.FullName)
-    if (Test-Path $jpg) { try { [void](Invoke-RestMethod -Method Post -Uri "$API/storage/v1/object/mw-shots/$to" -Headers @{ apikey = $PUBLIC_KEY; 'x-upsert' = 'false'; 'cache-control' = 'max-age=2592000' } -ContentType 'image/jpeg' -InFile $jpg -TimeoutSec 30) }
+    if (Test-Path $jpg) { try { [void](Invoke-RestMethod -Method Post -Uri "$API/storage/v1/object/mw-shots/$to" -Headers @{ apikey = $PUBLIC_KEY; 'x-upsert' = 'false'; 'cache-control' = 'max-age=2592000' } -ContentType 'image/jpeg' -InFile $jpg -TimeoutSec 30 -DisableKeepAlive) }
       catch { $c = 0; try { $c = [int]$_.Exception.Response.StatusCode } catch {}; if (-not $c -or $c -ge 500 -or $m.CreationTimeUtc -gt [DateTime]::UtcNow.AddDays(-1)) { Write-Log "Picture upload will be tried again ($c)"; break } ; Write-Log "Picture upload given up ($c)" } }
     Remove-Item $m.FullName, $jpg -ErrorAction SilentlyContinue } }
 
@@ -304,14 +304,17 @@ Add-Entry ([ordered]@{ kind = 'recorder'; title = 'Recorder started'; project = 
 $last = Join-Path $Here 'selftest.txt'   # after an update, check this version once
 if (-not (Test-Path $last) -or [IO.File]::ReadAllText($last) -notmatch "Recorder $([regex]::Escape($VERSION)) self-test") { Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$Me`" -SelfTest" }
 $timer = New-Object Windows.Forms.Timer; $timer.Interval = 5000
+$script:contact = $null; $script:wait = 2; $script:tick = [DateTime]::UtcNow
 $timer.add_Tick({ if ($script:busy) { return }; $script:busy = $true; $script:n++
+  if (([DateTime]::UtcNow - $script:tick).TotalSeconds -gt 40) { $script:contact = $null; $script:retry = 0; $script:wait = 2; Write-Log 'Back after a break' }; $script:tick = [DateTime]::UtcNow   # the laptop was asleep: get in touch at once
   if (-not $S.paused) { try { Watch-Window } catch { Write-Log "Window: $($_.Exception.Message)" }
     if ($script:n % 24 -eq 1) { try { Watch-Files } catch { Write-Log "Files: $($_.Exception.Message)" } } }
-  if ($script:n % 60 -eq 0) { try { if ((Get-Sha $Me) -ne $CodeSha -or (Get-Sha $RulesFile) -ne $RulesSha) {   # an updated script or rules file was put in place: start again with it
+  if ($script:n % 12 -eq 0) { try { if ((Get-Sha $Me) -ne $CodeSha -or (Get-Sha $RulesFile) -ne $RulesSha) {   # an updated script or rules file was put in place: start again with it
         $e = $null; [void][Management.Automation.Language.Parser]::ParseFile($Me, [ref]$null, [ref]$e); $null = [IO.File]::ReadAllText($RulesFile) | ConvertFrom-Json
         if (-not $e.Count) { Write-Log 'Updated files found; restarting'; Save-State; $icon.Visible = $false; Start-Recorder; [Windows.Forms.Application]::Exit(); return } } } catch { Write-Log "Update check: $($_.Exception.Message)" } }
-  if ($script:n % 12 -eq 0) { try { Release-Pictures } catch { Write-Log "Pictures: $($_.Exception.Message)" }
-    try { if ($script:retry -gt 0) { $script:retry-- } else { Sync-Board } } catch { $script:retry = 4; Write-Log "No connection; entries are kept and sent later. $($_.Exception.Message)" }
-    try { Save-State } catch {} }
+  try { Release-Pictures } catch { Write-Log "Pictures: $($_.Exception.Message)" }
+  if ($script:retry -gt 0) { $script:retry-- } elseif ($script:n % 2 -eq 0) { try { Sync-Board; $script:wait = 2 }
+    catch { $script:retry = $script:wait; $script:wait = [Math]::Min(6, $script:wait * 2); Write-Log "Could not send; entries are kept and tried again. $($_.Exception.Message)"; Write-Note 'sending' "failed, will try again: $($_.Exception.Message)" } }   # 10, then 20, then every 30 seconds
+  if ($script:n % 12 -eq 0) { try { Save-State } catch {} }
   $script:busy = $false })
 $timer.Start(); [Windows.Forms.Application]::Run(); $icon.Dispose(); $mutex.ReleaseMutex()
