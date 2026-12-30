@@ -21,7 +21,7 @@ Motion Universe is the start page for Motion Education employees and study centr
 
 `universe/index.html` is built from separate source files. Inside it, in order:
 
-1. The `<style>` block is the whole stylesheet (`css/universe.css`). Colour tokens are at the top. It supports light and dark mode.
+1. The `<style>` block is the whole stylesheet (`css/universe.css`). Colour tokens are at the top.
 2. A script with the sign-in settings (`window.MU_AUTH_CONFIG`). It sets `provider: 'supabase'`, the Tower's Supabase URL and **publishable** key, and `emailMode: 'code'`.
 3. The Supabase JS library: `@supabase/supabase-js@2.45.4` from jsDelivr, the same version as the Tower.
 4. `MU_CATALOGUE` is the **single app catalogue**. It drives the shortcuts, All Apps, search, link recognition and role checks, so **adding an app means adding one entry here.**
@@ -44,7 +44,7 @@ Motion Universe is the start page for Motion Education employees and study centr
    - All Apps, Customize (pin, hide, reorder, per user), account menu and sign-out;
    - Integration status table;
 
-**Look (iOS style):** the `iOS look` CSS block holds the glass controls, app icons and apps panel. `TINT` sets each app's icon colours, `appIcon()` draws the icon, and `appsPanel()` is the Chrome-style apps menu. The page is always dark (space theme): `scene()` draws the stars and Earth, `lockup()` draws the official logo (paths from `Motion_Logo.pdf`, tagline reversed to white) with the word Universe on the same baseline. The opening animation is the `opening motion` CSS block; it plays when the page opens and is off for people who choose reduced motion. `earth.webp` and `earth-s.webp` (phones) were rendered for this page and must stay next to `index.html`.
+**Look (iOS style):** the `iOS look` CSS block holds the glass controls, app icons and apps panel. `TINT` sets each app's icon colours, `appIcon()` draws the icon, and `appsPanel()` is the Chrome-style apps menu. The page is always light, to match the other Motion apps (since 30 Dec 2026): the background and glass values come from the Readiness Tower's stylesheet and the navy from Infra 360. Projects and the Live Work Board use the same colours. `scene()` draws the pale planet on the horizon, `lockup()` draws the official logo (paths from `Motion_Logo.pdf`, tagline in navy) with the word Universe on the same baseline. The opening animation is the `opening motion` CSS block; it plays when the page opens and is off for people who choose reduced motion. `earth.webp` and `earth-s.webp` belong to the earlier dark space theme (last in commit 81d7b54) and are not used now.
 
 **Nine-dots button in every app:** `universe/launcher.js` puts a Motion apps button in the header of the Readiness Tower, Motion Infra 360° and the Motion Ticketing page. Its `APPS` list is separate from the Universe catalogue in `index.html`: change both when an app is added. Motion Connect 360° and Motion Quarterly Audit (Claude pages) each hold their own copy of `launcher.js`, so update those too. The Ticketing page shows it in a 44px bar above the Apps Script frame; the Apps Script app itself is unchanged.
 

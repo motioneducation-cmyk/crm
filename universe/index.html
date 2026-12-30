@@ -1,15 +1,14 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Motion Universe</title>
 <meta name="claude:search" content="Motion Universe is a single start page for Motion Education staff and study centre users, laid out like a browser new-tab page. People sign in once, search for an app, a ticket, a study centre or a pasted link, and open it directly. It has round app shortcuts, an All Apps panel and customisable shortcuts.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#02050C">
+<meta name="theme-color" content="#EAF0FB">
 <link rel="icon" href="https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w192">
 <link rel="apple-touch-icon" href="https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w180">
-<link rel="preload" as="image" href="earth.webp" media="(min-width:641px)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
@@ -314,69 +313,67 @@ body{font-family:-apple-system,"SF Pro Text",Inter,system-ui,"Segoe UI",Roboto,A
 @media (prefers-reduced-transparency:reduce){:root{--glass:var(--pop);--glass2:var(--pop);--panel:var(--pop)}}
 
 /* sign-in method switch, password dialog */
-.seg2{display:flex;gap:4px;padding:4px;margin:0 0 18px;border-radius:18px;background:rgba(150,185,255,.12);box-shadow:inset 0 0 0 1px rgba(150,185,255,.12)}
+.seg2{display:flex;gap:4px;padding:4px;margin:0 0 18px;border-radius:18px;background:rgba(30,58,120,.07)}
 .seg2 button{flex:1;min-height:40px;border:0;border-radius:14px;background:none;color:var(--ink2);font-weight:600;font-size:14px;cursor:pointer}
-.seg2 button[aria-pressed=true]{background:rgba(120,165,255,.26);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.seg2 button[aria-pressed=true]{background:var(--navy);color:#fff;box-shadow:0 4px 12px rgba(20,37,79,.22)}
 .pwf label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 6px}
-.pwf input{width:100%;height:48px;border:1px solid rgba(150,185,255,.22);border-radius:14px;padding:0 16px;margin-bottom:12px;font-size:16px;color:inherit;background:rgba(4,9,20,.7)}
-/* ---------- space theme ---------- */
-:root[data-theme=dark]{--bg:#02050C;--pop:#0A101E;--surf:#101A2E;--surf2:#172440;--navy:#F2F6FF;--royal:#8FB8FF;--ink:#F3F6FD;--ink2:#C6D0E4;--mut:#93A0BA;--line:rgba(160,190,255,.16);--line2:rgba(160,190,255,.09);
---glass:rgba(18,28,50,.50);--glass2:rgba(34,50,86,.62);--panel:rgba(9,15,29,.80);
---rim:inset 0 1px 0 rgba(190,214,255,.26),inset 0 0 0 1px rgba(150,185,255,.13);--gsh:var(--rim),0 8px 24px -10px rgba(0,0,0,.8);--focus:0 0 0 2px #02050C,0 0 0 4px #5E9BFF}
-html{background:#02050C}
+.pwf input{width:100%;height:48px;border:1px solid rgba(30,58,120,.16);border-radius:14px;padding:0 16px;margin-bottom:12px;font-size:16px;color:inherit;background:#F6F8FC}
+/* ---------- the shared look of Motion apps: light sky, white glass, navy (values from the Readiness Tower and Infra 360) ---------- */
+:root{--bg:#F2F5FB;--pop:#FFFFFF;--surf:#EEF2FA;--surf2:#E4EAF6;--navy:#14254F;--royal:#24468F;--ink:#1C1C1E;--ink2:#3A4256;--mut:#5F687C;--line:rgba(30,58,120,.13);--line2:rgba(30,58,120,.08);
+--glass:rgba(255,255,255,.62);--glass2:rgba(255,255,255,.86);--panel:rgba(249,250,254,.90);
+--rim:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.72);--gsh:var(--rim),0 0 0 1px rgba(30,58,120,.08),0 4px 14px -4px rgba(30,58,120,.16);--focus:0 0 0 3px rgba(47,91,196,.38)}
+html{background:#EEF2FA}
 .home::before{display:none}
 .space{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:
- radial-gradient(60vw 60vh at 104% 70%,rgba(18,70,170,.30),transparent 70%),radial-gradient(50vw 60vh at -6% 78%,rgba(14,52,130,.26),transparent 70%),linear-gradient(180deg,#02040A,#030813 60%,#02050C)}
-.space canvas{position:absolute;inset:0;width:100%;height:100%}
-.earth{position:absolute;left:50%;top:clamp(300px,45vh,560px);width:max(1240px,96vw);aspect-ratio:2600/1240;transform:translateX(-50%);background:url(earth.webp) 50% 0/100% 100% no-repeat;mix-blend-mode:screen;animation:earth 1.4s var(--ease) both}
+ radial-gradient(900px 620px at 8% -8%,rgba(91,141,239,.30),transparent 60%),radial-gradient(800px 560px at 102% 4%,rgba(238,90,42,.20),transparent 60%),radial-gradient(900px 700px at 60% 112%,rgba(19,163,139,.16),transparent 60%),linear-gradient(160deg,#EAF0FB 0%,#F4F1F8 50%,#EEF6F4 100%)}
+/* a pale planet on the horizon keeps the Universe idea */
+.earth{position:absolute;left:50%;top:clamp(430px,68vh,820px);width:max(1500px,130vw);aspect-ratio:1;border-radius:50%;transform:translateX(-50%);background:radial-gradient(circle at 50% 0,rgba(255,255,255,.95),rgba(214,226,250,.72) 22%,rgba(196,212,245,.35) 48%,transparent 70%);box-shadow:0 -1px 0 1px rgba(255,255,255,.95),0 -22px 70px -6px rgba(91,141,239,.34),0 -4px 18px rgba(255,255,255,.9);animation:earth 1.2s var(--ease) both}
+.earth::before{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(47,91,196,.16);transform:scale(1.07)}
 @keyframes earth{from{opacity:0;transform:translate(-50%,46px)}to{opacity:1;transform:translate(-50%,0)}}
-.mt{position:absolute;width:120px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(210,230,255,.95));opacity:0;transform:rotate(-56deg);animation:met 11s 3s linear infinite}
-.mt.a{right:15%;top:34%}.mt.b{left:14%;top:26%;width:80px;animation-delay:8s;animation-duration:14s}
-@keyframes met{0%{opacity:0;transform:rotate(124deg) translateX(-90px)}2%{opacity:.9}7%{opacity:0;transform:rotate(124deg) translateX(190px)}100%{opacity:0;transform:rotate(124deg) translateX(190px)}}
 .lockup{display:block;width:min(100%,clamp(330px,43vw,640px));height:auto;overflow:visible}
-.lockup .tg,.auth-logo .tg{fill:#fff}
-.hello{margin:18px 0 22px;color:#B4C0D8}
-.sfield{background:rgba(9,16,32,.66);box-shadow:var(--rim),0 0 0 1px rgba(94,155,255,.16),0 0 44px -10px rgba(52,124,255,.55),0 18px 44px -18px #000}
-.sfield:hover{box-shadow:var(--rim),0 0 0 1px rgba(94,155,255,.34),0 0 54px -8px rgba(52,124,255,.72)}
-.sfield:focus-within{box-shadow:var(--rim),0 0 0 1.5px #5E9BFF,0 0 60px -6px rgba(52,124,255,.8)}
-.sbox{z-index:20}.sbox.open .sfield{background:#0A101E;box-shadow:0 0 0 1px rgba(94,155,255,.28),0 0 60px -10px rgba(52,124,255,.6)}
-.res{background:#0A101E;border-color:rgba(94,155,255,.24)}
-.btn.pri{background:linear-gradient(180deg,#3E8BFF,#1557DB);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.14),0 0 26px -4px rgba(46,122,255,.75)}
-.btn.pri:hover{background:linear-gradient(180deg,#5A9CFF,#1F66EE)}
-.chip[aria-pressed=true]{background:linear-gradient(180deg,#3E8BFF,#1557DB)}
-#meBtn .av{background:linear-gradient(160deg,#3E8BFF,#123C96)}
+.lockup .tg,.auth-logo .tg{fill:#14254F}
+.hello{margin:18px 0 22px;color:var(--ink2)}
+.sfield{background:rgba(255,255,255,.90);box-shadow:var(--rim),0 0 0 1px rgba(30,58,120,.12),0 14px 36px -12px rgba(30,58,120,.26)}
+.sfield:hover{box-shadow:var(--rim),0 0 0 1px rgba(47,91,196,.30),0 18px 44px -12px rgba(30,58,120,.32)}
+.sfield:focus-within{box-shadow:0 0 0 2px #2F5BC4,0 18px 44px -12px rgba(30,58,120,.34)}
+.sbox{z-index:20}.sbox.open .sfield{background:#fff;box-shadow:0 0 0 1px rgba(30,58,120,.14),0 24px 60px -16px rgba(30,58,120,.4)}
+.res{background:#fff;border-color:rgba(30,58,120,.14)}
+.btn.pri{background:linear-gradient(135deg,#2F5BC4,#1E3A78);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 16px rgba(30,58,120,.28)}
+.btn.pri:hover{background:linear-gradient(135deg,#3A69D6,#24468F)}
+.chip[aria-pressed=true]{background:linear-gradient(135deg,#2A4E9B,#1E3A78)}
+#meBtn .av{background:linear-gradient(135deg,#2F5BC4,#14254F)}
 /* dock */
-.dock{margin-top:30px;display:flex;align-items:stretch;padding:8px 10px 6px;border-radius:32px;background:rgba(8,15,31,.56);box-shadow:var(--rim),0 24px 60px -20px #000;-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}
+.dock{margin-top:30px;display:flex;align-items:stretch;padding:8px 10px 6px;border-radius:32px;background:linear-gradient(145deg,rgba(255,255,255,.80),rgba(255,255,255,.60));box-shadow:var(--rim),0 0 0 1px rgba(30,58,120,.05),0 16px 40px -10px rgba(30,58,120,.20),0 2px 6px rgba(30,58,120,.06);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}
 .dock .sc{margin:0;display:flex;gap:0}.dock .tile,.dock .sc.up .tile{width:113px;padding:12px 4px 6px}
 .dock .sc.up{margin:0 0 0 8px;padding-left:8px;border-left:1px solid var(--line)}
-.dock .tile .lb,.dock .sc.up .lb{color:#EEF3FF;font-size:12.5px}
-.tile:hover{background:rgba(120,165,255,.13)}
-.app.off{filter:saturate(.7) brightness(.86)}
-.tip{background:rgba(6,11,23,.95);box-shadow:var(--rim),var(--sh2)}
-.foot .proto button{color:#DCE7FF;text-decoration:none;padding:7px 14px;border-radius:18px;background:var(--glass);box-shadow:var(--rim)}
+.dock .tile .lb,.dock .sc.up .lb{color:var(--ink);font-size:12.5px}
+.tile:hover{background:rgba(255,255,255,.92);box-shadow:0 6px 18px -6px rgba(30,58,120,.2)}
+.app.off{filter:saturate(.75) opacity(.72)}
+.tip{background:rgba(20,37,79,.96);box-shadow:var(--sh2)}
+.foot .proto button{color:var(--royal);text-decoration:none;padding:7px 14px;border-radius:18px;background:var(--glass);box-shadow:var(--gsh)}
 /* sign-in */
 .auth{position:relative;isolation:isolate;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center}
 .auth-art{background:none;overflow:visible;align-items:flex-start;align-self:start;padding-top:clamp(48px,13vh,130px)}
 .auth-art::before,.auth-art::after{display:none}.art-in{max-width:560px}
-.auth .lockup{width:89%;margin-bottom:26px}.art-s{margin-bottom:26px;color:#C9D4EA}
-.art-apps li{color:#EAF0FF}.art-apps span.app{width:36px;height:36px;border-radius:50%;background:linear-gradient(165deg,var(--c1),var(--c2));box-shadow:inset 0 1px 1px rgba(255,255,255,.5)}.art-apps .app svg{width:54%;height:54%}.art-apps .app svg.big{width:68%;height:68%}
-.auth .earth{left:36%;top:clamp(400px,56vh,640px)}
+.auth .lockup{width:89%;margin-bottom:26px}.art-s{margin-bottom:26px;color:var(--ink2)}
+.auth-art{color:var(--ink)}.art-apps li{color:var(--ink)}.art-apps span.app{width:36px;height:36px;border-radius:50%;background:linear-gradient(165deg,var(--c1),var(--c2));box-shadow:inset 0 1px 1px rgba(255,255,255,.5)}.art-apps .app svg{width:54%;height:54%}.art-apps .app svg.big{width:68%;height:68%}
+.auth .earth{left:40%;top:clamp(440px,68vh,820px)}
 .auth-main{background:none}
-.auth-card{width:min(440px,100%);padding:34px 32px 28px;border-radius:32px;background:rgba(9,15,30,.70);box-shadow:var(--rim),0 0 70px -20px rgba(52,124,255,.5),0 30px 70px -24px #000;-webkit-backdrop-filter:blur(30px) saturate(150%);backdrop-filter:blur(30px) saturate(150%)}
-:root[data-theme=dark] .auth-logo{background:none;padding:0;border-radius:0;width:190px;margin-bottom:26px}
-.auth-card input{background:rgba(4,9,20,.7);border-color:rgba(150,185,255,.22)}
-.auth-foot{color:#DCE6FA;padding:7px 14px;border-radius:16px;background:rgba(5,10,22,.72)}
+.auth-card{width:min(440px,100%);padding:34px 32px 28px;border-radius:32px;background:rgba(255,255,255,.90);box-shadow:var(--rim),0 0 0 1px rgba(30,58,120,.06),0 30px 70px -20px rgba(30,58,120,.30);-webkit-backdrop-filter:blur(30px) saturate(150%);backdrop-filter:blur(30px) saturate(150%)}
+.auth-logo{width:190px;margin-bottom:26px}
+.auth-card input{background:#F6F8FC;border-color:rgba(30,58,120,.16)}
+.auth-foot{color:var(--ink2);padding:7px 14px;border-radius:16px;background:rgba(255,255,255,.7)}
 @media (min-width:821px){.dock{width:100%;max-width:1290px}.dock .sc{flex:var(--live,6) 1 0;min-width:0}.dock .sc.up{flex:var(--soon,4) 1 0}.dock .tile,.dock .sc.up .tile{flex:1 1 0;min-width:0;width:auto;padding-left:2px;padding-right:2px}.dock .tile .lb,.dock .sc.up .lb{overflow-wrap:normal;-webkit-line-clamp:3}}
 @media (min-width:821px) and (max-width:1100px){.dock .tile .app{width:54px;height:54px}.dock .tile .ic{width:54px;height:54px}}
 @media (max-width:1480px){.dock .sc.up .tile:last-child .tip{left:auto;right:0;transform:none}}
 @media (min-width:821px) and (max-width:980px){.dock .tile .lb,.dock .sc.up .lb{font-size:11.5px}.dock .tile .app{width:54px;height:54px}.dock .tile .ic{width:54px;height:54px}}
 @media (max-width:820px){.dock{flex-direction:column;width:min(100%,440px)}.dock .sc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.dock .tile,.dock .sc.up .tile{width:auto}.dock .sc.up{margin:4px 0 0;padding:4px 0 0;border-left:0;border-top:1px solid var(--line)}}
-@media (max-width:640px){.earth{background-image:url(earth-s.webp);width:1000px;top:46vh}.home .lockup{width:92%}.dock{margin-top:22px}.auth .earth{left:50%;top:76vh}.auth-card{padding:28px 22px 24px}.hero{padding-top:5vh}}
+@media (max-width:640px){.earth{width:1100px;top:74vh}.home .lockup{width:92%}.dock{margin-top:22px}.auth .earth{left:50%;top:80vh}.auth-card{padding:28px 22px 24px}.hero{padding-top:5vh}}
 @media (max-width:900px){.auth{grid-template-columns:1fr}.auth .earth{left:50%}}
 
 /* ---------- opening motion: letters land, the runner arrives, the line runs, apps spring in ---------- */
 .lockup{overflow:visible;width:min(100%,clamp(294px,39.2vw,588px))}.lockup .l,.lockup .fl,.lockup .ln{transform-box:fill-box}
-.lockup .tg.u{fill:#fff}.intro .lockup>g+g .ln{animation-delay:1.05s}.intro .lockup .tg.u{animation-delay:1.35s}
+.intro .lockup>g+g .ln{animation-delay:1.05s}.intro .lockup .tg.u{animation-delay:1.35s}
 .intro .hero,.intro .art-in{animation:none}
 .intro .lockup .l{animation:let .62s calc(.12s + var(--i)*.045s) cubic-bezier(.2,.9,.25,1) both}
 .intro .lockup .fl{animation:run .7s .72s cubic-bezier(.16,1,.3,1) both}
@@ -1226,20 +1223,8 @@ const logoPaths = `<g fill="#EC1E27">${LOGO.map((d, i) => `<path class="l" style
 const lockup = () => `<svg class="lockup" viewBox="16.91 10.6 165.40 34.2" role="img" aria-label="Motion Universe. 2X Learning Experience. Every Motion app in one place"><g transform="translate(9.364 3.285) scale(0.9)">${logoPaths}</g><g fill="#EC1E27">${UNI.map((d, i) => `<path class="l" style="--i:${i + 6}" d="${d}"/>`).join('')}<path class="ln" d="${UNI_LINE}"/></g><path class="tg u" d="${UNI_TAG}"/></svg>`;
 const logoOnly = () => `<svg class="auth-logo" viewBox="8.4 8.2 86 38.4" role="img" aria-label="Motion. 2X Learning Experience">${logoPaths}</svg>`;
 
-/* ---------- space scene ---------- */
-const scene = () => `<div class="space" aria-hidden="true"><canvas id="stars"></canvas><i class="mt a"></i><i class="mt b"></i><div class="earth"></div></div>`;
-function drawStars() {
-  const c = $('#stars'); if (!c) return;
-  const w = innerWidth, h = innerHeight, k = Math.min(devicePixelRatio || 1, 2), x = c.getContext('2d');
-  c.width = w * k; c.height = h * k; x.scale(k, k);
-  let s = 20260; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; // same sky every time
-  for (let i = 0, n = Math.round(w * h / 5200); i < n; i++) {
-    const b = R(), z = b > .96 ? 1.25 : b > .8 ? .85 : .5;
-    x.globalAlpha = .18 + R() * (b > .8 ? .7 : .4); x.fillStyle = R() > .75 ? '#A9CBFF' : '#FFFFFF';
-    x.beginPath(); x.arc(R() * w, R() * h, z, 0, 7); x.fill();
-  }
-}
-let starT; addEventListener('resize', () => { clearTimeout(starT); starT = setTimeout(drawStars, 150); });
+/* ---------- background ---------- */
+const scene = () => `<div class="space" aria-hidden="true"><div class="earth"></div></div>`;
 
 /* ---------- app icons ---------- */
 const TINT = { ticketing: ['#FF9A5A', '#E2471C'], readiness: ['#5B9BFF', '#1F4FD0'], intra: ['#8E7BFF', '#5233C9'], unidesk: ['#33D1B0', '#0B8C86'], website: ['#FF4A50', '#D30812'],
@@ -1355,7 +1340,7 @@ function renderSignin(justOut) {
     <section class="auth-main"><div class="auth-card" id="authCard"></div>
       <p class="auth-foot">${AUTH.mode === 'demo' ? 'Demo mode: emails are not sent from this preview.' : 'Need access or stuck? Ask Ravindra Phapale, Operations.'}</p></section>
   </main>`;
-  drawStars();
+
   const card = $('#authCard');
   const notes = () => `${expired ? '<div class="callout warn">Your session ended. Sign in again to continue.</div>' : ''}
     ${justOut ? '<div class="callout">You are signed out. Recent searches and cached records on this device were cleared.</div>' : ''}
@@ -1455,7 +1440,7 @@ function renderPassword(kind) {
       <p class="lead">${kind === 'temp' ? 'You signed in with a temporary password. Choose your own to continue.' : kind === 'reset' ? 'It will work for Motion Universe and the Readiness Tower.' : 'Set it once, then sign in with your Motion email and password. It works for the Readiness Tower too.'}</p>
       <form id="pf" novalidate>${PW_FORM}<button class="btn pri wide" id="psave">Save and continue</button></form>
       ${kind === 'first' ? '<div class="row" style="justify-content:center"><button class="link" id="plater">Later</button></div>' : ''}</div></section></main>`;
-  drawStars(); $('#np1').focus();
+ $('#np1').focus();
   $('#pf').onsubmit = async e => { e.preventDefault(); if (await savePassword($('#psave'))) { boot(); toast('Password saved.'); } };
   if ($('#plater')) $('#plater').onclick = () => { try { sessionStorage.setItem('ct_pw_later', '1'); } catch (e) {} boot(); };
 }
@@ -1513,7 +1498,7 @@ function renderHome() {
       <div class="proto">${W.live ? '' : 'Prototype with labelled sample data · '}<button id="stBtn">Integration status</button></div>
       <div class="g"><button class="pill" id="czBtn">${icon('pen')} Customize Universe</button></div>
     </footer></div>`;
-  wireHome(); drawStars();
+  wireHome();
 }
 function wireHome() {
   document.querySelectorAll('[data-app]').forEach(el => {
