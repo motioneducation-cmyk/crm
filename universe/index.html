@@ -573,6 +573,14 @@ window.MU_AUTH_CONFIG = {
         roles: ['employee', 'centre_user', 'admin'], auth: 'unknown', sso: 'pending', place: 'upcoming'
       },
       {
+        id: 'excellence', name: 'Motion Excellence',
+        aliases: ['Excellence', 'Rewards and Recognition', 'Rewards', 'Recognition', 'R&R', 'Competitions', 'Challenges', 'Contests', 'Awards', 'Star Centre', 'Shabash'],
+        icon: 'trophy',
+        description: 'Rewards & Recognition: challenges and awards for study centres and Motion teams.',
+        url: null, match: [], availability: 'coming-soon',
+        roles: ['employee', 'centre_user', 'admin'], auth: 'unknown', sso: 'pending', place: 'upcoming'
+      },
+      {
         id: 'training', name: 'Training Module',
         aliases: ['Training', 'Motion Training', 'Learning', 'Courses for staff', 'Onboarding training'],
         icon: 'training',
@@ -603,7 +611,7 @@ window.MU_AUTH_CONFIG = {
     ],
     // Default first-row order. Users can pin, hide and reorder; "Restore defaults" returns here.
     defaultShortcuts: ['ticketing', 'readiness', 'intra', 'projects', 'unidesk', 'website', 'allapps'],
-    upcomingShortcuts: ['connect', 'audit', 'store', 'training'],
+    upcomingShortcuts: ['connect', 'audit', 'store', 'training', 'excellence'],
     // Approved public links used when the media feed is unavailable (curated fallback).
     approvedLinks: [
       { title: 'motion.ac.in — home', url: 'https://motion.ac.in/' },
@@ -1181,6 +1189,7 @@ window.MU_AUTH_CONFIG = {
     connect: '<path d="M6.5 4h3l1.5 4-2 1.3a9 9 0 0 0 5.7 5.7L16 13l4 1.5v3A2.5 2.5 0 0 1 17.5 20 14 14 0 0 1 4 6.5 2.5 2.5 0 0 1 6.5 4Z"/><path d="M15 4.5a5 5 0 0 1 4.5 4.5"/>',
     store: '<path d="M4.500 10v9.500h15V10"/><path d="M3 9.500 5 4.500h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/><path d="M9.500 19.500v-5h5v5"/>',
     projects: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8v8M12 8v5M16 8v6.500"/>',
+    trophy: '<path d="M7.500 4h9v5.500a4.500 4.500 0 0 1-9 0Z"/><path d="M7.500 5.500H4.500v1.500a3 3 0 0 0 3 3M16.500 5.500h3v1.500a3 3 0 0 1-3 3M12 14v3.500M8.500 20h7M9.500 20l.5-2.500h4l.5 2.500"/>',
     training: '<path d="M12 4.5 2.5 9 12 13.5 21.5 9Z"/><path d="M6.5 11v4.7c0 1.3 2.5 2.8 5.5 2.8s5.500-1.500 5.500-2.800V11M21.500 9v5.500"/>',
     folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="m9 13.5 2 2 4-4"/>',
     play: '<path d="M6 4.5v15l13-7.5Z"/>',
@@ -1229,7 +1238,7 @@ const scene = () => `<div class="space" aria-hidden="true"><div class="earth"></
 /* ---------- app icons ---------- */
 const TINT = { ticketing: ['#FF9A5A', '#E2471C'], readiness: ['#5B9BFF', '#1F4FD0'], intra: ['#8E7BFF', '#5233C9'], unidesk: ['#33D1B0', '#0B8C86'], website: ['#FF4A50', '#D30812'],
   allapps: ['#8290AE', '#3E4C6E'], zohomail: ['#4FC3FF', '#0A7BE0'], life: ['#FF7FA8', '#DB2D6C'], connect: ['#5BDB7B', '#1E9E48'], audit: ['#7C93FF', '#3448C5'],
-  playstore: ['#3BD17F', '#0E8F62'], appstore: ['#3FB6FF', '#1466E8'], training: ['#FFC24A', '#E07A00'], projects: ['#4FC3FF', '#0A5BD0'], store: ['#FF8A73', '#D9402A'] };
+  playstore: ['#3BD17F', '#0E8F62'], appstore: ['#3FB6FF', '#1466E8'], training: ['#FFC24A', '#E07A00'], excellence: ['#5F86D9', '#14254F'], projects: ['#4FC3FF', '#0A5BD0'], store: ['#FF8A73', '#D9402A'] };
 const FLAG = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE4MDEgMCAyNTAgNDIwIiBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE4MDEgMCkgc2NhbGUoMC45OTYwIDAuOTk3NikiIGQ9Ik0xNDIgMjAwYzAgNSAwIDEwLTEgMTQgMTYgMiAzNSA3IDUzIDIxIDkgOCAxNiAxNyAyMCAyN2wtMjYgMTVjLTQtOC05LTE0LTE1LTE5LTExLTktMjUtMTMtMzYtMTMtMTEgNDktNDMgODktMTAzIDExNXYtMzVjNTQtMjUgNzYtNzEgNzYtMTE2LTI1IDYtNDMgMjctNDYgNTNoLTMyYzAtNDIgNDEtODAgNzMtODQgNC0xIDI5LTcgMzItOSAzNS0xMyA0OC00NCA0Ni04MWwzMS0xNmMxIDggMSAxNyAxIDI3IDAgNTQtMjcgODYtNzMgOTl6TTE0MiAyMDB6TTEzMSA5NWMxNiAwIDI5IDE0IDI5IDMwIDAgMTUtMTMgMjgtMjkgMjgtMTUgMC0yOC0xMy0yOC0yOCAwLTE2IDEzLTMwIDI4LTMwek0xMzEgOTV6TTAgMTM1djI4NGwyNDktMTM1di0yODR6Ii8+PC9zdmc+';
 const appIcon = (a, cls = '') => { const c = TINT[a.id]; return `<span class="app ${cls}${a.availability === 'coming-soon' ? ' off' : ''}"${c ? ` style="--c1:${c[0]};--c2:${c[1]}"` : ''}>${a.id === 'website' ? `<img src="${FLAG}" alt="">` : a.id === 'ticketing' ? icon('ticket2', 'big') : icon(a.icon)}</span>`; };
 
@@ -1849,7 +1858,7 @@ const STATUS = [
   ['Motion Education website', ['Verified', 'https://motion.ac.in/ is the canonical address.'], ['Not applicable', 'Public site.'], ['Demo', 'Two pages indexed by hand. Needs a sitemap feed.'], ['Verified', 'Public page links open as-is.']],
   ['Zoho Mail', ['Demo', 'mail.zoho.in assumed. Confirm the data centre.'], ['Pending', 'Needs SAML set up in Zoho Directory against the corporate IdP.'], ['Not applicable', 'Inbox search stays inside Zoho, as the brief asks.'], ['Not applicable', '—']],
   ['Google Play / App Store', ['Demo', 'Motion Learning app listings found on motion.ac.in. Confirm the intended product and publisher.'], ['Not applicable', '—'], ['Not applicable', '—'], ['Not applicable', '—']],
-  ['Connect 360°, Quarterly Audit, Motion.Store, Training Module, Life at Motion', ['Pending', 'Under development.'], ['Pending', 'After launch.'], ['Pending', 'After launch.'], ['Pending', 'After launch.']],
+  ['Connect 360°, Quarterly Audit, Motion.Store, Training Module, Motion Excellence, Life at Motion', ['Pending', 'Under development.'], ['Pending', 'After launch.'], ['Pending', 'After launch.'], ['Pending', 'After launch.']],
   ['Motion Universe sign-in', ['Verified', 'Email + password or 6-digit code, the same account as the Readiness Tower.'], ['Pending', 'Needs the approved corporate IdP (OIDC/SAML) client and a server session check.'], ['—', ''], ['Demo', 'Destination kept through sign-in (#open-<app>).']]
 ];
 function statusMatrix() {
