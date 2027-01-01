@@ -16,13 +16,24 @@ canvas{display:block;width:100%;height:100%}
 #pad{position:fixed;right:14px;bottom:14px;display:none;grid-template-columns:repeat(3,52px);gap:6px}
 #pad button{height:52px;border:0;border-radius:14px;background:rgba(255,255,255,.9);font-size:18px;color:#14234b;font-weight:700;touch-action:none}
 .walk #pad{display:grid}
+#card{position:fixed;top:12px;right:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:#fff;border-radius:16px;box-shadow:0 14px 40px rgba(16,24,40,.22);padding:16px 16px 14px;display:none;font-size:13px;color:#1c1c1e}
+#card.on{display:block}#card h3{margin:2px 0 2px;font-size:17px;letter-spacing:-.01em}#card .rm{color:#7c7c83;font-size:12px}
+#card .x{position:absolute;top:10px;right:10px;border:0;background:#f2f2f7;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:14px}
+#card .cap{display:inline-block;font-size:11px;font-weight:600;border-radius:7px;padding:2px 8px;margin:6px 4px 0 0}
+.ok{background:#e7f7ec;color:#15803d}.pend{background:#fff4e0;color:#b45309}.doc{background:#e8f0fe;color:#1d4ed8}.draw{background:#f1eafe;color:#6d28d9}.old{background:#f2f2f7;color:#6b7280}
+#card table{width:100%;border-collapse:collapse;margin-top:10px}#card td{padding:5px 4px;border-top:1px solid #eee;vertical-align:top}#card td:first-child{color:#7c7c83;width:42%}
+#card .sec{font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#8a8a92;margin:12px 0 2px}
+#card ul{margin:4px 0 0;padding-left:18px}#card .btns{display:flex;gap:8px;margin-top:14px}
+#card .btns button{flex:1;border:0;border-radius:999px;padding:9px 10px;font-weight:600;font-size:12.5px;cursor:pointer;background:#eef2fb;color:#14254f}
+#card .btns button.p{background:#14254f;color:#fff}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="stage"></div><div class="lbls" id="lbls"></div>
-<div class="hint" id="hint">Drag to rotate · scroll to zoom · tap a room</div>
+<div class="hint" id="hint">Drag to rotate · scroll to zoom · tap any item for its details</div>
 <div id="pad"><span></span><button data-k="f">▲</button><span></span><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button></div>
+<div id="card"></div>
 <div id="load">Building the realistic centre…</div>
 <div id="msg">Open this from the portal's 3D reference centre.</div>
 <script type="module">
@@ -58,84 +69,137 @@ const camera = new THREE.PerspectiveCamera(42, 1, .3, 2000);
 const std = (c, r = .8, m = 0, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });
 function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (rep) t.repeat.set(...rep); return t; }
-const tileTex = () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#eceae4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#cfccc3'; g.lineWidth = 3; g.strokeRect(1, 1, w - 2, h - 2);
-  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(90,90,80,${Math.random() * .05})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); } });
-const M = { wall: std(0xf3f1ea, .92), dado: std(0xe9e5d8, .6), ceil: std(0xfafaf8, .95), tube: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+const tileTex = () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f4f3ef'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(170,165,150,${Math.random() * .12})`; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.random() * w, Math.random() * h); g.bezierCurveTo(Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h); g.stroke(); }
+  g.strokeStyle = '#dcd9d0'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); });
+const textTex = (txt, bg, fg, font, w = 512, h = 128) => canvasTex(w, h, (g) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.fillStyle = fg; g.font = font || `800 ${h * .62}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 4); });
+const creativeTex = () => canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#67c18b'; g.beginPath(); g.moveTo(w * .55, h); g.quadraticCurveTo(w * .8, h * .2, w, h * .1); g.lineTo(w, h); g.fill();
+  g.fillStyle = '#cddc2a'; g.fillRect(0, 0, w, 14); g.fillStyle = '#e03a2f'; g.font = '700 18px Arial'; g.fillText('Motion', 12, 36); g.fillStyle = '#2f8f5b'; for (let i = 0; i < 4; i++) g.fillRect(12, 52 + i * 16, 110 - i * 12, 7); g.fillStyle = '#e03a2f'; g.fillRect(12, h - 26, 70, 12); });
+const M = { wall: std(0xf6f5f1, .9), dado: std(0xeadfc6, .55), ceil: std(0xfafaf8, .95), tube: new THREE.MeshBasicMaterial({ color: 0xffffff }),
   bt: std(0x1f2124, .45), bt28: std(0x2f8f5b, .5), bt30: std(0xa5b01e, .5), bt32: std(0xd2423a, .5), frame: std(0x2a2c30, .4, .6), seat: std(0x2d2f33, .6),
-  plat: std(0xd9d4c8, .85), pedge: std(0x26282d, .3), board: std(0x111318, .25, .2), screen: new THREE.MeshBasicMaterial({ color: 0x2a2d6e }), speaker: std(0x202226, .6),
-  wood: std(0x8a5a3a, .55), dwood: std(0x5e3d28, .5), door: std(0x9b7653, .5), glass: std(0xbfe3ef, .1, 0, { transparent: true, opacity: .35 }),
-  gold: std(0xd4af37, .3, .85), red: std(0xe03a2f, .5), orange: std(0xe8562a, .7), green: std(0x67c18b, .7), podium: std(0x3a2a20, .5), sofa: std(0xbfa98a, .8),
-  black: std(0x1b1b1d, .5), white: std(0xf7f7f5, .35), counter: std(0xf2f0ea, .4), chair: std(0x2a2b2f, .6), grey: std(0x9a9a9a, .5), blue: std(0x4a74b8, .5), pc: std(0xeaeaea, .4) };
+  plat: std(0xdcd8ce, .8), pedge: std(0x26282d, .3), board: std(0x111318, .25, .2), screen: new THREE.MeshBasicMaterial({ color: 0x1c2452 }), speaker: std(0x202226, .6),
+  wood: std(0xcdb38c, .55), lwood: std(0xd9c4a0, .5), walnut: std(0x6e4a30, .45), dwood: std(0x5e3d28, .5), door: std(0x9b7653, .45), glass: std(0xcfe6ee, .05, 0, { transparent: true, opacity: .28 }),
+  frost: std(0xeef2f3, .3, 0, { transparent: true, opacity: .75 }), fluted: std(0xf3f3f0, .5), gold: std(0xd4af37, .3, .85), red: std(0xe03a2f, .5), green: std(0x67c18b, .7), podium: std(0x3a2a20, .5),
+  leather: std(0x222326, .35), black: std(0x1b1b1d, .5), white: std(0xf7f7f5, .3), counter: std(0xf4f2ec, .3), chair: std(0x2a2b2f, .6), chrome: std(0xcfd3d6, .2, .9), grey: std(0x9a9a9a, .5),
+  pc: std(0xeaeaea, .4), yellow: std(0xf2c200, .45), leaf: std(0x2f7d32, .8), pot: std(0xb9b9b6, .3, .5), ac: std(0xf2f2f0, .5), book: std(0x7a4a2b, .8), books: std(0xb9432f, .85), books2: std(0x2f5c8f, .85),
+  creative: new THREE.MeshStandardMaterial({ map: creativeTex(), roughness: .6 }),
+  logoGold: new THREE.MeshStandardMaterial({ map: textTex('MOTION', null, '#d8b24a'), transparent: true, roughness: .3, metalness: .7 }),
+  signGreen: new THREE.MeshStandardMaterial({ map: textTex('MOTION', '#8fd14f', '#e03a2f', '900 74px Arial'), roughness: .5, emissive: 0x223311, emissiveIntensity: .25 }) };
 const floorBase = tileTex(), TINT = { cls: 0xffffff, fac: 0xfdfcf9, lab: 0xffffff, cor: 0xe6e3dc, wcg: 0xd9e2ec, wcb: 0xd9e2ec, pan: 0xe5e5e5, rec: 0xf3ead8, cc: 0xf3ead8, dir: 0xf0e7d9, cm: 0xf0e7d9, mkt: 0xf0e7d9, brd: 0xf0e7d9 };
 
 /* ---------- geometry buckets (merged per material = fast) ---------- */
 const bucket = new Map(), add = (m, g) => { (bucket.get(m) || bucket.set(m, []).get(m)).push(g); };
-function B(m, x, y, z, w, h, d, r) { if (w <= 0 || h <= 0 || d <= 0) return; const g = r ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01)) : new THREE.BoxGeometry(w, h, d);
+let EL = null, CUR = null; const ITEMS = [];
+function item(comp, name, fn, extra) { EL = { box: new THREE.Box3(), comp, name, room: CUR, ...(extra || {}) }; fn(); if (!EL.box.isEmpty()) ITEMS.push(EL); EL = null; }
+function Cyl(m, x, y, z, rt, rb, h, seg = 14) { const g = new THREE.CylinderGeometry(rt, rb, h, seg); g.translate(x, y + h / 2, z); add(m, g.toNonIndexed()); if (EL) { EL.box.expandByPoint(new THREE.Vector3(x - rb, y, z - rb)); EL.box.expandByPoint(new THREE.Vector3(x + rb, y + h, z + rb)); } }
+function Ball(m, x, y, z, r) { const g = new THREE.IcosahedronGeometry(r, 1); g.translate(x, y, z); add(m, g.toNonIndexed()); if (EL) { EL.box.expandByPoint(new THREE.Vector3(x - r, y - r, z - r)); EL.box.expandByPoint(new THREE.Vector3(x + r, y + r, z + r)); } }
+function B(m, x, y, z, w, h, d, r) { if (w <= 0 || h <= 0 || d <= 0) return; if (EL) { EL.box.expandByPoint(new THREE.Vector3(x, y, z)); EL.box.expandByPoint(new THREE.Vector3(x + w, y + h, z + d)); } const g = r ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01)) : new THREE.BoxGeometry(w, h, d);
   g.translate(x + w / 2, y + h / 2, z + d / 2); add(m, g.index ? g.toNonIndexed() : g); }
 const wallBox = (x, z, w, d) => { B(M.dado, x, 0, z, w, 4, d); B(M.wall, x, 4, z, w, WH - 4, d); };
 const walls = new THREE.Group(), ceil = new THREE.Group(); ceil.visible = false; scene.add(walls, ceil);
 const wallParts = [], ceilParts = [];
 const labels = [], rooms = [], picks = [], benchMeshes = [];
 
-/* ---------- room builders ---------- */
-function chair(x, z, c = M.chair) { B(c, x, 1.2, z, 1.4, .2, 1.4, .05); B(c, x, 1.4, z + (z > 0 ? 1.3 : -.1), 1.4, 1.6, .2, .05); B(M.frame, x + .65, 0, z + .65, .12, 1.2, .12); }
-function desk(x, z, w, d, m = M.wood) { B(m, x, 2.3, z, w, .18, d, .04); B(m, x + .1, 0, z + .1, .12, 2.3, d - .2); B(m, x + w - .22, 0, z + .1, .12, 2.3, d - .2); }
-function classroom(ox, oz, w, l) {
+/* ---------- room builders (style from Motion design renders) ---------- */
+// office chair: face = direction the person looks ('n' = -z, 's' = +z, 'e' = +x, 'w' = -x)
+function chair(x, z, face = 'n', c = M.chair) { const bx = { n: [0, .85], s: [0, -.35], e: [-.35, 0], w: [.85, 0] }[face], vert = face === 'n' || face === 's';
+  B(c, x - .7, 1.45, z - .7, 1.4, .22, 1.4, .06); B(c, x - .7 + (vert ? 0 : bx[0] + .35), 1.7, z - .7 + (vert ? bx[1] + .35 : 0), vert ? 1.4 : .18, 1.8, vert ? .18 : 1.4, .06);
+  Cyl(M.chrome, x, .25, z, .06, .06, 1.2, 8); for (let a = 0; a < 5; a++) B(M.black, x + Math.cos(a * 1.257) * .55 - .06, .05, z + Math.sin(a * 1.257) * .55 - .06, .12, .12, .12); }
+function visitor(x, z, face = 'n') { chair(x, z, face, M.leather); }
+function desk(x, z, w, d, m = M.lwood, side = M.white) { B(m, x, 2.3, z, w, .12, d, .03); B(side, x, 0, z, .1, 2.3, d); B(side, x + w - .1, 0, z, .1, 2.3, d); B(side, x + .1, 1, z + d - .1, w - .2, 1.2, .08); }
+function monitor(x, z, faceS = true) { B(M.black, x - .8, 2.95, z, 1.6, .95, .07, .02); B(M.black, x - .06, 2.42, z + (faceS ? .02 : -.02), .12, .55, .12); B(M.black, x - .35, 2.42, z - .15, .7, .04, .4); }
+function plant(x, z, h = 3) { item('quotes', 'Indoor plant', () => { Cyl(M.pot, x, 0, z, .55, .42, 1.2); for (let k = 0; k < 6; k++) Ball(M.leaf, x + Math.cos(k) * .35, 1.5 + k * (h - 1.5) / 6, z + Math.sin(k * 1.7) * .35, .45 - k * .03); }); }
+function creative(x, y, z, w, h, axis) { item('quotes', 'Creative / motivational board', () => axis === 'x' ? B(M.creative, x, y, z, w, h, .05) : B(M.creative, x, y, z, .05, h, w)); }
+function partition(x, z, w, d) { const L = Math.max(w, d), X = w > d, T = .16; // cabin partition: walnut frame, white lower panel, frosted glass upper (as in the Motion renders)
+  const bx = (o, y, len, h, m, th = T) => B(m, X ? x + o : x + (d > w ? 0 : 0), y, X ? z : z + o, X ? len : th, h, X ? th : len);
+  bx(0, .25, L, 2.9, M.fluted, .12); bx(0, 3.35, L, 3.8, M.frost, .06); bx(0, 0, L, .25, M.walnut); bx(0, 3.15, L, .2, M.walnut); bx(0, 7.15, L, .25, M.walnut);
+  const n = Math.max(1, Math.round(L / 4)); for (let k = 0; k <= n; k++) bx(Math.min(L - .2, k * L / n), 0, .2, 7.4, M.walnut); }
+function classroom(ox, oz, w, l, rn) {
   const p = RULES.plan(w, l), PL = RULES.PLAT, GAP = RULES.GAP, PITCH = RULES.PITCH, pf = 10 / 12;
-  B(M.plat, ox, 0, oz, w, pf, PL); B(M.pedge, ox, 0, oz + PL - .14, w, pf + .02, .14);
+  item('platform', 'Teaching platform', () => { B(M.plat, ox, 0, oz, w, pf, PL); B(M.pedge, ox, 0, oz + PL - .14, w, pf + .02, .14); }, { size: [w, PL, pf] });
   const sw = p.sb * .872 / 12, sh = p.sb * .49 / 12, y0 = pf + 32 / 12, sx = ox + w / 2 - sw / 2;
-  B(M.board, sx - .08, y0 - .08, oz + .02, sw + .16, sh + .16, .2, .04); B(M.screen, sx, y0, oz + .22, sw, sh, .01);
-  const cw = Math.min(3.2, (w - 2) / 2.4); B(M.gold, ox + w / 2 - cw - .3, 7.1, oz + .02, cw, 1.5, .08); B(M.gold, ox + w / 2 + .3, 7.1, oz + .02, cw, 1.5, .08);
-  let px = sx + sw + 1.2; if (px + 2 > ox + w - .6) px = ox + w - 2.6; B(M.podium, px, pf, oz + .6, 1.6, 47 / 12, 1.25, .04);
-  for (const z of (p.spk === 4 ? [oz + 4, oz + l - 4] : [oz + l - 4])) { B(M.speaker, ox + .02, 5.35, z - .4, .6, 1.3, .8, .04); B(M.speaker, ox + w - .62, 5.35, z - .4, .6, 1.3, .8, .04); }
-  B(M.door, ox + w - .1, 0, oz + .4, .12, 6.5, p.doors.w); B(M.glass, ox + w - .1, 6.5, oz + .4, .08, 1, p.doors.w);
-  B(M.orange, ox + .02, 2.2, oz + l * .35, .06, 5.5, 2.4); B(M.orange, ox + w - .08, 2.2, oz + l * .6, .06, 5.5, 2.4);
+  item('smartboard', `Smart board ${p.sb}″`, () => { B(M.board, sx - .08, y0 - .08, oz + .02, sw + .16, sh + .16, .2, .04); B(M.screen, sx, y0, oz + .22, sw, sh, .01); }, { size: [sw, .2, sh] });
+  const cw = Math.min(3.2, (w - 2) / 2.4);
+  item('prayer', 'Prayer creative', () => B(M.creative, ox + w / 2 - cw - .3, 7.1, oz + .02, cw, 1.5, .08)); item('prayer', 'Oath creative', () => B(M.creative, ox + w / 2 + .3, 7.1, oz + .02, cw, 1.5, .08));
+  let px = sx + sw + 1.2; if (px + 2 > ox + w - .6) px = ox + w - 2.6; item('podium', 'Podium', () => { B(M.podium, px, pf, oz + .6, 2, 44 / 12, 1.25, .04); B(M.red, px + .2, pf + 1.2, oz + 1.86, 1.6, 1.4, .02); }, { size: [2, 1.25, 44 / 12] });
+  item('mic', 'Mic machine', () => B(M.black, ox + w - 1.4, pf + 4.5, oz + .05, .9, .5, .35));
+  for (const z of (p.spk === 4 ? [oz + 4, oz + l - 4] : [oz + l - 4])) { item('speaker', 'Speaker (left)', () => B(M.speaker, ox + .02, 5.35, z - .4, .6, 1.3, .8, .04)); item('speaker', 'Speaker (right)', () => B(M.speaker, ox + w - .62, 5.35, z - .4, .6, 1.3, .8, .04)); }
+  item('door', `Classroom door ${p.doors.n} × ${p.doors.w} ft`, () => { B(M.door, ox + w - .1, 0, oz + .4, .12, 6.5, p.doors.w); B(M.walnut, ox + w - .14, 6.5, oz + .3, .2, .25, p.doors.w + .2); B(M.glass, ox + w - .12, 4.2, oz + .4 + p.doors.w / 2 - .4, .14, 1, .8); }, { size: [.12, p.doors.w, 6.5] });
+  item('entrance2x', 'MOTION sign above the door', () => B(M.signGreen, ox + w + .12, 7.1, oz + .4, .08, 1, Math.max(2.5, p.doors.w)));
+  creative(ox + .02, 4.6, oz + l * .4, 3, 2); creative(ox + w - .08, 4.6, oz + l * .62, 3, 2);
   for (let i = 0; i < p.rows; i++) {
-    const h = RULES.hAt(p, i), s = h - 11, zr = oz + PL + GAP + i * PITCH; let x = ox; 
+    const h = RULES.hAt(p, i), s = h - 11, zr = oz + PL + GAP + i * PITCH; let x = ox;
     p.cols.forEach((cwi, j) => { const cf = cwi / 12;
-      const top = M[benchTop(h)]; B(top, x, h / 12 - .1, zr, cf, .1, 15 / 12, .03);
-      if (i === 0) B(top, x, (h - 25) / 12, zr + .02, cf, 25 / 12, .05); else B(top, x, (h - 8) / 12, zr + .02, cf, 8 / 12, .05);
-      B(M.seat, x, s / 12 - .1, zr + 17 / 12, cf, .1, 11 / 12, .03);
-      for (const lx of [x + .12, x + cf - .2]) { B(M.frame, lx, 0, zr + .1, .08, h / 12 - .1, .08); B(M.frame, lx, 0, zr + 22 / 12, .08, s / 12 - .1, .08); B(M.frame, lx, .1, zr + .1, .08, .08, 2); }
+      item('bench', `Student bench · row ${i + 1} · ${cwi}″ wide · ${h}″ desk`, () => {
+        const top = M[benchTop(h)]; B(top, x, h / 12 - .1, zr, cf, .1, 15 / 12, .03);
+        if (i === 0) B(top, x, (h - 25) / 12, zr + .02, cf, 25 / 12, .05); else B(top, x, (h - 8) / 12, zr + .02, cf, 8 / 12, .05);
+        B(M.seat, x, s / 12 - .1, zr + 17 / 12, cf, .1, 11 / 12, .03);
+        for (const lx of [x + .12, x + cf - .2]) { B(M.frame, lx, 0, zr + .1, .08, h / 12 - .1, .08); B(M.frame, lx, 0, zr + 22 / 12, .08, s / 12 - .1, .08); B(M.frame, lx, .1, zr + .1, .08, .08, 2); }
+      }, { size: [cf, 29 / 12, h / 12], row: i + 1, desk: h, seatH: s, width: cwi });
       x += cf + (j < p.cols.length - 1 ? p.ai : 0); });
   }
   return p;
 }
 function benchTop(h) { return h === 28 ? 'bt28' : h === 30 ? 'bt30' : 'bt32'; }
+function shelves(x, z, len, along = 'x') { item('selfstudy', 'Bookshelf', () => { const X = along === 'x'; B(M.walnut, x, 0, z, X ? len : 1.2, 7, X ? 1.2 : len);
+  for (let k = 0; k < 5; k++) { B(k % 2 ? M.books : M.books2, x + (X ? .1 : .15), .5 + k * 1.35, z + (X ? .15 : .1), X ? len - .2 : .9, .85, X ? .9 : len - .2); } }); }
+function longTable(x, z, w, n, faceBoth = true) { item('selfstudy', 'Study table', () => { B(M.lwood, x, 2.4, z, w, .12, 3, .03); B(M.black, x + .3, 0, z + 1.35, .15, 2.4, .3); B(M.black, x + w - .45, 0, z + 1.35, .15, 2.4, .3); });
+  for (let k = 0; k < n; k++) { const cx = x + 1 + k * (w - 2) / Math.max(1, n - 1); item('selfstudy', 'Study chair', () => { chair(cx, z - .6, 's', M.leather); if (faceBoth) chair(cx, z + 3.6, 'n', M.leather); }); } }
 const FURN = {
-  rec: (r) => { const x = r.x, z = r.z, w = r.w, d = r.d;
-    B(M.counter, x + 2.5, 0, z + d / 2 - 4, 3, 3.4, 8, .05); B(M.wood, x + 2.45, 1, z + d / 2 - 4, .1, 2.2, 8);
-    B(M.gold, x + .1, 4.2, z + d / 2 - 3, .2, 2.2, 6, .05); B(M.sofa, x + w - 3, 0, z + 1, 2.6, 1.5, Math.min(7.5, d - 2), .2); B(M.sofa, x + w - 8.6, 0, z + 1, 5.6, 1.5, 2.6, .2);
-    B(M.black, x + w - 7.5, 0, z + 4.2, 3, 1.4, 1.5, .05); B(M.black, x + w - 10, 4.4, z + d - .25, 4.2, 2.4, .2, .03); B(M.red, x + 7.5, 0, z + d - 2.2, 1.6, 4.6, 1.4, .05); },
-  cc: r => { desk(r.x + r.w - 5.2, r.z + r.d - 3.4, 4.5, 2, M.wood); chair(r.x + r.w - 4.6, r.z + r.d - 5.2); chair(r.x + r.w - 2.8, r.z + r.d - 5.2); chair(r.x + r.w - 3.8, r.z + r.d - 1.3); },
-  dir: r => { desk(r.x + r.w / 2 - 1, r.z + 1, 2, Math.min(5.5, r.d - 2), M.dwood); for (let i = 0; i < 3; i++) chair(r.x + r.w / 2 + 1.6, r.z + 1.2 + i * 1.7); },
-  cm: r => { desk(r.x + r.w - 3, r.z + 2, 2, Math.min(4.3, r.d - 3), M.dwood); chair(r.x + 1, r.z + 3); },
-  mkt: r => { for (let i = 0; i < 4; i++) { const x = r.x + 1 + (i % 2) * 4.2, z = r.z + 1.5 + Math.floor(i / 2) * 4; if (x + 3.5 < r.x + r.w && z + 2 < r.z + r.d) { desk(x, z, 3.5, 2); chair(x + 1, z + 2.1); } } },
-  fac: r => { for (let i = 0; i < 8; i++) { const z = r.z + 1.5 + Math.floor(i / 2) * 4.2; if (z + 3 < r.z + r.d) { const x = r.x + (i % 2 ? r.w - 3.5 : 1.5); desk(x, z, 1.7, 3, M.wood); chair(x + (i % 2 ? -1.6 : 1.8), z + .8); } } },
-  brd: r => { const tw = Math.min(8, r.w - 3); B(M.white, r.x + r.w / 2 - tw / 2, 2.3, r.z + r.d / 2 - 1.75, tw, .2, 3.5, .05); B(M.white, r.x + r.w / 2 - tw / 2 + .6, 0, r.z + r.d / 2 - 1, tw - 1.2, 2.3, 2); B(M.gold, r.x + r.w / 2 - 3, 4, r.z + .08, 6, 2, .12, .03); },
-  lab: r => { const n = Math.max(4, r.n || 25), per = Math.max(1, Math.floor((r.w - 2) / 2.5)); for (let i = 0; i < n; i++) { const cx = r.x + 1 + (i % per) * 2.5, cz = r.z + 1 + Math.floor(i / per) * 4; if (cz + 3 > r.z + r.d) break; desk(cx, cz, 2.2, 1.8, M.pc); B(M.black, cx + .6, 2.5, cz + .3, 1, .8, .1); chair(cx + .4, cz + 2); } },
-  dbt: r => { desk(r.x + 1.5, r.z + 1.5, Math.max(3, r.w - 3), 2.5, M.wood); },
-  ssr: r => { for (let z = r.z + 1; z < r.z + r.d - 2; z += 3) desk(r.x + 1, z, Math.max(3, r.w - 2), 1.5, M.bt); },
-  wcg: r => { const n = r.n || 4, st = Math.min(3.6, r.d / Math.max(n, 1)); for (let i = 0; i < n; i++) { const z = r.z + r.d - st * (i + 1); B(M.blue, r.x + r.w - 3.6, 0, z, 3.6, 6, .1); B(M.white, r.x + r.w - 2.2, 0, z + st / 2 - .8, 1.4, 1.4, 1.6, .15); } },
-  wcb: r => { const n = r.n || 5, st = Math.min(2.2, r.d / Math.max(n, 1)); for (let i = 0; i < n; i++) B(M.white, r.x + r.w - .8, 2, r.z + r.d - st * (i + 1) + .6, .6, 1.6, 1, .1); },
-  pan: r => { B(M.grey, r.x + .3, 0, r.z + .5, 2, 3, Math.min(6, r.d - 1)); }
+  rec: (r) => { const x = r.x, z = r.z, w = r.w, d = r.d, cz = z + d / 2;
+    item('reception', 'Reception backdrop wall', () => { B(M.wood, x + .05, 0, cz - 4.5, .35, 8, 9); B(M.walnut, x + .05, 0, cz - 5.7, .6, 8, 1.2); Ball(M.gold, x + .5, 5.2, cz + 2.8, .9); });
+    item('goldlogo', 'Golden acrylic MOTION logo', () => B(M.logoGold, x + .45, 5.6, cz - 3.6, .05, 1.8, 6.2));
+    item('reception', 'Reception counter', () => { B(M.counter, x + 3, 0, cz - 4, 2.6, 3.5, 8, .12); B(M.lwood, x + 2.9, 3.5, cz - 4.1, 2.8, .12, 8.2, .04); B(M.white, x + 1.2, 2.3, cz - 3.5, 1.5, .1, 7); }, { size: [2.6, 8, 3.5] });
+    chair(x + 1.9, cz - 1.5, 'e'); monitor(x + 2.2, cz + 1, false);
+    const sx = x + w - 3.4, sz = z + 1.2, sl = Math.min(8, d - 2.5);
+    item('sofa', 'L-shaped sofa (5 + 2 seats)', () => { B(M.leather, sx, 0, sz, 2.8, 1.5, sl, .25); B(M.leather, sx + 2.2, 1.2, sz, .6, 1.6, sl, .2); B(M.leather, sx - 5.6, 0, sz, 5.6, 1.5, 2.8, .25); B(M.leather, sx - 5.6, 1.2, sz, 5.6, 1.6, .6, .2); }, { size: [8.4, sl, 2.8] });
+    item('ctable', 'Centre table 3 × 1.5 ft', () => { B(M.glass, sx - 4, 1.35, sz + 3.6, 3, .06, 1.5); B(M.chrome, sx - 4, 0, sz + 3.6, 3, .08, 1.5); for (const a of [[0, 0], [2.9, 0], [0, 1.4], [2.9, 1.4]]) B(M.chrome, sx - 4 + a[0], 0, sz + 3.6 + a[1], .08, 1.35, .08); }, { size: [3, 1.5, 1.4] });
+    item('led', 'LED screen (Motion videos)', () => { B(M.black, x + w - 9.5, 4.2, z + d - .25, 4.6, 2.6, .12, .03); B(M.screen, x + w - 9.3, 4.35, z + d - .3, 4.2, 2.3, .02); });
+    item('acps', 'ACPS machine (kiosk)', () => { B(M.yellow, x + 7.2, 0, z + d - 2, 1.5, 4.6, 1.3, .08); B(M.screen, x + 7.35, 3, z + d - 2.02, 1.2, 1, .02); });
+    creative(x + 9, 4.5, z + d - .12, 3.5, 2.2, 'x'); plant(x + w - 1, z + d - 1.2); plant(x + 5.5, z + .9); },
+  cc: r => { partition(r.x, r.z, r.w, .18); partition(r.x + r.w - .18, r.z, .18, r.d);
+    item('counselling', 'Counselling table 4′6″ × 2′ with return', () => { desk(r.x + r.w / 2 - 2.25, r.z + r.d - 3.2, 4.5, 2); B(M.lwood, r.x + r.w / 2 + 2.1, 2.3, r.z + r.d - 4.6, 1.3, .12, 1.4); });
+    chair(r.x + r.w / 2, r.z + r.d - 1.1, 'n'); visitor(r.x + r.w / 2 - 1.2, r.z + r.d - 4.6, 's'); visitor(r.x + r.w / 2 + 1.2, r.z + r.d - 4.6, 's'); monitor(r.x + r.w / 2 + 1.2, r.z + r.d - 3, false); },
+  dir: r => { item('director', 'Director desk', () => { desk(r.x + r.w / 2 - 2.5, r.z + r.d / 2 - 1.4, 5, 2.6, M.walnut, M.walnut); }); chair(r.x + r.w / 2, r.z + r.d / 2 - 2.6, 's');
+    visitor(r.x + r.w / 2 - 1.4, r.z + r.d / 2 + 2.2, 'n'); visitor(r.x + r.w / 2 + 1.4, r.z + r.d / 2 + 2.2, 'n'); monitor(r.x + r.w / 2 + 1.3, r.z + r.d / 2 - 1.1);
+    item('goldlogo', 'Acrylic logo + awards wall', () => B(M.logoGold, r.x + r.w / 2 - 2.5, 5.4, r.z + .1, 5, 1.3, .05)); shelves(r.x + r.w - 1.3, r.z + .5, Math.min(4, r.d - 1), 'z'); plant(r.x + .9, r.z + r.d - .9); },
+  cm: r => { item('cm', 'Centre manager desk', () => desk(r.x + 1, r.z + 1.2, Math.min(4.5, r.w - 2), 2.2)); chair(r.x + 1 + Math.min(4.5, r.w - 2) / 2, r.z + .6, 's'); visitor(r.x + 2, r.z + 4.6, 'n'); visitor(r.x + 4, r.z + 4.6, 'n'); monitor(r.x + 3, r.z + 1.4); },
+  mkt: r => { for (let i = 0; i < 4; i++) { const x = r.x + 1 + (i % 2) * 4.3, z = r.z + 1.2 + Math.floor(i / 2) * 4.3; if (x + 3.6 < r.x + r.w && z + 2.2 < r.z + r.d) { item('marketing', 'Marketing desk', () => desk(x, z, 3.6, 2)); chair(x + 1.8, z + 2.7, 'n'); monitor(x + 1.8, z + .3); } } creative(r.x + .05, 4.5, r.z + 1, 3, 2); },
+  fac: r => { const n = 8, cols = 2; for (let i = 0; i < n; i++) { const z = r.z + 1.2 + Math.floor(i / cols) * 4.2; if (z + 3 > r.z + r.d) continue; const right = i % cols, x = right ? r.x + r.w - 2.9 : r.x + .4;
+      item('faculty', 'Faculty desk 3′ × 20″', () => desk(x, z, 2.5, 1.7)); chair(x + 1.25, z + 2.4, 'n'); monitor(x + 1.25, z + .2); }
+    partition(r.x + r.w / 2 - .09, r.z + 1, .18, Math.max(2, r.d - 2)); },
+  brd: r => { const tw = Math.min(9, r.w - 4), cx = r.x + r.w / 2, cz = r.z + r.d / 2;
+    item('boardroom', 'Boardroom table (white glass)', () => { B(M.white, cx - tw / 2, 2.4, cz - 1.75, tw, .12, 3.5, .5); B(M.walnut, cx - tw / 2 + .8, 0, cz - .6, tw - 1.6, 2.4, 1.2); }, { size: [tw, 3.5, 2.5] });
+    const n = Math.max(2, Math.floor(tw / 2.2)); for (let k = 0; k < n; k++) { const xx = cx - tw / 2 + 1.1 + k * (tw - 2.2) / Math.max(1, n - 1); chair(xx, cz - 2.6, 's', M.leather); chair(xx, cz + 2.6, 'n', M.leather); }
+    item('led', 'Meeting screen', () => B(M.black, cx - 2.3, 3.8, r.z + r.d - .2, 4.6, 2.6, .1)); item('goldlogo', 'Golden acrylic logo', () => B(M.logoGold, cx - 2.5, 5, r.z + .1, 5, 1.4, .05)); },
+  lab: r => { const rowsN = Math.max(1, Math.floor((r.d - 2) / 4.2)), per = Math.max(2, Math.floor((r.w - 3) / 2.6)), n = Math.max(4, r.n || 25); let made = 0;
+    for (let a = 0; a < rowsN && made < n; a++) { const z = r.z + 1.2 + a * 4.2;
+      item('lab', `Computer desk row ${a + 1}`, () => { B(M.lwood, r.x + .8, 2.4, z, r.w - 1.6, .1, 2, .02); B(M.white, r.x + .8, 0, z, .1, 2.4, 2); B(M.white, r.x + r.w - .9, 0, z, .1, 2.4, 2); B(M.white, r.x + .8, 2.5, z, r.w - 1.6, .9, .08); });
+      for (let b = 0; b < per && made < n; b++, made++) { const x = r.x + 1.8 + b * 2.6; monitor(x, z + .3); chair(x, z + 2.7, 'n'); } } },
+  dbt: r => { item('doubt', 'Doubt counter', () => { desk(r.x + 1, r.z + 1.2, Math.max(3, r.w - 2), 2.2); partition(r.x + r.w / 2 - .09, r.z + 1, .18, 2.6); }); chair(r.x + 2.5, r.z + .6, 's'); chair(r.x + 2.5, r.z + 4, 'n'); },
+  ssr: r => { shelves(r.x + .3, r.z + .2, r.w - .6, 'x'); shelves(r.x + .2, r.z + 1.6, Math.max(2, r.d - 2), 'z'); for (let z = r.z + 3.5; z + 3 < r.z + r.d - .5; z += 6.5) longTable(r.x + 2.5, z, Math.max(4, r.w - 4), Math.max(2, Math.floor((r.w - 4) / 2.2))); },
+  wcg: r => { const n = r.n || 4, st = Math.min(3.6, r.d / Math.max(n, 1)); item('washroom', `Girls washroom · ${n} toilets`, () => { for (let i = 0; i < n; i++) { const z = r.z + r.d - st * (i + 1); B(M.fluted, r.x + r.w - 3.6, 0, z, 3.6, 6.5, .1); B(M.walnut, r.x + r.w - 3.7, 0, z + .3, .1, 6.5, st - .6); B(M.white, r.x + r.w - 2.2, 0, z + st / 2 - .8, 1.4, 1.4, 1.6, .15); } B(M.white, r.x + .2, 2.6, r.z + .5, 1.6, .5, 3); }); },
+  wcb: r => { const n = r.n || 5, st = Math.min(2.2, r.d / Math.max(n, 1)); item('washroom', `Boys washroom · ${n} fixtures`, () => { for (let i = 0; i < n; i++) B(M.white, r.x + r.w - .8, 2, r.z + r.d - st * (i + 1) + .6, .6, 1.6, 1, .1); B(M.white, r.x + .2, 2.6, r.z + .5, 1.6, .5, 3); }); },
+  pan: r => { item('washroom', 'Pantry & store', () => { B(M.lwood, r.x + .3, 0, r.z + .5, 2, 3, Math.min(6, r.d - 1)); B(M.grey, r.x + .3, 3, r.z + .5, 2, .1, Math.min(6, r.d - 1)); }); },
+  cor: r => { const L = Math.max(r.w, r.d), X = r.w >= r.d; for (let k = 0; k < Math.floor(L / 14); k++) { const p = 6 + k * 14; if (X) creative(r.x + p, 4.4, r.z + r.d - .12, 3, 2, 'x'); else creative(r.x + .05, 4.4, r.z + p, 3, 2); if (k % 2) plant(X ? r.x + p + 4 : r.x + r.w - .8, X ? r.z + .8 : r.z + p + 4, 2.6); } }
 };
+const ROOMCOMP = { cls: 'bench', rec: 'reception', cc: 'counselling', dir: 'director', cm: 'cm', mkt: 'marketing', fac: 'faculty', brd: 'boardroom', lab: 'lab', dbt: 'doubt', ssr: 'selfstudy', wcg: 'washroom', wcb: 'washroom', pan: 'washroom', cor: 'corridor' };
 
 /* ---------- build ---------- */
 const floors = new THREE.Group(); scene.add(floors);
 const ground = new THREE.Mesh(new THREE.BoxGeometry(W + 160, .3, D + 160), std(0xb4b0a4, 1)); ground.position.set(W / 2, -.45, D / 2); ground.receiveShadow = true; scene.add(ground);
 lay.rooms.forEach((r, i) => {
   const t = floorBase.clone(); t.needsUpdate = true; t.repeat.set(r.w / 2, r.d / 2);
-  const fm = new THREE.Mesh(new THREE.BoxGeometry(r.w, .12, r.d), new THREE.MeshStandardMaterial({ map: t, color: TINT[r.t] || 0xffffff, roughness: .35, metalness: .02 }));
+  const fm = new THREE.Mesh(new THREE.BoxGeometry(r.w, .12, r.d), new THREE.MeshStandardMaterial({ map: t, color: TINT[r.t] || 0xffffff, roughness: .16, metalness: .04 }));
   fm.position.set(r.x + r.w / 2, -.06, r.z + r.d / 2); fm.receiveShadow = true; fm.userData.room = i; floors.add(fm); picks.push(fm); rooms.push({ r, fm });
-  if (r.t === 'cor') { const e = document.createElement('span'); e.className = 'lb'; return; }
+  CUR = r.name || r.t; if (r.t === 'cor') { FURN.cor(r); return; }
   const tt = .35, seg = (sx, sz, sw, sd) => wallBox(sx, sz, sw, sd);
-  const cc = r.t === 'cc', glass = (sx, sz, sw, sd) => { B(M.wood, sx, 0, sz, sw, 3, sd); B(M.glass, sx, 3, sz, sw, 1, sd); };
+  const cc = r.t === 'cc', glass = (sx, sz, sw, sd) => partition(sx, sz, sw, sd);
   const S = cc ? glass : seg; S(r.x - tt, r.z + r.d, r.w + 2 * tt, tt); S(r.x - tt, r.z, tt, r.d); S(r.x + r.w, r.z, tt, r.d); if (r.t !== 'cls') S(r.x - tt, r.z - tt, r.w + 2 * tt, tt);
-  if (r.t === 'cls') { const p = classroom(r.x, r.z, r.w, r.d); r.__p = p; } else if (FURN[r.t]) FURN[r.t](r);
+  if (r.t === 'cls') { const p = classroom(r.x, r.z, r.w, r.d, r.name); r.__p = p; } else if (FURN[r.t]) FURN[r.t](r); CUR = null;
 });
 (lay.pillars || []).forEach(p => B(M.wall, p.x - .75, 0, p.z - .75, 1.5, WH, 1.5));
-if (lay.entrance) { const e = lay.entrance; B(M.glass, e.x - .2, 0, e.z - (e.w || 5) / 2, .5, 7.5, e.w || 5); }
+if (lay.entrance) { const e = lay.entrance, ew = e.w || 5; item('reception', 'Main glass entrance', () => { B(M.walnut, e.x - .4, 0, e.z - ew / 2 - .6, .6, 8.2, .6); B(M.walnut, e.x - .4, 0, e.z + ew / 2, .6, 8.2, .6); B(M.walnut, e.x - .4, 7.6, e.z - ew / 2, .6, .6, ew); B(M.glass, e.x - .2, 0, e.z - ew / 2, .2, 7.6, ew); B(M.chrome, e.x - .3, 3, e.z - .3, .1, 2, .1); B(M.chrome, e.x - .3, 3, e.z + .2, .1, 2, .1); }); item('extlogo', 'Illuminated MOTION sign', () => B(M.signGreen, e.x + .25, 8.6, e.z - 3, .1, 1.5, 6)); }
 /* ceiling (only seen when walking): white tiles with tube lights */
 lay.rooms.forEach(r => { const cg = new THREE.Mesh(new THREE.BoxGeometry(r.w, .15, r.d), M.ceil); cg.position.set(r.x + r.w / 2, WH + .05, r.z + r.d / 2); ceil.add(cg);
   const rows = Math.max(1, Math.floor(r.d / 6)); for (let a = 0; a < rows; a++) for (let b = 0; b < Math.max(1, Math.floor(r.w / 7)); b++) { const t = new THREE.Mesh(new THREE.BoxGeometry(4, .06, .3), M.tube); t.position.set(r.x + (b + .5) * r.w / Math.max(1, Math.floor(r.w / 7)), WH - .05, r.z + (a + .5) * r.d / rows); ceil.add(t); } });
@@ -159,11 +223,48 @@ let paused = false, mode = 'orbit', yaw = Math.PI, pitch = 0, tw = null; const e
 function fit() { const c = new THREE.Vector3(W / 2, 0, D / 2), d = Math.max(W, D) * .95; ctl.target.copy(c); camera.position.set(W / 2 + d * .35, d * .75, D / 2 + d * .8); ctl.update(); }
 function fly(x, z, dist) { tw = { t0: performance.now(), fp: camera.position.clone(), ft: ctl.target.clone(), tp: new THREE.Vector3(x + dist * .35, dist * .75, z + dist * .8), tt: new THREE.Vector3(x, 0, z) }; }
 function setMode(m) { mode = m; ctl.enabled = m === 'orbit'; document.body.classList.toggle('walk', m === 'walk'); ceil.visible = m === 'walk'; setWalls(m === 'walk');
-  $('hint').textContent = m === 'walk' ? 'Drag to look · W A S D or the arrows to move' : 'Drag to rotate · scroll to zoom · tap a room';
+  $('hint').textContent = m === 'walk' ? 'Drag to look · W A S D or the arrows to move' : 'Drag to rotate · scroll to zoom · tap any item for its details';
   if (m === 'walk') { const e = lay.entrance; eye.set(e ? e.x - 2 : 4, 5.3, e ? e.z : 4); yaw = e ? Math.PI : 0; pitch = 0; } else fit(); }
-window.centreAPI = { pause(b) { paused = !!b; }, setMode, setCol, fit, flyToRoom(i) { const r = lay.rooms[i]; if (r && mode === 'orbit') fly(r.x + r.w / 2, r.z + r.d / 2, Math.max(r.w, r.d) * 1.5 + 8); mark(i); } };
-let sel = null; function mark(i) { if (sel) { floors.remove(sel); sel = null; } if (i == null) return; const r = lay.rooms[i]; sel = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(r.w, .2, r.d)), new THREE.LineBasicMaterial({ color: 0xe8562a })); sel.position.set(r.x + r.w / 2, .1, r.z + r.d / 2); floors.add(sel); }
+window.centreAPI = { items: () => ITEMS.map(i => i.name + ' | ' + i.room), selectItem(n) { const it = ITEMS[n]; if (it) { curItem = it; highlight(it); showCard(it); } }, pause(b) { paused = !!b; }, setMode, setCol, fit, flyToRoom(i) { const r = lay.rooms[i]; if (r && mode === 'orbit') fly(r.x + r.w / 2, r.z + r.d / 2, Math.max(r.w, r.d) * 1.5 + 8); mark(i); } };
+let sel = null; function mark(i) { if (sel) { floors.remove(sel); sel = null; } if (i == null) return; const r = lay.rooms[i]; sel = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(r.w, .2, r.d)), new THREE.LineBasicMaterial({ color: 0x2563eb })); sel.position.set(r.x + r.w / 2, .1, r.z + r.d / 2); floors.add(sel); }
 setWalls(false); fit();
+
+/* ---------- item selection: highlight + details + download ---------- */
+const HL = new THREE.Group(); scene.add(HL); let curItem = null;
+const fi = v => { const t = Math.round(v * 12); const f = Math.floor(t / 12), i = t % 12; return f ? `${f}′${i ? ` ${i}″` : ''}` : `${i}″`; };
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const STN = { ok: ['Confirmed', 'ok'], doc: ['Document', 'doc'], pend: ['Pending', 'pend'], draw: ['From drawing', 'draw'], old: ['Old', 'old'] };
+const compOf = id => { try { return (parent.MBP.COMPONENTS || []).find(c => c.id === id) || null; } catch (e) { return null; } };
+function highlight(it) { HL.clear(); if (!it) return; const b = it.box.clone().expandByScalar(.08), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+  const g = new THREE.BoxGeometry(sz.x, sz.y, sz.z); const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x2563eb, depthTest: false, transparent: true }));
+  const f = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: .16, depthWrite: false })); e.position.copy(c); f.position.copy(c); e.renderOrder = 9; HL.add(f, e); }
+function itemInfo(it) { const c = compOf(it.comp), b = it.box.getSize(new THREE.Vector3());
+  const rows = [['Room', it.room || '—'], ['Size in this model', it.size ? `${fi(it.size[0])} W × ${fi(it.size[1])} D × ${fi(it.size[2])} H` : `${fi(b.x)} × ${fi(b.z)} × ${fi(b.y)} H`]];
+  if (it.desk) rows.push(['Desk / seat height', `${it.desk}″ / ${it.seatH}″`], ['Bench width', `${it.width}″`], ['Row', String(it.row)]);
+  return { c, rows }; }
+function showCard(it) { const { c, rows } = itemInfo(it), card = $('card');
+  card.innerHTML = `<button class="x" aria-label="Close">✕</button><div class="rm">${escH(it.room || '')}</div><h3>${escH(it.name)}</h3>
+    ${c ? `<span class="cap ${c.mandatory ? 'ok' : 'old'}">${c.mandatory ? 'Mandatory' : 'Optional'}</span><span class="cap doc">${escH(c.cat)}</span>` : ''}
+    <table>${rows.map(r => `<tr><td>${escH(r[0])}</td><td>${escH(r[1])}</td></tr>`).join('')}</table>
+    ${c ? `${c.purpose ? `<p style="margin:10px 0 0">${escH(c.purpose)}</p>` : ''}<div class="sec">Motion standard</div><table>${(c.dims || []).map(d => `<tr><td>${escH(d[0])}</td><td>${escH(d[1])} ${STN[d[2]] ? `<span class="cap ${STN[d[2]][1]}">${STN[d[2]][0]}</span>` : ''}</td></tr>`).join('')}
+      ${c.material ? `<tr><td>Material</td><td>${escH(c.material)}</td></tr>` : ''}${c.colour ? `<tr><td>Colour</td><td>${escH(c.colour)}</td></tr>` : ''}</table>
+      ${(c.rules || []).length ? `<div class="sec">Rules</div><ul>${c.rules.slice(0, 4).map(x => `<li>${escH(x)}</li>`).join('')}</ul>` : ''}` : '<p class="rm" style="margin-top:10px">No written standard yet for this item.</p>'}
+    <div class="btns"><button class="p" id="dl">Download details</button><button id="pr">Print / PDF</button></div>`;
+  card.classList.add('on'); card.querySelector('.x').onclick = () => { card.classList.remove('on'); highlight(null); curItem = null; };
+  $('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([sheet(it)], { type: 'text/html' })); a.download = `Motion Infra 360 - ${(it.name || 'item').replace(/[^\w ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)} - ${String(it.room || '').replace(/[^\w ]+/g, '').slice(0, 30)}.html`; document.body.append(a); a.click(); a.remove(); };
+  $('pr').onclick = () => { const w = open('', '_blank'); if (!w) return; w.document.write(sheet(it)); w.document.close(); setTimeout(() => w.print(), 400); }; }
+function sheet(it) { const { c, rows } = itemInfo(it), L = (parent.MBP && parent.MBP.LOGO) || '', tier = lay.name || '';
+  const tr = r => `<tr><td>${escH(r[0])}</td><td>${escH(r[1])}</td></tr>`, list = (t, a) => a && a.length ? `<h2>${t}</h2><ul>${a.map(x => `<li>${escH(x)}</li>`).join('')}</ul>` : '';
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escH(it.name)} · Motion Infra 360°</title><style>body{font:14px/1.55 -apple-system,Segoe UI,Arial,sans-serif;color:#1c1c1e;max-width:820px;margin:28px auto;padding:0 18px}
+  .hd{display:flex;gap:14px;align-items:center;border-bottom:3px solid #14254f;padding-bottom:12px}.hd img{width:46px;height:46px;border-radius:10px}.k{color:#14254f;font-weight:700;letter-spacing:.05em;font-size:12px}
+  h1{margin:2px 0;font-size:24px}h2{font-size:15px;margin:22px 0 6px;color:#14254f}table{width:100%;border-collapse:collapse}td{padding:7px 8px;border-bottom:1px solid #e5e5ea;vertical-align:top}td:first-child{width:38%;color:#6b7280}
+  .n{background:#f4f6fb;border-radius:10px;padding:10px 14px;font-size:12.5px;color:#374151;margin-top:22px}@media print{body{margin:0}}</style></head><body>
+  <div class="hd">${L ? `<img src="${escH(L)}" alt="">` : ''}<div><div class="k">MOTION INFRA 360° · ELEMENT DETAILS</div><h1>${escH(it.name)}</h1><div>${escH(it.room || '')} · ${escH(tier)}</div></div></div>
+  <h2>This element in the reference centre</h2><table>${rows.map(tr).join('')}</table>
+  ${c ? `<h2>Motion standard: ${escH(c.name)}</h2>${c.purpose ? `<p>${escH(c.purpose)}</p>` : ''}<table>${[['Category', `${c.cat}${c.sub ? ' · ' + c.sub : ''}`], ['Required', c.mandatory ? 'Mandatory' : 'Optional']].concat((c.dims || []).map(d => [d[0], `${d[1]}${STN[d[2]] ? ' (' + STN[d[2]][0] + ')' : ''}`])).concat([c.material && ['Material', c.material], c.colour && ['Colour', c.colour], c.finish && ['Finish', c.finish], c.variations && ['Variations', c.variations]].filter(Boolean)).map(tr).join('')}</table>
+  ${list('Rules', c.rules)}${list('Common mistakes', c.mistakes)}${list('Evidence to submit', c.evidence)}${list('Audit checks', c.audit)}${c.src ? `<p style="color:#6b7280;font-size:12px">Source: ${escH(c.src)}</p>` : ''}` : '<p>No written standard yet for this element.</p>'}
+  <div class="n">Sizes marked Pending are not final. Model sizes come from the Motion planner and the standard layout drawing. Generated ${new Date().toLocaleString('en-IN')} from Motion Infra 360°.</div></body></html>`; }
+function pickItem(r) { let best = null, bd = Infinity; const tmp = new THREE.Vector3(); for (const it of ITEMS) { const h = r.ray.intersectBox(it.box, tmp); if (h) { const d = h.distanceTo(r.ray.origin); if (d < bd) { bd = d; best = it; } } } return best; }
 
 /* ---------- input ---------- */
 const ray = new THREE.Raycaster(); let down = null, lastX = 0, lastY = 0;
@@ -172,6 +273,7 @@ el.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; lastX =
 el.addEventListener('pointermove', e => { if (!down || mode !== 'walk') return; yaw -= (e.clientX - lastX) * .005; pitch = Math.max(-1, Math.min(1, pitch - (e.clientY - lastY) * .004)); lastX = e.clientX; lastY = e.clientY; });
 el.addEventListener('pointerup', e => { const moved = !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6; down = null; if (moved || mode !== 'orbit') return;
   const rc = el.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1), camera);
+  const it = pickItem(ray); if (it) { curItem = it; highlight(it); showCard(it); }
   const h = ray.intersectObjects(picks, false)[0]; if (h) { const i = h.object.userData.room; mark(i); parent.postMessage({ type: 'centre-pick', index: i }, location.origin); } });
 const KM = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
 addEventListener('keydown', e => { const k = KM[e.code]; if (k && mode === 'walk') { keys[k] = true; e.preventDefault(); } });
