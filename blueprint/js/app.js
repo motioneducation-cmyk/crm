@@ -242,7 +242,7 @@ APP.views.explore = v => {
     <div class="vw" id="v3">
       <div class="tools"><div class="seg" id="vmode"><button data-m="orbit" aria-pressed="true">3D</button><button data-m="plan" aria-pressed="false">2D plan</button><button data-m="walk" aria-pressed="false">Walk</button></div>
         <button class="btn sm" id="t-ext" aria-pressed="false">Exterior</button><button class="btn sm" id="t-dim" aria-pressed="false">Measurements</button><button class="btn sm" id="t-col" aria-pressed="true">Bench heights</button><button class="btn sm" id="t-fit">Reset view</button></div>
-      <div id="centre3" style="position:absolute;inset:0;z-index:10;background:#dfe3ea"><iframe id="centre3f" title="Whole centre, realistic" src="rooms/centre.html?embed=1" style="border:0;width:100%;height:100%"></iframe></div><div id="real3" style="display:none;position:absolute;inset:0;z-index:20;background:#dfe3ea"><iframe id="real3f" title="Realistic room" style="border:0;width:100%;height:100%"></iframe><button class="btn sm p" id="real3x" style="position:absolute;top:10px;right:10px">‹ Whole centre</button></div><div class="pad" id="pad"><span></span><button data-k="f" aria-label="Forward">▲</button><span></span><button data-k="l" aria-label="Turn left">◀</button><button data-k="b" aria-label="Back">▼</button><button data-k="r" aria-label="Turn right">▶</button></div>
+      <div id="centre3" style="position:absolute;inset:0;z-index:10;background:#dfe3ea"><iframe id="centre3f" title="Whole centre, realistic" src="rooms/centre.html?embed=1&v=3.5.2" style="border:0;width:100%;height:100%"></iframe></div><div id="real3" style="display:none;position:absolute;inset:0;z-index:20;background:#dfe3ea"><iframe id="real3f" title="Realistic room" style="border:0;width:100%;height:100%"></iframe><button class="btn sm p" id="real3x" style="position:absolute;top:10px;right:10px">‹ Whole centre</button></div><div class="pad" id="pad"><span></span><button data-k="f" aria-label="Forward">▲</button><span></span><button data-k="l" aria-label="Turn left">◀</button><button data-k="b" aria-label="Back">▼</button><button data-k="r" aria-label="Turn right">▶</button></div>
       <div class="hint" id="hint">Drag to rotate · scroll to zoom · click anything to inspect</div>
     </div>
     <div class="panel r" id="insp"><div class="empty"><b>Select anything</b>Click a room, bench, board, logo or fitting in the 3D view to see its standard, evidence rules, SPOC and vendors.</div></div>
@@ -256,7 +256,11 @@ APP.views.explore = v => {
   $('#real3x').onclick = closeReal;
   const cA = (f, ...a) => { try { const w = $('#centre3f').contentWindow; if (w.centreAPI) w.centreAPI[f](...a); } catch (e) {} };
   const showCentre = on => { $('#centre3').style.display = on ? 'block' : 'none'; const el = APP._v.ex.el; if (on) el.dataset.pause = 1; else delete el.dataset.pause; ['#t-ext', '#t-dim'].forEach(s => $(s).style.display = on ? 'none' : ''); };
+  const quick = why => { clearTimeout(APP._c3t); if (APP.route !== 'explore' || !$('#centre3') || $('#centre3').style.display === 'none') return; showCentre(false); UI.toast(why || 'The realistic view is slow on this device, so the quick 3D model is shown.'); };
   showCentre(true); $('#centre3f').addEventListener('load', () => cA('setCol', opt.col));
+  clearTimeout(APP._c3t); APP._c3t = setTimeout(() => quick(), 25000);
+  APP.centreStatus = ev => { if (ev.origin !== location.origin || !ev.data) return; if (ev.data.type === 'centre-ready') clearTimeout(APP._c3t); if (ev.data.type === 'centre-fail') quick('The realistic view could not load on this device, so the quick 3D model is shown.'); };
+  if (!APP._c3l) { APP._c3l = true; addEventListener('message', ev => APP.centreStatus && APP.centreStatus(ev)); }
   if (APP.centreMsg) removeEventListener('message', APP.centreMsg);
   APP.centreMsg = ev => { if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'centre-pick') return; const r = L.rooms[ev.data.index]; if (!r) return; $$('#rooms a').forEach((x, i) => x.classList.toggle('on', i === ev.data.index)); V.onPick(SCENE.roomMeta(r)); };
   addEventListener('message', APP.centreMsg);
