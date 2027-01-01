@@ -1,5 +1,5 @@
 <#
-  Motion Work Recorder 2.1  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
+  Motion Work Recorder 2.2  -  sends work entries from this laptop to the Live Work Board in Motion Universe.
 
   Records:  which listed work app, site or file is in use (rules.json), work files that were saved (name, size, SHA-256 fingerprint),
             and pictures of listed work windows only. WhatsApp pictures are blurred here, before they are saved.
@@ -9,7 +9,7 @@
 #>
 param([switch]$Install, [switch]$Uninstall, [switch]$Restart, [switch]$SelfTest, [switch]$LogicOnly)
 $ErrorActionPreference = 'Stop'
-$VERSION = '2.1'
+$VERSION = '2.2'
 $API = 'https://namzpdkocxmgoxkqjizf.supabase.co'
 $PUBLIC_KEY = 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm'   # public by design; the board key below is the real check
 $BOARD = 'https://motioneducation-cmyk.github.io/crm/universe/work/'
@@ -204,10 +204,10 @@ if ($Install) {
 # ---------------------------------------------------------------- running
 $mutex = New-Object Threading.Mutex($false, 'Local\MotionWorkRecorder'); try { if (-not $mutex.WaitOne(20000)) { return } } catch [Threading.AbandonedMutexException] {}
 $Key = Get-Key; if (-not $Key) { [void][Windows.Forms.MessageBox]::Show('Not connected yet. Run "1 Install.cmd" first.', 'Motion Work Recorder'); return }
-$S = @{ seen = @{}; files = @{}; since = [DateTime]::UtcNow.ToString('o'); shotDay = ''; shots = 0; paused = $false }
+$S = @{ seen = @{}; files = @{}; since = [DateTime]::UtcNow.ToString('o'); shotDay = ''; shots = 0; paused = $false; off = $false }
 if (Test-Path $StateFile) { try { $j = [IO.File]::ReadAllText($StateFile) | ConvertFrom-Json
   foreach ($m in 'seen', 'files') { foreach ($p in $j.$m.PSObject.Properties) { $S[$m][$p.Name] = $p.Value } }
-  foreach ($m in 'shotDay', 'shots', 'paused') { $S[$m] = $j.$m }
+  foreach ($m in 'shotDay', 'shots', 'paused', 'off') { $S[$m] = $j.$m }
   $S.since = if ($j.since -is [DateTime]) { $j.since.ToUniversalTime().ToString('o') } else { [string]$j.since } } catch { Write-Log 'State file was unreadable; started fresh' } }
 $Queue = New-Object Collections.ArrayList
 if (Test-Path $QueueFile) { foreach ($l in [IO.File]::ReadAllLines($QueueFile)) { if ($l) { try { [void]$Queue.Add(($l | ConvertFrom-Json)) } catch {} } } }
@@ -298,8 +298,13 @@ $menu.Items.Add('Everything recorded so far').add_Click({ if (Test-Path $LogFile
 function Set-Pause([bool]$p) { $S.paused = $p; $mPause.Text = if ($p) { 'Resume recording' } else { 'Pause recording' }; Set-Icon (-not $p); Save-State }
 $mPause.add_Click({ $p = -not $S.paused; if (-not $p) { $S.since = [DateTime]::UtcNow.ToString('o') }   # files saved while paused stay private
   Set-Pause $p; Add-Entry ([ordered]@{ kind = 'recorder'; title = $(if ($p) { 'Recorder paused' } else { 'Recorder resumed' }); project = 'Work board'; link = $null; tech = @{} }) })
-$icon.ContextMenuStrip = $menu; $icon.Visible = $true; Set-Pause ([bool]$S.paused)
+$icon.ContextMenuStrip = $menu; $icon.Visible = $true
+# "recording": false in rules.json stops recording until it is set back to true. Nothing done in between is picked up later.
+$off = $Rules.recording -eq $false; $turned = if ($off -and -not $S.off) { 'Recorder paused' } elseif (-not $off -and $S.off) { 'Recorder resumed' } else { '' }
+if ($turned) { $S.off = $off; $S.paused = $off; $S.since = [DateTime]::UtcNow.ToString('o') }
+Set-Pause ([bool]$S.paused)
 Add-Entry ([ordered]@{ kind = 'recorder'; title = 'Recorder started'; project = 'Work board'; link = $null; tech = [ordered]@{ version = $VERSION; code_sha256 = $CodeSha; rules_sha256 = $RulesSha; windows = [Environment]::OSVersion.Version.ToString() } })
+if ($turned) { Add-Entry ([ordered]@{ kind = 'recorder'; title = $turned; project = 'Work board'; link = $null; tech = [ordered]@{ rules_sha256 = $RulesSha } }) }
 
 $last = Join-Path $Here 'selftest.txt'   # after an update, check this version once
 if (-not (Test-Path $last) -or [IO.File]::ReadAllText($last) -notmatch "Recorder $([regex]::Escape($VERSION)) self-test") { Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$Me`" -SelfTest" }

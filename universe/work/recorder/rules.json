@@ -1,5 +1,6 @@
 {
   "_about": "What the recorder may write down. Anything not listed here is ignored completely. Changing this file changes its fingerprint, which the board shows.",
+  "recording": false,
   "personalWords": ["resume", "\\bcv\\b", "salary", "payslip", "bank (statement|account|details)", "net ?banking", "\\b(sbi|hdfc|icici)\\b", "\\bloan\\b", "aadhaar", "aadhar", "\\bpan card\\b", "passport", "\\bvisa\\b", "medical (report|bill|record)", "doctor", "hospital", "insurance", "\\bpersonal\\b", "\\bprivate\\b", "family", "wedding", "shaadi", "matrimon", "password", "\\botp\\b", "naukri", "linkedin", "job offer", "interview", "\\bitr\\b", "income tax", "netflix", "shopping", "incognito", "inprivate"],
   "sites": [
     { "host": "motioneducation-cmyk.github.io", "path": "/crm/control-tower", "app": "Motion Readiness Tower", "project": "Readiness Tower", "title": false, "shot": true },

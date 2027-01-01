@@ -4,7 +4,8 @@
  * Set up once: run startWorkBoard, then open the link in its log and press Connect. The key is made here; the board gets only its SHA-256.
  * Sends only: date, AI, project, task, work completed, files. Emails and phone numbers are masked.
  */
-var WB = { URL: 'https://namzpdkocxmgoxkqjizf.supabase.co/rest/v1/rpc/mw_ingest', KEY: 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm', TAB: 'AI Sync Log', PROJECTS: 'Projects',
+var WB = { PAUSED: true,   // true: new rows are skipped, not kept for later
+  URL: 'https://namzpdkocxmgoxkqjizf.supabase.co/rest/v1/rpc/mw_ingest', KEY: 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm', TAB: 'AI Sync Log', PROJECTS: 'Projects',
   NAMES: { P01: 'Action Plan', P02: 'Motion.Store', P03: 'Motion Support CRM', P04: 'Ticketing 360', P05: 'Foundation Day 2026', P10: 'Motion Infra 360', P11: 'Readiness Tower', P13: 'Motion Universe' } };
 function startWorkBoard() {
   var P = PropertiesService.getScriptProperties(), key = P.getProperty('WORK_BOARD_KEY');
@@ -34,6 +35,7 @@ function sendWorkLog() {
   try {
     var P = PropertiesService.getScriptProperties(), key = P.getProperty('WORK_BOARD_KEY'); if (!key) throw new Error('Run startWorkBoard first');
     var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(WB.TAB), last = sh.getLastRow(), from = Number(P.getProperty('WORK_BOARD_ROW') || 1) + 1; if (last < from) from = Math.max(2, last - 20);
+    if (WB.PAUSED) { P.setProperty('WORK_BOARD_ROW', String(last)); return; }
     var names = {}; ss.getSheetByName(WB.PROJECTS).getDataRange().getDisplayValues().forEach(function (r) { names[r[0]] = r[1].slice(0, 60); });
     while (from <= last) { var n = Math.min(50, last - from + 1), list = wbEntries_(sh.getRange(from, 1, n, 10).getDisplayValues(), names, from);
       var r = UrlFetchApp.fetch(WB.URL, { method: 'post', contentType: 'application/json', headers: { apikey: WB.KEY }, payload: JSON.stringify({ p_key: key, p_entries: list, p_info: { version: '1.0' } }), muteHttpExceptions: true });
