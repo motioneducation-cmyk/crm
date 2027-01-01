@@ -9,7 +9,6 @@
 <meta name="theme-color" content="#EAF0FB">
 <link rel="icon" href="https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w192">
 <link rel="apple-touch-icon" href="https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w180">
-<link rel="preload" as="image" href="earth-day.webp" media="(min-width:641px)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
@@ -326,9 +325,10 @@ body{font-family:-apple-system,"SF Pro Text",Inter,system-ui,"Segoe UI",Roboto,A
 html{background:#EEF2FA}
 .home::before{display:none}
 .space{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:
- radial-gradient(46vw 52vh at 100% 0,rgba(255,138,96,.26),transparent 70%),radial-gradient(54vw 60vh at 0 0,rgba(64,120,255,.26),transparent 72%),linear-gradient(180deg,#F3F7FF 0%,#DDE9FF 52%,#B4D0FF 100%)}
-/* daylight Earth, rendered for this page (2880 px wide, so it stays sharp on Full HD and larger screens) */
-.earth{position:absolute;left:50%;top:clamp(250px,46vh,620px);width:max(1400px,100vw);aspect-ratio:2880/1380;transform:translateX(-50%);background:url(earth-day.webp) 50% 0/100% 100% no-repeat;animation:earth 1.2s var(--ease) both}
+ radial-gradient(900px 620px at 8% -8%,rgba(91,141,239,.30),transparent 60%),radial-gradient(800px 560px at 102% 4%,rgba(238,90,42,.20),transparent 60%),radial-gradient(900px 700px at 60% 112%,rgba(19,163,139,.16),transparent 60%),linear-gradient(160deg,#EAF0FB 0%,#F4F1F8 50%,#EEF6F4 100%)}
+/* a pale planet on the horizon keeps the Universe idea */
+.earth{position:absolute;left:50%;top:clamp(430px,68vh,820px);width:max(1500px,130vw);aspect-ratio:1;border-radius:50%;transform:translateX(-50%);background:radial-gradient(circle at 50% 0,rgba(255,255,255,.95),rgba(214,226,250,.72) 22%,rgba(196,212,245,.35) 48%,transparent 70%);box-shadow:0 -1px 0 1px rgba(255,255,255,.95),0 -22px 70px -6px rgba(91,141,239,.34),0 -4px 18px rgba(255,255,255,.9);animation:earth 1.2s var(--ease) both}
+.earth::before{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(47,91,196,.16);transform:scale(1.07)}
 @keyframes earth{from{opacity:0;transform:translate(-50%,46px)}to{opacity:1;transform:translate(-50%,0)}}
 .lockup{display:block;width:min(100%,clamp(330px,43vw,640px));height:auto;overflow:visible}
 .lockup .tg,.auth-logo .tg{fill:#14254F}
@@ -370,45 +370,6 @@ html{background:#EEF2FA}
 @media (max-width:820px){.dock{flex-direction:column;width:min(100%,440px)}.dock .sc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.dock .tile,.dock .sc.up .tile{width:auto}.dock .sc.up{margin:4px 0 0;padding:4px 0 0;border-left:0;border-top:1px solid var(--line)}}
 @media (max-width:640px){.earth{width:1100px;top:74vh}.home .lockup{width:92%}.dock{margin-top:22px}.auth .earth{left:50%;top:80vh}.auth-card{padding:28px 22px 24px}.hero{padding-top:5vh}}
 @media (max-width:900px){.auth{grid-template-columns:1fr}.auth .earth{left:50%}}
-
-/* ---------- crisp finish: solid white surfaces (no blur behind text), strong type, deep icons ---------- */
-:root{--ink:#0E1526;--ink2:#2B3550;--mut:#525D76;--navy:#10204A}
-.lockup{width:min(100%,clamp(330px,43vw,660px))}.lockup .tg,.auth-logo .tg{fill:#0F1F4B}
-.home .hello{color:var(--ink);font-size:16px;font-weight:600;margin:14px 0 18px}
-.pill,.top .tl,.top .ib,.foot .proto button{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px rgba(16,32,74,.10),0 1px 2px rgba(16,32,74,.10),0 8px 20px -8px rgba(16,32,74,.34);font-weight:600;color:var(--ink)}
-.pill:hover,.top .tl:hover,.top .ib:hover{background:#fff;box-shadow:0 0 0 1px rgba(47,91,196,.35),0 2px 4px rgba(16,32,74,.12),0 14px 28px -8px rgba(16,32,74,.42)}
-.foot .proto button{font-size:13px;min-height:40px;padding:7px 16px;border-radius:20px}
-.home .sfield{height:64px;border-radius:32px;background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px rgba(16,32,74,.12),0 2px 4px rgba(16,32,74,.08),0 20px 44px -14px rgba(16,32,74,.42)}
-.home .sfield:hover{box-shadow:0 0 0 1.5px rgba(47,91,196,.5),0 24px 52px -14px rgba(16,32,74,.5)}
-.home .sfield:focus-within{box-shadow:0 0 0 2.5px #2F5BC4,0 24px 52px -14px rgba(16,32,74,.5)}
-.home .sfield>svg{color:#2F5BC4;stroke-width:2.1}.home .sfield input{font-size:17px;font-weight:500}.home .res{top:64px}.home .sbox.open .sfield{border-radius:32px 32px 0 0}
-.app{border-radius:25%;corner-shape:round;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -1.5px 0 rgba(0,0,0,.10),0 1px 2px rgba(16,32,74,.28),0 12px 20px -8px color-mix(in srgb,var(--c2) 78%,transparent)}
-.app::before{background:linear-gradient(180deg,rgba(255,255,255,.20),transparent 46%)}.app svg.i{stroke-width:1.95}
-.app.off{filter:none}
-.dock{flex-direction:column;margin-top:24px;padding:16px 18px 12px;border-radius:34px;background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px rgba(16,32,74,.08),0 2px 6px rgba(16,32,74,.08),0 34px 70px -22px rgba(10,24,66,.55)}
-.dock .tile .lb,.dock .sc.up .lb{color:var(--ink);font-weight:600}
-.dock .tile:hover{background:#EEF3FE;box-shadow:none}.dock .tile:hover .ic{transform:translateY(-4px) scale(1.05)}
-@media (min-width:821px){
-  .hero{padding-top:clamp(0px,2.6vh,44px)}
-  .dock{max-width:1060px}
-  .dock .sc{flex:none;width:100%}.dock .sc:not(.up) .ic,.dock .sc:not(.up) .app{width:76px;height:76px}
-  .dock .sc:not(.up) .lb{font-size:14px;min-height:2.5em}
-  /* apps still being built: one slim labelled row, so they never crowd the live ones */
-  .dock .sc.up{flex:none;display:flex;align-items:center;justify-content:center;gap:2px;margin:6px 0 0;padding:10px 0 0;border-left:0;border-top:1px solid rgba(16,32,74,.10)}
-  .dock .sc.up::before{content:"Coming soon";flex:none;font-size:12px;font-weight:700;color:#8F4000;background:#FFE9D2;border-radius:12px;padding:4px 11px;margin-right:6px;white-space:nowrap}
-  .dock .sc.up .tile{flex:0 1 auto;width:auto;flex-direction:row;gap:8px;padding:6px 10px;border-radius:16px;text-align:left}
-  .dock .sc.up .ic,.dock .sc.up .app{width:32px;height:32px}.dock .sc.up .lb{font-size:13px;min-height:0;-webkit-line-clamp:2}
-  .dock .sc.up .soon{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .dock .sc.up .app{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 2px rgba(16,32,74,.3)}
-}
-@media (min-width:821px) and (max-width:1100px){.dock .sc.up::before{font-size:11.5px;margin-right:2px}.dock .sc.up .tile{padding:6px 6px}.dock .sc.up .lb{font-size:12px}}
-.dock .sc .tile:last-child .tip{left:auto;right:0;transform:none}.dock .sc .tile:first-child .tip{left:0;transform:none}
-@media (min-width:821px) and (max-height:760px){.hello{margin:10px 0 14px}.dock{margin-top:18px;padding-top:12px}.dock .sc:not(.up) .ic,.dock .sc:not(.up) .app{width:68px;height:68px}}
-.art-apps span.app{border-radius:25%;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 1px 2px rgba(16,32,74,.28)}.art-apps li{font-weight:600}.art-s{color:var(--ink)}.auth-foot{background:#fff;font-weight:500}
-.home .sbox.open .sfield{box-shadow:0 0 0 1px rgba(16,32,74,.14),0 24px 52px -14px rgba(16,32,74,.5)}
-.auth .earth{left:40%;top:clamp(330px,50vh,600px)}
-.auth-card{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px rgba(16,32,74,.08),0 34px 70px -22px rgba(10,24,66,.55)}
-@media (max-width:640px){.earth,.auth .earth{background-image:url(earth-day-s.webp);width:1050px;left:50%;top:58vh}.home .sfield{height:56px}.home .res{top:56px}.dock{padding:12px 8px}.home .sfield input{font-size:16px}}
 
 /* ---------- opening motion: letters land, the runner arrives, the line runs, apps spring in ---------- */
 .lockup{overflow:visible;width:min(100%,clamp(294px,39.2vw,588px))}.lockup .l,.lockup .fl,.lockup .ln{transform-box:fill-box}
@@ -616,8 +577,8 @@ window.MU_AUTH_CONFIG = {
         aliases: ['Excellence', 'Rewards and Recognition', 'Rewards', 'Recognition', 'R&R', 'Competitions', 'Challenges', 'Contests', 'Awards', 'Star Centre', 'Shabash'],
         icon: 'trophy',
         description: 'Rewards & Recognition: challenges and awards for study centres and Motion teams.',
-        url: 'https://motioneducation-cmyk.github.io/crm/universe/excellence/', match: [{ host: 'motioneducation-cmyk.github.io', path: '/crm/universe/excellence' }], availability: 'live',
-        roles: ['employee', 'centre_user', 'admin'], auth: 'supabase-email', sso: 'shared', place: 'core'
+        url: null, match: [], availability: 'coming-soon',
+        roles: ['employee', 'centre_user', 'admin'], auth: 'unknown', sso: 'pending', place: 'upcoming'
       },
       {
         id: 'training', name: 'Training Module',
@@ -649,8 +610,8 @@ window.MU_AUTH_CONFIG = {
       }
     ],
     // Default first-row order. Users can pin, hide and reorder; "Restore defaults" returns here.
-    defaultShortcuts: ['ticketing', 'readiness', 'intra', 'projects', 'excellence', 'unidesk', 'website', 'allapps'],
-    upcomingShortcuts: ['connect', 'audit', 'store', 'training'],
+    defaultShortcuts: ['ticketing', 'readiness', 'intra', 'projects', 'unidesk', 'website', 'allapps'],
+    upcomingShortcuts: ['connect', 'audit', 'store', 'training', 'excellence'],
     // Approved public links used when the media feed is unavailable (curated fallback).
     approvedLinks: [
       { title: 'motion.ac.in — home', url: 'https://motion.ac.in/' },
@@ -1897,7 +1858,7 @@ const STATUS = [
   ['Motion Education website', ['Verified', 'https://motion.ac.in/ is the canonical address.'], ['Not applicable', 'Public site.'], ['Demo', 'Two pages indexed by hand. Needs a sitemap feed.'], ['Verified', 'Public page links open as-is.']],
   ['Zoho Mail', ['Demo', 'mail.zoho.in assumed. Confirm the data centre.'], ['Pending', 'Needs SAML set up in Zoho Directory against the corporate IdP.'], ['Not applicable', 'Inbox search stays inside Zoho, as the brief asks.'], ['Not applicable', '—']],
   ['Google Play / App Store', ['Demo', 'Motion Learning app listings found on motion.ac.in. Confirm the intended product and publisher.'], ['Not applicable', '—'], ['Not applicable', '—'], ['Not applicable', '—']],
-  ['Connect 360°, Quarterly Audit, Motion.Store, Training Module, Life at Motion', ['Pending', 'Under development.'], ['Pending', 'After launch.'], ['Pending', 'After launch.'], ['Pending', 'After launch.']],
+  ['Connect 360°, Quarterly Audit, Motion.Store, Training Module, Motion Excellence, Life at Motion', ['Pending', 'Under development.'], ['Pending', 'After launch.'], ['Pending', 'After launch.'], ['Pending', 'After launch.']],
   ['Motion Universe sign-in', ['Verified', 'Email + password or 6-digit code, the same account as the Readiness Tower.'], ['Pending', 'Needs the approved corporate IdP (OIDC/SAML) client and a server session check.'], ['—', ''], ['Demo', 'Destination kept through sign-in (#open-<app>).']]
 ];
 function statusMatrix() {
