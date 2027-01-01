@@ -303,7 +303,7 @@ $icon.ContextMenuStrip = $menu; $icon.Visible = $true
 $off = $Rules.recording -eq $false; $turned = if ($off -and -not $S.off) { 'Recorder paused' } elseif (-not $off -and $S.off) { 'Recorder resumed' } else { '' }
 if ($turned) { $S.off = $off; $S.paused = $off; $S.since = [DateTime]::UtcNow.ToString('o') }
 Set-Pause ([bool]$S.paused)
-Add-Entry ([ordered]@{ kind = 'recorder'; title = 'Recorder started'; project = 'Work board'; link = $null; tech = [ordered]@{ version = $VERSION; code_sha256 = $CodeSha; rules_sha256 = $RulesSha; windows = [Environment]::OSVersion.Version.ToString() } })
+Add-Entry ([ordered]@{ kind = 'recorder'; title = $(if ($S.paused) { 'Recorder started, still paused' } else { 'Recorder started' }); project = 'Work board'; link = $null; tech = [ordered]@{ version = $VERSION; code_sha256 = $CodeSha; rules_sha256 = $RulesSha; windows = [Environment]::OSVersion.Version.ToString() } })
 if ($turned) { Add-Entry ([ordered]@{ kind = 'recorder'; title = $turned; project = 'Work board'; link = $null; tech = [ordered]@{ rules_sha256 = $RulesSha } }) }
 
 $last = Join-Path $Here 'selftest.txt'   # after an update, check this version once
