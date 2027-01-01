@@ -49,6 +49,8 @@ Motion Universe is the start page for Motion Education employees and study centr
 
 **Nine-dots button in every app:** `universe/launcher.js` puts a Motion apps button in the header of the Readiness Tower, Motion Infra 360° and the Motion Ticketing page. Its `APPS` list is separate from the Universe catalogue in `index.html`: change both when an app is added. Motion Connect 360° and Motion Quarterly Audit (Claude pages) each hold their own copy of `launcher.js`, so update those too. The Ticketing page shows it in a 44px bar above the Apps Script frame; the Apps Script app itself is unchanged.
 
+**Orange "new version" strip:** `universe/update.js` shows it in Universe, Projects, Motion Excellence, the Live Work Board, Connect 360 (`connect/`) and the Ticketing outer page. It notices any change to that page by itself, so there is no version number to bump. Every new app page must carry its script tag (see the top of the file). The Readiness Tower and Infra 360 have their own strip and still need their `version.json` bumped with every release; the Ticketing app inside the frame has its own too.
+
 **Editing:** change `universe/index.html` directly and commit to `main`. GitHub Pages republishes in about a minute. Upload only inside `universe/`, because the CRM's own `index.html` is at the repo root.
 
 The original multi-file source, with tests (43 search checks, 60 browser checks and 14 live-sign-in checks run against a stand-in Supabase), `CONFIGURATION.md`, `GO-LIVE.md` and `TEST-REPORT.md`, is in `Motion-Universe-source.zip`. Ask for it from whoever handed this over.
