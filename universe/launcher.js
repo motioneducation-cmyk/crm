@@ -17,6 +17,7 @@
     ['readiness', 'Readiness Tower', 'https://motioneducation-cmyk.github.io/crm/control-tower/', 'tower', '#5B9BFF', '#1F4FD0'],
     ['infra', 'Infra 360°', 'https://motioneducation-cmyk.github.io/crm/blueprint/', 'blueprint', '#8E7BFF', '#5233C9'],
     ['projects', 'Projects', 'https://motioneducation-cmyk.github.io/crm/universe/projects/', 'projects', '#4FC3FF', '#0A5BD0'],
+    ['connect', 'Connect 360°', 'https://motioneducation-cmyk.github.io/crm/connect/', 'connect', '#3CCB7F', '#0F7A45'],
     ['excellence', 'Motion Excellence', 'https://motioneducation-cmyk.github.io/crm/universe/excellence/', 'trophy', '#5F86D9', '#14254F'],
     ['unidesk', 'Unidesk', 'https://mis.mescray001.com/Tracker', 'unidesk', '#33D1B0', '#0B8C86'],
     ['website', 'Motion Website', 'https://motion.ac.in/', 'flag', '#FF4A50', '#D30812'],

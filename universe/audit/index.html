@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Quarterly Audit</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w192">
+<link rel="apple-touch-icon" href="https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w180">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<style>
+:root{color-scheme:light;--tint:#E8562A;--tint2:#CF4519;--bg:#EEF1F6;--ink:#111318;--ink2:#3A3A3C;--mut:#626B7A;--line:rgba(60,60,67,.14);--line2:rgba(60,60,67,.08);--navy:#16213A;--navy2:#1E3A78;--g:#1B7A35;--gbg:#E6F6EA;--a:#A34A00;--abg:#FFF1DE;--r:#C4000F;--rbg:#FFE9EB;--b:#0058CC;--bbg:#E6F0FF;--nbg:#F1F3F7;--sh:0 1px 2px rgba(16,24,40,.05),0 1px 8px rgba(16,24,40,.05);--sh2:0 10px 30px rgba(20,20,40,.13);--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:-.08px;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid rgba(30,90,200,.45);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100%}
+.side{position:sticky;top:0;height:100vh;background:#F6F7FA;border-right:1px solid #E3E6EC;display:flex;flex-direction:column;padding:16px 12px}
+.brand{display:flex;gap:11px;align-items:center;padding:4px 8px 18px}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(165deg,#FF4A50,#D30812);display:grid;place-items:center;flex:none;box-shadow:var(--sh)}.logo img{height:25px}
+.brand b{display:block;font-size:15.5px;letter-spacing:-.3px}.brand span{font-size:12px;color:var(--mut)}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav button{display:flex;align-items:center;gap:11px;border:0;background:none;text-align:left;padding:11px;border-radius:12px;color:var(--ink2);font-weight:550;transition:background .18s}
+.nav button:hover{background:#fff;box-shadow:var(--sh)}
+.nav button[aria-current=page]{background:var(--navy2);color:#fff;font-weight:650;box-shadow:0 6px 16px rgba(30,58,120,.28)}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cnt{margin-left:auto;font-size:11.5px;background:var(--r);color:#fff;border-radius:10px;padding:1px 7px;font-weight:700}
+.foot{margin-top:auto;font-size:12px;color:var(--mut);padding:10px}
+header.top{position:sticky;top:0;z-index:20;display:flex;gap:10px;align-items:center;padding:12px 24px;background:#F3F5F9;border-bottom:1px solid var(--line2)}
+.top h1{font-size:23px;margin:0;letter-spacing:-.6px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp{flex:1}
+.view{padding:20px 24px 100px;max-width:1440px}
+.mbar{display:none}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{display:none}header.top{padding:10px 16px}.top h1{font-size:20px}.view{padding:14px 16px 110px}
+.mbar{display:flex;position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:12px;right:12px;z-index:30;background:rgba(250,250,252,.97);border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.17);justify-content:space-around;padding:6px 4px}
+.mbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mut);gap:2px;padding:5px 9px;border-radius:16px;font-weight:600;min-height:44px}
+.mbar button[aria-current=page]{color:#fff;background:var(--navy2)}}
+</style>
+<div class="app">
+<aside class="side"><div class="brand"><div class="logo"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE4MDEgMCAyNTAgNDIwIiBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE4MDEgMCkgc2NhbGUoMC45OTYwIDAuOTk3NikiIGQ9Ik0xNDIgMjAwYzAgNSAwIDEwLTEgMTQgMTYgMiAzNSA3IDUzIDIxIDkgOCAxNiAxNyAyMCAyN2wtMjYgMTVjLTQtOC05LTE0LTE1LTE5LTExLTktMjUtMTMtMzYtMTMtMTEgNDktNDMgODktMTAzIDExNXYtMzVjNTQtMjUgNzYtNzEgNzYtMTE2LTI1IDYtNDMgMjctNDYgNTNoLTMyYzAtNDIgNDEtODAgNzMtODQgNC0xIDI5LTcgMzItOSAzNS0xMyA0OC00NCA0Ni04MWwzMS0xNmMxIDggMSAxNyAxIDI3IDAgNTQtMjcgODYtNzMgOTl6TTE0MiAyMDB6TTEzMSA5NWMxNiAwIDI5IDE0IDI5IDMwIDAgMTUtMTMgMjgtMjkgMjgtMTUgMC0yOC0xMy0yOC0yOCAwLTE2IDEzLTMwIDI4LTMwek0xMzEgOTV6TTAgMTM1djI4NGwyNDktMTM1di0yODR6Ii8+PC9zdmc+" alt="Motion"></div><div><b>Quarterly Audit</b><span>Motion Education</span></div></div>
+<nav class="nav" id="nav" aria-label="Main"></nav><div class="foot" id="foot"></div></aside>
+<div><header class="top"><h1 id="ttl">Dashboard</h1><span class="sp"></span><span id="hact" style="display:flex;gap:8px"></span></header>
+<style>
+.card{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:16px 18px}
+.card h2,.slab{font-size:15px;font-weight:700;margin:0 0 12px;letter-spacing:-.2px}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:26px 28px;margin-bottom:16px;color:#fff;background:radial-gradient(420px 260px at 96% -10%,rgba(232,86,42,.75),transparent 70%),linear-gradient(120deg,#16213A,#1E3A78 70%,#2A4E9C)}
+.hero p{margin:0;font-size:15px;opacity:.93}.hero .d{font-size:13.5px;font-weight:600;opacity:.85}.hero h2{font-size:29px;line-height:1.1;font-weight:800;letter-spacing:-.8px;margin:4px 0 6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hero .row{margin-top:16px}
+.btn{border:0;background:#fff;border-radius:20px;padding:9px 16px;font-weight:600;font-size:13.5px;white-space:nowrap;box-shadow:0 0 0 1px var(--line) inset;display:inline-flex;align-items:center;gap:6px;transition:transform .15s var(--ease)}
+.btn:hover{transform:translateY(-1px);background:#F7F8FB}.btn.pri{background:var(--tint2);color:#fff;box-shadow:0 4px 12px rgba(207,69,25,.28)}.btn.pri:hover{background:#B93B12}
+.btn.sm{padding:6px 12px;font-size:12.5px}.btn.dang{color:var(--r)}.btn:disabled{opacity:.5;cursor:default;transform:none}
+.btn.gh{background:rgba(255,255,255,.16);color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.35) inset}
+.ib{border:0;background:none;width:32px;height:32px;border-radius:50%;display:inline-grid;place-items:center;color:var(--mut);flex:none}.ib:hover{background:var(--nbg);color:var(--ink)}.ib.x:hover{background:var(--rbg);color:var(--r)}.ib:disabled{opacity:.25}.ib svg{width:17px;height:17px}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.dk{border:0;display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border-radius:18px;box-shadow:var(--sh);padding:17px 18px;transition:transform .18s var(--ease),box-shadow .18s}.dk:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
+.dk i{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none;background:var(--bbg);color:var(--b)}.dk.a i{background:var(--abg);color:var(--a)}.dk.r i{background:var(--rbg);color:var(--r)}.dk.g i{background:var(--gbg);color:var(--g)}
+.dk b{display:block;font-size:29px;font-weight:800;letter-spacing:-1px;line-height:1.05}.dk span span{font-size:13px;color:var(--mut)}
+.slab{margin:4px 0 10px 2px}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:20px}
+.tile{border:0;text-align:left;background:#fff;border-radius:18px;box-shadow:var(--sh);padding:15px 16px;display:flex;flex-direction:column;gap:7px;transition:transform .18s var(--ease),box-shadow .18s}.tile:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
+.tile>b,.tn{font-size:15px;font-weight:700;letter-spacing:-.25px}.dot{display:inline-block;width:10px;height:10px;border-radius:4px;margin-right:7px;background:var(--c)}
+.m{color:var(--mut);font-size:13px}
+.bar{height:7px;background:#E8ECF2;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;border-radius:5px;background:var(--c,#34A853)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.li{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:11px 6px;border-top:1px solid var(--line2);border-radius:0}.li:first-of-type{border-top:0}button.li:hover{background:#F6F8FC}
+.li>span:nth-child(2){flex:1}.li b{display:block;font-weight:650}
+.dt{width:46px;text-align:center;background:var(--nbg);border-radius:11px;padding:5px 0;flex:none;font-size:11.5px;color:var(--mut);line-height:1.2}.dt b{font-size:17px;color:var(--ink)}
+.cap{display:inline-flex;align-items:center;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:650;white-space:nowrap;background:var(--nbg);color:var(--ink2)}
+.cap.g{background:var(--gbg);color:var(--g)}.cap.a{background:var(--abg);color:var(--a)}.cap.r{background:var(--rbg);color:var(--r)}.cap.b{background:var(--bbg);color:var(--b)}
+.empty{padding:34px 20px;text-align:center;color:var(--mut)}.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}.empty .btn{margin-top:12px}
+.inp{border:0;background:#fff;box-shadow:0 0 0 1px var(--line) inset;border-radius:11px;padding:9px 12px;width:100%;min-height:40px}.inp:focus{outline:0;box-shadow:0 0 0 2px var(--navy2) inset}
+textarea.inp{resize:vertical;min-height:62px;display:block}.inp.need{box-shadow:0 0 0 1.5px var(--r) inset}
+.flt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.flt .inp{width:auto;border-radius:20px;font-weight:550}.flt .q{flex:1 1 200px}
+.tw{padding:0;overflow-x:auto}table{width:100%;border-collapse:collapse}th{font-size:12.5px;color:var(--mut);font-weight:600;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:12px 14px;border-bottom:1px solid var(--line2)}tr[data-a]{cursor:pointer}tr[data-a]:hover td{background:#F6F8FC}
+.seg{display:inline-flex;background:#E6E9F0;border-radius:11px;padding:2px;flex:none}.seg button{border:0;background:none;padding:6px 12px;border-radius:9px;font-weight:600;font-size:12.5px;color:var(--ink2)}.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);color:var(--ink)}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.tabs button{border:0;background:#fff;box-shadow:0 0 0 1px var(--line) inset;border-radius:20px;padding:9px 15px;font-weight:600}.tabs button[aria-pressed=true]{background:var(--navy2);color:#fff;box-shadow:none}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}.lay aside{position:sticky;top:76px;display:grid;gap:12px}
+.big{font-size:46px;font-weight:800;letter-spacing:-2px;line-height:1}.stars{color:#D98200;letter-spacing:1px;font-size:17px}.stars s{color:#CDD3DD;text-decoration:none}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line2);font-size:13px}.kv span{color:var(--mut)}
+.sec{margin-bottom:18px}.sech{display:flex;align-items:center;gap:10px;margin:0 2px 9px;font-size:17px;font-weight:750;letter-spacing:-.3px}
+.ck{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:14px 16px;margin-bottom:9px}.ck.bad{box-shadow:var(--sh),0 0 0 1.5px #F0A3A9 inset}.ck.off{background:#F7F8FA;opacity:.85}
+.ckh{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.ckh>div:first-child{flex:1 1 220px}.ckh b{font-size:15px;font-weight:680}
+.pts{margin:6px 0 0;padding-left:18px;color:var(--ink2);font-size:13.5px}
+.rate{display:flex;align-items:center;gap:4px;margin-top:11px;flex-wrap:wrap}.rate button{border:0;background:none;font-size:27px;line-height:1;width:40px;height:40px;border-radius:12px;color:#C3CAD6;padding:0}.rate button:hover{background:var(--nbg)}.rate button.on{color:#E08A00}
+.rate button.mi{width:auto;font-size:12.5px;font-weight:650;padding:0 12px;height:34px;color:var(--ink2);box-shadow:0 0 0 1px var(--line) inset;margin-right:6px}.rate button.mi.on{background:var(--r);color:#fff}.rate .cap{margin-left:6px}
+.fx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:11px}.fx .w{grid-column:1/-1}
+label.l{display:block;font-size:12.5px;font-weight:600;color:var(--mut)}label.l .inp{margin-top:4px;font-weight:400;color:var(--ink)}
+.ph{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.ph a{position:relative}.ph img{width:62px;height:62px;object-fit:cover;border-radius:10px;display:block}.ph span{position:relative}.ph .ib{position:absolute;top:-8px;right:-8px;background:#fff;box-shadow:var(--sh);width:24px;height:24px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.st{border:0;text-align:left;background:var(--nbg);border-radius:13px;padding:10px 12px;font-size:13px}.st b{display:block;font-weight:650}.st.on{background:var(--gbg)}.st.on .m{color:var(--g)}.st.late{background:var(--rbg)}
+.note{background:var(--abg);color:#7A3700;border-radius:13px;padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13.5px}.note.b{background:var(--bbg);color:#0A3F88}
+.zm{border:0;background:none;padding:0;border-radius:10px}.refs{margin-top:10px}.refs .ph{margin-top:4px!important}.refs .ph img{width:104px;height:104px;object-fit:contain;background:var(--nbg)}
+.zoom{position:fixed;inset:0;z-index:70;background:rgba(10,14,28,.88);display:grid;place-items:center;padding:20px;cursor:zoom-out}.zoom img{max-width:100%;max-height:calc(100vh - 40px);background:#fff;border-radius:10px}
+.tabs [aria-pressed=true] .m{color:inherit;opacity:.8}.dr .card h2{font-size:15px;letter-spacing:-.2px;margin-bottom:8px}a{color:var(--b)}a.btn{color:inherit;text-decoration:none}
+/* editor */
+.ed{padding:0;overflow:hidden;margin-bottom:14px}.edh{display:flex;align-items:center;gap:4px;padding:10px 10px 10px 14px;background:#F6F8FC;border-bottom:1px solid var(--line2)}
+.tx{border:0;background:none;border-radius:9px;padding:7px 9px;width:100%;min-height:36px}.tx:hover{background:rgba(60,80,120,.07)}.tx:focus{outline:0;background:#fff;box-shadow:0 0 0 2px var(--navy2) inset}.edh .tx{font-size:16px;font-weight:700}
+.ec{padding:9px 10px 11px 14px;border-bottom:1px solid var(--line2)}.ec>.r1{display:flex;gap:4px;align-items:center}.ec>.r1 .tx{font-weight:650;flex:1}.ec.off .tx{color:var(--mut)}
+.r2{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:3px 0 0 8px}
+.pt{display:inline-flex;align-items:center;background:var(--nbg);border-radius:10px;padding-left:4px;max-width:100%}.pt .tx{min-height:32px;padding:4px 6px;font-size:13px;field-sizing:content;width:auto;min-width:60px;max-width:min(460px,60vw)}.pt .ib{width:28px;height:28px}
+.add{border:1.5px dashed #B9C2D1;background:none;border-radius:10px;padding:6px 11px;font-weight:600;font-size:12.5px;color:var(--navy2)}.add:hover{background:var(--bbg)}.add.bigr{display:block;width:100%;padding:13px;border-radius:14px;font-size:14px}
+.ed .add.ck1{margin:10px 14px 12px}
+/* drawer */
+.ov{position:fixed;inset:0;background:rgba(12,18,34,.45);z-index:40;display:flex;justify-content:flex-end}.dr{background:var(--bg);width:min(560px,100%);height:100%;overflow:auto;padding:20px 22px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:13px}.dr h2{margin:0;font-size:21px;letter-spacing:-.5px;flex:1}
+.pick{max-height:290px;overflow:auto;background:#fff;border-radius:13px;box-shadow:0 0 0 1px var(--line) inset;padding:5px}.pick label{display:flex;gap:10px;align-items:center;padding:8px 9px;border-radius:9px}.pick label:hover{background:var(--nbg)}.pick input{width:18px;height:18px;accent-color:var(--navy2);flex:none}.pick .m{margin-left:auto;text-align:right}
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 18px;border-radius:14px;z-index:60;display:none;align-items:center;gap:14px;box-shadow:var(--sh2);max-width:92vw}#toast button{border:0;background:none;color:#FFB79E;font-weight:700;padding:4px}
+.ro [data-w]{display:none!important}.ro .rate,.ro .steps{pointer-events:none}
+@media(max-width:1100px){.lay{grid-template-columns:minmax(0,1fr)}.lay aside{position:static;order:-1}}
+@media(max-width:900px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:minmax(0,1fr)}.hero{padding:20px}.hero h2{font-size:24px}#toast{bottom:92px}.inp,.tx,.pt .tx{font-size:16px}}
+@media(max-width:640px){.dk{padding:13px;gap:10px}.dk i{width:36px;height:36px}.dk b{font-size:24px}.fx{grid-template-columns:minmax(0,1fr)}.hide{display:none}
+.stack thead{display:none}.stack tr{display:block;padding:12px 14px;border-bottom:1px solid var(--line)}.stack td{display:inline-block;border:0;padding:2px 8px 2px 0}.stack td:nth-child(2){display:block;font-size:15px}.stack td:empty{display:none}.stack td:first-child{color:var(--mut)}}
+</style>
+<main class="view" id="view"><div class="empty">Loading…</div></main></div></div>
+<nav class="mbar" id="mbar" aria-label="Main"></nav><div id="drawer"></div><div id="toast" role="status"></div>
+<script>
+/* Motion Quarterly Audit: data layer. Data and access rules live in the database (universe/sql/audit.sql); every rule is checked there.
+ * Sign-in is Universe's own: without a session the page goes to ../#open-audit and comes back. Nothing private is in this file.
+ * The app below talks to QA.use('db' | 'user' | 'assets' | 'downloads'), the small interface it was first written for. */
+const QA=(()=>{
+const sb=window.supabase.createClient('https://namzpdkocxmgoxkqjizf.supabase.co','sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'implicit'}});
+const M={types:{},audits:{},lists:{}},subs=[],urls={};let since=0,loaded=false,role=null,busy=false,ready,first=new Promise(r=>ready=r);
+const rpc=async(f,a)=>{const{data,error}=await sb.rpc(f,a);if(error){const e=new Error(error.message);e.code=/fetch|network|load failed|timeout/i.test(error.message)?'unavailable':'denied';throw e}return data};
+const emit=c=>{for(const s of subs)if(s.c===c)s.ok({docs:Object.entries(M[c]).filter(([,x])=>x.d).map(([id,x])=>({id,data:()=>x.d})),metadata:{fromCache:false}})};
+const put=(c,i,r,d)=>{if((M[c][i]?.r??0)>=r)return false;M[c][i]={r,d};return true};
+const stop=(t,m)=>{document.querySelector('#nav').innerHTML=document.querySelector('#mbar').innerHTML='';const b=document.querySelector('#view');b.innerHTML='<div class="card empty"><b></b><span></span><br><a class="btn" href="../">Motion Universe</a></div>';b.querySelector('b').textContent=t;b.querySelector('span').textContent=m};
+async function pull(){if(busy)return;busy=true;try{const d=await rpc('qa_pull',{p_since:since});
+ if(!d.role){if(loaded)location.reload();else stop('You do not have access yet','Quarterly Audit is open to the audit team. Ask the Operations head office team to add your email.');return'no'}
+ const was=role,ch=new Set();role=d.role;since=Math.max(since,d.rev);for(const x of d.docs)if(put(x.c,x.i,x.r,x.x?null:x.d))ch.add(x.c);
+ if(!loaded){loaded=true;ready();['types','audits','lists'].forEach(emit)}else{if(was!==role)return location.reload();ch.forEach(emit)}
+ }catch(e){if(!loaded)for(const s of subs)s.bad(e)}finally{busy=false}}
+const write=async(p,op,d)=>{const[c,i]=p.split('/');try{const r=await rpc('qa_write',{p_col:c,p_id:i,p_op:op,p_data:d??null});if(r&&put(c,i,r.r,r.d))emit(c)}catch(e){if(e.code!=='unavailable')setTimeout(()=>emit(c),0);throw e}};
+const shrink=async f=>{const b=await createImageBitmap(f).catch(()=>{throw new Error('This file is not a photo the browser can open.')}),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.82))};
+const NS={
+ db:{doc:p=>({set:d=>write(p,'set',d),update:d=>write(p,'up',d),delete:()=>write(p,'del')}),collection:c=>({onSnapshot:(ok,bad)=>{subs.push({c,ok,bad});if(loaded)emit(c)}})},
+ user:{canEdit:async()=>role==='admin',can:async()=>role!=='viewer'},
+ assets:{upload:async f=>{const id=crypto.randomUUID(),{error}=await sb.storage.from('qa-photos').upload(id,await shrink(f),{contentType:'image/jpeg'});if(error)throw new Error('The photo did not upload. Please try again.');return{id}}},
+ downloads:{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}}};
+/* photos are private: each one is shown through a link that works for six hours */
+const src=i=>urls[i]&&Date.now()-urls[i].t<18e6?urls[i].u:'';
+async function show(root){const l=[...root.querySelectorAll('img[data-ph]')],n=[...new Set(l.map(x=>x.dataset.ph))].filter(i=>!src(i));
+ if(n.length){const{data}=await sb.storage.from('qa-photos').createSignedUrls(n,21600);for(const x of data||[])if(x.signedUrl)urls[x.path]={u:x.signedUrl,t:Date.now()}}
+ for(const x of l){const u=src(x.dataset.ph);if(u){x.src=u;x.removeAttribute('data-ph')}}}
+async function boot(go){const{data}=await sb.auth.getSession();if(!data?.session?.user)return location.replace('../#open-audit');
+ sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')location.replace('../')});
+ if(await pull()==='no')return;go();setInterval(()=>{if(!document.hidden)pull()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
+/* first-time setup: an admin picks the private setup file; it goes straight to the database and is never on the website */
+async function setup(f,say){const j=JSON.parse(await f.text());if(!Array.isArray(j.docs)||!j.photos)throw new Error('This is not the setup file.');
+ let n=0;const P=Object.entries(j.photos);for(const[id,b]of P){say(`Photos ${++n} of ${P.length}`);const{error}=await sb.storage.from('qa-photos').upload(id,new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'image/jpeg'}),{contentType:'image/jpeg'});if(error&&!/exist|duplicate/i.test(error.message))throw new Error('A photo did not upload: '+error.message)}
+ for(const d of j.docs){say('Saving '+d.i);await rpc('qa_write',{p_col:d.c,p_id:d.i,p_op:'set',p_data:d.d})}location.reload()}
+return{setup,use:async n=>{if(n==='user'||n==='assets')await first;return n==='assets'&&role==='viewer'?null:NS[n]||null},boot,src,show,rpc}})();
+</script>
+<script>
+{
+const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date()),D8=s=>new Date(s+'T00:00:00'),plus=(s,n)=>{const d=D8(s);d.setDate(d.getDate()+n);return iso(d)};
+const days=s=>Math.round((D8(s)-D8(today()))/864e5),isD=s=>/^\d{4}-\d\d-\d\d$/.test(s||'');
+const fmt=s=>isD(s)?D8(s).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'No date';
+const nd=n=>n+(n===1?' day':' days');
+const qOf=s=>{if(!isD(s))return'';const d=D8(s),m=d.getMonth(),y=d.getFullYear(),f=m<3?y-1:y;return`Q${m<3?4:Math.floor(m/3)} FY${f}-${String(f+1).slice(2)}`};
+const I={usr:'<circle cx="12" cy="8" r="3.5"/><path d="M5 19.500a7 7 0 0 1 14 0"/>',link:'<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',dash:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',cal:'<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',fix:'<path d="M12 4 21 19.5H3Z"/><path d="M12 10v4.5M12 17v.1"/>',list:'<path d="m4 7 1.5 1.5L8 6M4 16l1.5 1.5L8 15M11.5 7.5H20M11.5 16.5H20"/>',pin:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.500"/>',star:'<path d="m12 4 2.500 5.200 5.700.800-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.800Z"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',up:'<path d="m6 15 6-6 6 6"/>',dn:'<path d="m6 9 6 6 6-6"/>'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const RT=[['Missing / Not implemented','r'],['Non-compliant','r'],['Major correction required','r'],['Needs improvement','a'],['Acceptable','g'],['Fully compliant','g']];
+const COL=['#E8562A','#2563EB','#C27A0E','#7C3AED','#0B8C6B','#DB2D6C','#0A7BE0','#5B6472'];
+const VIEWS=[['dash','Dashboard','dash'],['audits','Audits','cal'],['actions','Corrective actions','fix'],['centres','Study centres','pin'],['checklists','Checklists','list'],['resources','Resources','link'],['people','People','usr']];const shown=()=>VIEWS.filter(x=>x[0]!=='people'||S.adm);
+const D={types:{},audits:{},lists:{}},S={v:'dash',id:'',t:'',edit:false,f:{},dr:null,ready:false,mem:false,adm:false,ppl:null,late:false};
+let db=null,assets=null;
+
+/* ---- store: every change is a small merge patch, one write at a time per document ---- */
+const Q={},obj=o=>o&&typeof o==='object'&&!Array.isArray(o);
+const merge=(a,b)=>{const o={...(obj(a)?a:{})};for(const k in b)o[k]=obj(b[k])?merge(o[k],b[k]):b[k];return o};
+const split=p=>p.split('/');
+async function pump(p){const q=Q[p];if(!q||q.busy)return;q.busy=true;
+ while(q.l.length){const j=q.l[0];let ok=!db,e;for(let n=0;!ok&&n<6;n++){try{const r=db.doc(p);await(j.k==='set'?r.set(j.d):j.k==='del'?r.delete():r.update(j.d));ok=true}catch(x){e=x;if(!/unavailable|resource_exhausted/.test(x&&x.code))break;await new Promise(z=>setTimeout(z,900*(n+1)))}}
+  q.l.shift();if(!ok)toast(e&&e.code==='quota_exceeded'?'Storage is full. This change was not saved.':'Not saved. You may not have edit access, or the connection dropped.');j.done(ok)}
+ delete Q[p]}
+function send(k,p,d){return new Promise(done=>{const[c,i]=split(p);if(k==='del')delete D[c][i];else D[c][i]=k==='set'?d:merge(D[c][i],d);(Q[p]=Q[p]||{l:[]}).l.push({k,d,done});pump(p)})}
+const nest=(path,v)=>path.reduceRight((a,k)=>({[k]:a}),v);
+/* a binding looks like "types/branding#secs.s1.n" */
+const bset=(b,v)=>{const[p,q]=b.split('#');return send('up',p,nest(q.split('.'),v))};
+const bget=b=>{const[p,q]=b.split('#'),[c,i]=split(p);return q.split('.').reduce((o,k)=>o?.[k],D[c][i])};
+
+/* ---- model ---- */
+const live=m=>Object.entries(m||{}).filter(([,x])=>x&&!x.del).sort((a,b)=>(a[1].o??0)-(b[1].o??0)||a[0].localeCompare(b[0]));
+const allTypes=()=>live(D.types),types=()=>allTypes().filter(([,t])=>!t.later),C=a=>D.lists.centres?.items?.[a.centre]||{},centres=()=>Object.entries(D.lists.centres?.items||{}).filter(([,c])=>!c.del).sort((a,b)=>a[1].n.localeCompare(b[1].n));
+const T=a=>D.types[a.type]||{n:'Deleted type',c:'#888',secs:{}};
+const listOf=a=>a.list||T(a);
+const checks=l=>live(l.secs).flatMap(([si,s])=>live(s.cks).map(([ci,c])=>({si,s,ci,c})));
+const R=(a,ci)=>a.r?.[ci]||{},appl=(a,x)=>R(a,x.ci).app??(x.c.app!==false);
+function score(a,after){const l=listOf(a);let n=0,rated=0;const g={C:[],O:[]};
+ for(const x of checks(l)){if(!appl(a,x))continue;n++;const r=R(a,x.ci);let v=r.v;if(v==null)continue;rated++;if(after&&r.st==='Verified'&&r.rv!=null)v=r.rv;g[x.c.req==='O'?'O':'C'].push(v*20)}
+ const av=z=>z.length?z.reduce((p,q)=>p+q,0)/z.length:null,C=av(g.C),O=av(g.O),w=(l.wt??80)/100;
+ return{n,rated,C,O,w,p:C==null?O:O==null?C:C*w+O*(1-w)}}
+const pc=v=>v==null?'–':(Math.round(v*10)/10)+'%';
+const stars=p=>{if(p==null)return'';const n=Math.round(p/20);return`<span class="stars" role="img" aria-label="${(p/20).toFixed(1)} out of 5 stars">${'★'.repeat(n)}<s>${'★'.repeat(5-n)}</s></span> <span class="m">${(Math.round(p/2)/10)}/5</span>`};
+const low=r=>r.v!=null&&r.v<=3,lack=r=>low(r)&&(!String(r.rem||'').trim()||!String(r.act||'').trim());
+const place=a=>a.centre?(D.lists.centres?.items?.[a.centre]?.n||a.cn||'Study centre'):(a.cn||'Whole department');
+const audits=()=>Object.entries(D.audits).map(([id,a])=>({...a,id})).filter(a=>!S.f.q||qOf(a.date)===S.f.q).sort((x,y)=>(x.date||'').localeCompare(y.date||'')||place(x).localeCompare(place(y)));
+const acts=()=>audits().flatMap(a=>checks(listOf(a)).filter(x=>appl(a,x)&&low(R(a,x.ci))).map(x=>({a,x,r:R(a,x.ci),st:R(a,x.ci).st||'Open'})));
+const aLate=t=>t.st==='Open'&&isD(t.r.due)&&days(t.r.due)<0;
+function stat(a){if(a.status==='Completed')return['Completed','g'];const d=isD(a.date)?days(a.date):null;if(a.status==='In progress')return['In progress','b'];if(d===null)return['No date','a'];return d<0?['Overdue '+nd(-d),'r']:d===0?['Today','a']:['In '+nd(d),'']}
+const missComp=t=>t.r.v===0&&t.x.c.req!=='O';
+
+/* ---- views ---- */
+const pct=(x,n)=>n?Math.round(x/n*100):0;
+const qSel=()=>{const s=new Set([qOf(today()),qOf(plus(today(),92)),...Object.values(D.audits).map(a=>qOf(a.date))].filter(Boolean));const k=q=>q.slice(5)+q[1];return`<select class="inp" id="f-q" data-f="q" aria-label="Quarter"><option value="">All quarters</option>${[...s].sort((a,b)=>k(a).localeCompare(k(b))).map(q=>`<option ${S.f.q===q?'selected':''}>${q}</option>`).join('')}</select>`};
+const sel=(k,l,o)=>`<select class="inp" id="f-${k}" data-f="${k}" aria-label="${l}"><option value="">${l}</option>${o.map(([v,t])=>`<option value="${esc(v)}" ${S.f[k]===v?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+const tOpt=()=>types().map(([i,t])=>[i,t.n]);
+function vDash(){const A=audits(),done=A.filter(a=>a.status==='Completed'),late=A.filter(a=>stat(a)[1]==='r'),X=acts().filter(t=>t.st!=='Verified'),xl=X.filter(aLate),sc=done.map(a=>score(a).p).filter(p=>p!=null),avg=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null;
+ const up=A.filter(a=>a.status!=='Completed').slice(0,6),hot=X.sort((a,b)=>missComp(b)-missComp(a)||aLate(b)-aLate(a)||a.r.v-b.r.v).slice(0,6);
+ const line=!A.length?'No audits are scheduled yet. Pick an audit type, a date and the study centres to begin.':late.length||xl.length?`${late.length} audit${late.length===1?' is':'s are'} overdue and ${xl.length} corrective action${xl.length===1?' is':'s are'} past the due date.`:`${A.length-done.length} audit${A.length-done.length===1?'':'s'} to go. Nothing is overdue.`;
+ if(S.adm&&!allTypes().length)return'<section class="card empty"><b>First-time setup</b>Choose the setup file to load the checklists, study centres and reference images. It is saved only in the private database.<br><button class="btn pri" data-a="setup">Choose setup file</button></section>';
+ return`<section class="hero"><div class="d">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div><h2>${types().length===1?esc(types()[0][1].n)+' audit':'Quarterly audit'}</h2><p>${line}</p><div class="row"><button class="btn pri" data-a="sched" data-w>Schedule audits</button><button class="btn gh" data-a="go" data-v="checklists">Open checklists</button></div></section>
+ <div class="kp">${[['b','cal',done.length+'<small class="m">/'+A.length+'</small>','Audits completed','audits'],[late.length?'r':'g','fix',late.length,'Audits overdue','audits'],[X.length?'a':'g','list',X.length,'Open corrective actions','actions'],['g','star',pc(avg),'Average score','centres']].map(k=>`<button class="dk ${k[0]}" data-a="go" data-v="${k[4]}"><i>${ic(k[1])}</i><span><b>${k[2]}</b><span>${k[3]}</span></span></button>`).join('')}</div>
+ ${types().length<2?'':`<h2 class="slab">Audit types</h2><div class="tg">${types().map(([i,t])=>{const m=A.filter(a=>a.type===i),d=m.filter(a=>a.status==='Completed'),nx=m.find(a=>a.status!=='Completed'),n=checks(t).length;return`<button class="tile" style="--c:${esc(t.c)}" data-a="typeaud" data-t="${i}"><b><span class="dot"></span>${esc(t.n)}</b><span class="m">${nx?'Next: '+fmt(nx.date)+' · '+esc(place(nx)):'No audit scheduled'}</span><span class="bar"><i style="width:${pct(d.length,m.length)}%"></i></span><span class="m">${d.length} of ${m.length} done · ${n} checkpoint${n===1?'':'s'}</span></button>`}).join('')}</div>`}${pocs(A)}
+ <div class="g2"><section class="card"><h2>Next audits</h2>${up.map(aRow).join('')||'<div class="m">Scheduled audits will show here by date.</div>'}</section><section class="card"><h2>Needs attention</h2>${hot.map(xRow).join('')||'<div class="m">Anything rated 0 to 3 stars will show here. Missing compulsory items come first.</div>'}</section></div>`}
+const pocOf=a=>C(a).poc||a.team||'Not assigned';
+function pocs(A){const g={};for(const a of A){const p=pocOf(a);(g[p]=g[p]||[]).push(a)}const k=Object.keys(g).sort();return k.length?`<h2 class="slab">By Ops POC</h2><div class="tg">${k.map(p=>{const d=g[p].filter(a=>a.status==='Completed').length,l=g[p].filter(a=>stat(a)[1]==='r').length;return`<button class="tile" style="--c:#34A853" data-a="pocaud" data-p="${esc(p)}"><b>${esc(p)}</b><span class="bar"><i style="width:${pct(d,g[p].length)}%"></i></span><span class="m">${d} of ${g[p].length} audits done${l?`, ${l} overdue`:''}</span></button>`}).join('')}</div>`:''}
+const aRow=a=>{const s=stat(a),d=isD(a.date)?D8(a.date):null;return`<button class="li" data-a="open" data-id="${a.id}"><span class="dt"><b>${d?d.getDate():'–'}</b>${d?d.toLocaleDateString('en-IN',{month:'short'}):''}</span><span><b>${esc(place(a))}</b><span class="m">${esc(T(a).n)}${a.team?' · '+esc(a.team):''}</span></span><span class="cap ${s[1]}">${s[0]}</span></button>`};
+const xRow=t=>`<button class="li" data-a="open" data-id="${t.a.id}" data-ck="${t.x.ci}"><span class="cap ${RT[t.r.v][1]}">${t.r.v?t.r.v+' ★':'Missing'}</span><span><b>${esc(t.x.c.n)}</b><span class="m">${esc(place(t.a))} · ${esc(T(t.a).n)}${t.r.own?' · '+esc(t.r.own):''}</span></span><span class="cap ${aLate(t)?'r':''}">${isD(t.r.due)?(aLate(t)?'Late '+nd(-days(t.r.due)):'Due '+fmt(t.r.due).replace(/ \d{4}$/,'')):'No due date'}</span></button>`;
+const hit=s=>!S.f.s||s.toLowerCase().includes(S.f.s.toLowerCase());
+const srch=p=>`<input class="inp q" id="f-s" data-f="s" type="search" placeholder="${p}" aria-label="${p}" value="${esc(S.f.s||'')}">`;
+function vAudits(){const l=audits().filter(a=>(!S.f.t||a.type===S.f.t)&&(!S.f.p||pocOf(a)===S.f.p)&&(!S.f.st||(S.f.st==='Overdue'?stat(a)[1]==='r':a.status===S.f.st))&&hit(place(a)+' '+(a.team||'')+' '+T(a).n));
+ return`<div class="flt">${srch('Search centre or team')}${types().length>1?sel('t','All types',tOpt()):''}${sel('p','All Ops POCs',[...new Set(Object.values(D.audits).map(pocOf))].sort().map(p=>[p,p]))}${sel('st','All statuses',[['Scheduled','Scheduled'],['Overdue','Overdue'],['In progress','In progress'],['Completed','Completed']])}${qSel()}</div>
+ <div class="card tw">${l.length?`<table class="stack"><thead><tr><th>Date</th><th>Study centre / department</th><th>Audit</th><th>Team</th><th>Rated</th><th>Score</th><th>Status</th></tr></thead><tbody>${l.map(a=>{const s=stat(a),k=score(a);return`<tr data-a="open" data-id="${a.id}" tabindex="0"><td>${fmt(a.date)}</td><td><b>${esc(place(a))}</b></td><td><span class="dot" style="--c:${esc(T(a).c)}"></span>${esc(T(a).n)}</td><td>${esc(a.team||'')}</td><td>${k.rated}/${k.n}</td><td><b>${k.rated?pc(k.p):''}</b></td><td><span class="cap ${s[1]}">${s[0]}</span></td></tr>`}).join('')}</tbody></table>`:`<div class="empty"><b>${Object.keys(D.audits).length?'No audits match these filters':'No audits yet'}</b>${Object.keys(D.audits).length?'Clear a filter to see more.':'Schedule one audit, or many study centres together.'}<br><button class="btn pri" data-a="sched" data-w>Schedule audits</button></div>`}</div>`}
+function vActions(){const l=acts().filter(t=>(!S.f.t||t.a.type===S.f.t)&&(!S.f.as||(S.f.as==='Late'?aLate(t):t.st===S.f.as))&&hit([t.x.c.n,place(t.a),t.r.own,t.r.act].join(' '))).sort((a,b)=>(a.st==='Verified')-(b.st==='Verified')||missComp(b)-missComp(a)||(a.r.due||'9').localeCompare(b.r.due||'9'));
+ return`<div class="flt">${srch('Search point, centre or owner')}${types().length>1?sel('t','All types',tOpt()):''}${sel('as','All statuses',[['Open','Open'],['Late','Past due date'],['Fixed','Fixed, to verify'],['Verified','Verified']])}${qSel()}${l.length?'<button class="btn" data-a="csvx">Export CSV</button>':''}</div>
+ ${l.map(t=>`<article class="ck"><div class="ckh"><div><b>${esc(t.x.c.n)}</b><div class="m"><button class="btn sm" style="margin:5px 6px 0 0" data-a="open" data-id="${t.a.id}" data-ck="${t.x.ci}">${esc(place(t.a))} · ${esc(T(t.a).n)}</button>${fmt(t.a.date)}</div></div><span class="cap ${RT[t.r.v][1]}">${RT[t.r.v][0]}</span>${missComp(t)?'<span class="cap r">Compulsory</span>':''}${aLate(t)?`<span class="cap r">Late ${nd(-days(t.r.due))}</span>`:''}</div>${fixF(t.a,t.x,t.r,true)}</article>`).join('')||'<div class="card empty"><b>No corrective actions</b>When a checkpoint is rated 0 to 3 stars in an audit, it appears here with its owner and due date.</div>'}`}
+const fixF=(a,x,r,full)=>{const b=`audits/${a.id}#r.${x.ci}.`,i=(full?'x':'c')+a.id+x.ci,need=k=>!String(r[k]||'').trim()?' need':'';
+ return`<div class="fx"><label class="l">Remarks (required)<textarea class="inp${need('rem')}" id="${i}rem" data-b="${b}rem">${esc(r.rem||'')}</textarea></label><label class="l">Corrective action (required)<textarea class="inp${need('act')}" id="${i}act" data-b="${b}act">${esc(r.act||'')}</textarea></label><label class="l">Action owner<input class="inp" list="ppl" id="${i}own" data-b="${b}own" value="${esc(r.own||'')}"></label><label class="l">Fix by (rework takes 2 to 7 days)<input class="inp" type="date" id="${i}due" data-b="${b}due" value="${esc(r.due||'')}"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn sm" data-a="brief" data-id="${a.id}" data-c="${x.ci}">Copy branding request</button><a class="btn sm" href="https://motioneducation-cmyk.github.io/crm/" target="_blank" rel="noopener">Open Ticketing 360</a><input class="inp" style="width:170px" id="${i}tk" data-b="${b}tk" value="${esc(r.tk||'')}" placeholder="Ticket no. (BR-0000)" aria-label="Branding ticket number"></div>
+ <div class="row" style="margin-top:10px"><span class="seg" data-w>${['Open','Fixed','Verified'].map(s=>`<button data-a="ast" data-id="${a.id}" data-c="${x.ci}" data-s="${s}" aria-pressed="${(r.st||'Open')===s}">${s}</button>`).join('')}</span>${r.st==='Verified'?`<label class="m">Rating after rework <select class="inp" style="width:auto" id="${i}rv" data-b="${b}rv" data-n>${RT.map((t,n)=>`<option value="${n}" ${r.rv===n?'selected':''}>${n} ★ ${t[0]}</option>`).reverse().join('')}</select></label>`:''}</div>`};
+const photos=(ids,b,label)=>{const l=(ids||[]).filter(i=>/^[\w.-]+$/.test(i));return l.length||assets?`<div class="ph" style="margin-top:9px">${l.map(i=>`<span><button class="zm" data-a="zoom" data-i="${i}" aria-label="Open ${label}"><img ${QA.src(i)?`src="${esc(QA.src(i))}"`:`data-ph="${i}"`} alt="${label}"></button>${b?`<button class="ib x" data-a="phx" data-b="${b}" data-i="${i}" aria-label="Remove photo" data-w>${ic('x')}</button>`:''}</span>`).join('')}${assets&&b?`<button class="add" data-a="ph" data-b="${b}" data-w>+ ${label}</button>`:''}</div>`:''};
+function vAudit(){const a=D.audits[S.id]&&{...D.audits[S.id],id:S.id};if(!a)return'<div class="card empty"><b>This audit is not available</b>It may have been deleted.<br><button class="btn" data-a="go" data-v="audits">Back to audits</button></div>';
+ const t=T(a),l=listOf(a),k=score(a),k2=score(a,1),lock=a.status==='Completed',cs=checks(l),un=k.n-k.rated,miss=cs.filter(x=>appl(a,x)&&lack(R(a,x.ci))).length,s=stat(a),b=`audits/${a.id}#`;
+ const newer=a.list&&!lock?checks(t).filter(x=>!a.list.secs?.[x.si]?.cks?.[x.ci]).length:0;let prev=null;
+ const st=live(t.steps).map(([i,z])=>{const on=a.steps?.[i],due=!on&&z.d&&prev?plus(prev,+z.d):'';prev=on||null;return`<button class="st ${on?'on':due&&days(due)<0?'late':''}" data-a="step" data-i="${i}" aria-pressed="${!!on}" ${lock?'disabled':''}><b>${on?'✓ ':''}${esc(z.n)}</b><span class="m">${on?fmt(on):due?'Due by '+fmt(due):z.d?nd(+z.d):'Tap when done'}</span></button>`}).join('');
+ return`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-a="go" data-v="audits">‹ Audits</button><span class="cap ${s[1]}">${s[0]}</span><span class="m">${esc(t.n)} · ${fmt(a.date)} · ${qOf(a.date)}${a.team?' · '+esc(a.team):''}</span><span class="sp"></span><button class="btn sm" data-a="aedit" data-w>Edit details</button>${lock?'':`<button class="btn sm" data-a="pts" data-w>${S.edit?'Done editing':'Add or remove points'}</button>`}<button class="btn sm" data-a="csva">Export CSV</button></div>
+ <div class="lay"><div>${S.edit&&!lock?`<div class="note b">Changes here apply to this audit only. To change every future audit, use Checklists.</div>${tree(`audits/${a.id}#list.`,a.list)}`:`
+ ${newer?`<div class="note b"><span>The checklist has ${newer} new checkpoint${newer===1?'':'s'} since this audit started.</span><button class="btn sm" data-a="pull" data-w>Add to this audit</button></div>`:''}
+ ${st?`<section class="card" style="margin-bottom:16px"><h2>Process</h2><div class="steps">${st}</div><label class="l" style="margin-top:11px">Audit video link<input class="inp" id="vid" data-b="${b}video" placeholder="https://" inputmode="url" value="${esc(a.video||'')}"></label>${/^https:\/\//.test(a.video||'')?`<a class="btn sm" style="margin-top:8px;text-decoration:none" href="${esc(a.video)}" target="_blank" rel="noopener">Open video</a>`:''}</section>`:''}
+ ${live(l.secs).map(([si,sec])=>`<section class="sec"><h2 class="sech">${esc(sec.n)}</h2>${live(sec.cks).map(([ci,c])=>ckCard(a,{si,s:sec,ci,c},lock)).join('')||'<div class="m">No checkpoints in this section.</div>'}</section>`).join('')||'<div class="card empty"><b>This checklist is empty</b>Use “Add or remove points” to build it.</div>'}
+ <section class="card"><label class="l">Overall remarks<textarea class="inp" id="ovr" data-b="${b}remark">${esc(a.remark||'')}</textarea></label></section>`}</div>
+ <aside><section class="card"><h2>${esc(place(a))}</h2><div class="big">${pc(k.p)}</div>${stars(k.p)}<div class="m" style="margin:4px 0 10px">${lock?'Final score':un?`So far: ${k.rated} of ${k.n} rated`:'All checkpoints rated'}</div><div class="bar" style="--c:var(--navy2);margin-bottom:10px"><i style="width:${pct(k.rated,k.n)}%"></i></div>
+ <div class="kv"><span>Compulsory (${k.O==null?100:Math.round(k.w*100)}%)</span><b>${pc(k.C)}</b></div><div class="kv"><span>Optional (${k.O==null?0:k.C==null?100:Math.round((1-k.w)*100)}%)</span><b>${pc(k.O)}</b></div>${k2.p!==k.p?`<div class="kv"><span>After rework</span><b>${pc(k2.p)}</b></div>`:''}
+ <div style="margin-top:12px" class="row">${lock?`<button class="btn pri" data-a="rep" data-w>Repeat next quarter</button><button class="btn" data-a="reopen" data-w>Reopen</button>`:`<button class="btn pri" data-a="fin" data-w>Complete audit</button>`}</div>${!lock&&(un||miss)?`<div class="m" style="margin-top:9px">${[un?un+' still to rate':'',miss?miss+' need remarks and a corrective action':''].filter(Boolean).join(', ')}.</div>`:''}</section>${a.centre?`<section class="card"><h2>Centre details</h2>${cinfo(C(a))}<div class="row" style="margin-top:10px"><button class="btn sm" data-a="askv">Copy video request</button><button class="btn sm" data-a="rpt">Copy report</button></div></section>`:''}</aside></div>`}
+const cinfo=c=>[['Ops POC',c.poc],['CSM',c.csm],['Director',c.dir],['Location',[c.city,c.s].filter(Boolean).join(', ')],['Centre email',c.mail]].filter(z=>z[1]).map(z=>`<div class="kv"><span>${z[0]}</span><b style="text-align:right;overflow-wrap:anywhere">${esc(z[1])}</b></div>`).join('')+(/^https:\/\//.test(c.infra||'')?`<div class="kv"><span>Infra file</span><a href="${esc(c.infra)}" target="_blank" rel="noopener">Open</a></div>`:'');
+function ckCard(a,x,lock){const{c,ci}=x,r=R(a,ci),on=appl(a,x),b=`audits/${a.id}#r.${ci}.`,p=live(c.pts);
+ return`<article class="ck ${on?low(r)?'bad':'':'off'}" id="k-${ci}"><div class="ckh"><div><b>${esc(c.n)}</b> <span class="cap ${c.req==='O'?'':'b'}">${c.req==='O'?'Optional':'Compulsory'}</span>${p.length?`<ul class="pts">${p.map(([,z])=>`<li>${esc(z.n)}</li>`).join('')}</ul>`:''}${c.det?`<div class="m" style="margin-top:4px">Specification: ${esc(c.det)}</div>`:''}</div>${lock?on?'':'<span class="cap">Not applicable</span>':`<span class="m" data-w>Applicable</span><span class="seg" data-w><button data-a="app" data-c="${ci}" data-y="1" aria-pressed="${on}">Yes</button><button data-a="app" data-c="${ci}" data-y="" aria-pressed="${!on}">No</button></span>`}</div>
+ ${c.ref?.length?`<div class="refs"><span class="m">Reference design (sample from another centre)</span>${photos(c.ref,'','Reference image')}</div>`:''}
+ ${!on?'':`<div class="rate" role="group" aria-label="Compliance rating"><button class="mi ${r.v===0?'on':''}" data-a="rate" data-c="${ci}" data-r="0" aria-pressed="${r.v===0}" ${lock?'disabled':''}>Missing</button>${[1,2,3,4,5].map(n=>`<button class="${r.v>=n?'on':''}" data-a="rate" data-c="${ci}" data-r="${n}" aria-label="${n} star: ${RT[n][0]}" title="${RT[n][0]}" aria-pressed="${r.v===n}" ${lock?'disabled':''}>★</button>`).join('')}${r.v!=null?`<span class="cap ${RT[r.v][1]}">${RT[r.v][0]} · ${r.v*20}%</span>`:'<span class="m">Not rated</span>'}</div>
+ ${r.v==null?'':low(r)?fixF(a,x,r):`<label class="l" style="margin-top:10px">Remarks (optional)<input class="inp" id="c${ci}rem" data-b="${b}rem" value="${esc(r.rem||'')}"></label>`}${r.v==null?'':photos(r.ph,b+'ph','Photo proof')}`}</article>`}
+function vCentres(){const I=!S.f.ina,l=centres().filter(([,c])=>(I?c.a!==false:true)&&(!S.f.sta||c.s===S.f.sta)&&hit([c.n,c.s,c.code,c.poc,c.csm,c.city].join(' '))),A=audits(),X=acts(),ss=[...new Set(centres().map(([,c])=>c.s).filter(Boolean))].sort();
+ return`<div class="flt">${srch('Search centre, state or code')}${sel('sta','All states',ss.map(s=>[s,s]))}${qSel()}<button class="btn" data-a="ina" aria-pressed="${!I}">${I?'Show inactive':'Hide inactive'}</button></div><p class="m">${l.length} centres, A to Z. The score is from the latest completed audit.</p>
+ <div class="tg">${l.map(([i,c])=>{const m=A.filter(a=>a.centre===i),d=m.filter(a=>a.status==='Completed').pop(),o=X.filter(t=>t.a.centre===i&&t.st!=='Verified').length,k=d&&score(d,1).p;return`<button class="tile" data-a="cen" data-i="${i}"><span class="m">${esc([c.code,c.t==='SIP'?'SIP':'',c.a===false?'Inactive':''].filter(Boolean).join(' · '))||'No code'}</span><b>${esc(c.n)}</b><span class="m">${esc([c.s,c.poc].filter(Boolean).join(' · '))}</span><span class="row">${d?`<b>${pc(k)}</b>${stars(k)}`:`<span class="cap">${m.length?'Audit scheduled':'Not audited'}</span>`}${o?`<span class="cap a">${o} open</span>`:''}</span></button>`}).join('')||'<div class="empty">No centres match.</div>'}</div>`}
+
+function vRes(){const g={};for(const[i,x]of live(D.lists.resources?.items))(g[x.g||'Other']=g[x.g||'Other']||[]).push([i,x]);return`<p class="m">Source files and apps behind the branding audit. Drive files open only for people who have access to them.</p><div class="g2">${Object.entries(g).map(([k,l])=>`<section class="card"><h2>${esc(k)}</h2>${l.map(([i,x])=>`<div class="li"><span></span><span><a href="${/^https:\/\//.test(x.u)?esc(x.u):'#resources'}" target="_blank" rel="noopener"><b>${esc(x.n)}</b></a><span class="m">${esc(x.d||'')}</span></span>${S.adm?xb('lists/resources#items.'+i,'link'):''}</div>`).join('')}</section>`).join('')||'<div class="card empty">No links yet.</div>'}</div>${S.adm?`<section class="card" style="margin-top:14px"><h2>Add a link</h2><div class="fx" style="margin:0"><label class="l">Name<input class="inp" id="rn"></label><label class="l">Link<input class="inp" id="ru" placeholder="https://" inputmode="url"></label></div><button class="btn pri" style="margin-top:10px" data-a="radd">Add link</button></section>`:''}`}
+
+/* ---- people: who can open this app ---- */
+const ROLES={admin:['Admin','Everything, and can add people'],auditor:['Auditor','Plans and rates audits'],viewer:['Viewer','Can look, cannot change']};
+const loadP=()=>QA.rpc('qa_people').then(p=>{S.ppl=p;if(S.v==='people')render()},e=>toast(e.message));
+function vPeople(){if(!S.adm)return'<div class="card empty"><b>Only admins can open this page</b></div>';if(!S.ppl){loadP();return'<div class="empty">Loading…</div>'}
+ const rs=(r,e)=>`<select class="inp" style="width:auto" ${e?`data-pe="${esc(e)}"`:'id="p-r"'} aria-label="Role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===r?'selected':''}>${v[0]}</option>`).join('')}</select>`;
+ return`<section class="card" style="margin-bottom:14px"><h2>Give access</h2><div class="row"><input class="inp" style="flex:1 1 240px;width:auto" id="p-e" type="email" placeholder="name@motion.ac.in" aria-label="Email">${rs('auditor')}<button class="btn pri" data-a="padd">Add</button></div><p class="m" style="margin:10px 0 0">${Object.values(ROLES).map(v=>`${v[0]}: ${v[1].toLowerCase()}`).join('. ')}.</p></section>
+ <div class="g2"><section class="card"><h2>Added here</h2>${S.ppl.members.map(m=>`<div class="li"><span></span><span><b style="overflow-wrap:anywhere">${esc(m.email)}</b></span>${rs(m.role,m.email)}<button class="ib x" data-a="prm" data-e="${esc(m.email)}" aria-label="Remove ${esc(m.email)}">${ic('x')}</button></div>`).join('')||'<div class="m">Nobody yet.</div>'}</section>
+ <section class="card"><h2>From the Stakeholder Directory</h2><p class="m" style="margin:-6px 0 6px">The Operations team can audit and management can view, without being added. Super Admins of the Readiness Tower are admins.</p>${S.ppl.auto.map(m=>`<div class="li"><span></span><span><b>${esc(m.name)}</b><span class="m" style="overflow-wrap:anywhere">${esc(m.email)}</span></span><span class="cap">${ROLES[m.role][0]}</span></div>`).join('')||'<div class="m">Nobody.</div>'}</section></div>`}
+const pset=async(e,r,m)=>{try{await QA.rpc('qa_member_set',{p_email:e,p_role:r});S.ppl=await QA.rpc('qa_people');render(true);toast(m)}catch(x){toast(x.message)}};
+
+/* ---- checklist editor: same tree for a master checklist and for one audit ---- */
+const mv=(b,i,n)=>`<button class="ib hide" data-a="mv" data-b="${b}" data-d="-1" ${i?'':'disabled'} aria-label="Move up">${ic('up')}</button><button class="ib hide" data-a="mv" data-b="${b}" data-d="1" ${i<n-1?'':'disabled'} aria-label="Move down">${ic('dn')}</button>`;
+const xb=(b,w)=>`<button class="ib x" data-a="rm" data-b="${b}" data-n="${w}" aria-label="Remove ${w}" title="Remove ${w}">${ic('x')}</button>`;
+const tx=(b,v,p)=>`<input class="tx" id="e${b.replace(/[^\w]/g,'-')}" data-b="${b}" value="${esc(v||'')}" placeholder="${p}" aria-label="${p}">`;
+function tree(pre,l){const s=live(l?.secs);return s.map(([si,x],i)=>{const sb=`${pre}secs.${si}`,c=live(x.cks);return`<section class="card ed"><div class="edh">${tx(sb+'.n',x.n,'Section name')}<span class="m hide" style="white-space:nowrap">${c.length} checkpoints</span>${mv(sb,i,s.length)}${xb(sb,'section')}</div>
+ ${c.map(([ci,k],j)=>{const cb=`${sb}.cks.${ci}`;return`<div class="ec ${k.app===false?'off':''}"><div class="r1">${tx(cb+'.n',k.n,'Checkpoint name')}${mv(cb,j,c.length)}${xb(cb,'checkpoint')}</div>
+ <div class="r2">${live(k.pts).map(([pi,p])=>`<span class="pt">${tx(`${cb}.pts.${pi}.n`,p.n,'Point')}${xb(`${cb}.pts.${pi}`,'point')}</span>`).join('')}<button class="add" data-a="new" data-b="${cb}.pts">+ Point</button></div>
+ <div class="r2" style="margin-top:6px"><span class="seg"><button data-a="set" data-b="${cb}.req" data-s="C" aria-pressed="${k.req!=='O'}">Compulsory</button><button data-a="set" data-b="${cb}.req" data-s="O" aria-pressed="${k.req==='O'}">Optional</button></span><button class="btn sm" data-a="tog" data-b="${cb}.app" aria-pressed="${k.app!==false}">${k.app===false?'Not applicable by default':'Applicable'}</button><span style="flex:1 1 200px">${tx(cb+'.det',k.det,'Specification: material, colour codes')}</span></div><div style="padding-left:8px">${photos(k.ref,cb+'.ref','Reference image')}</div></div>`}).join('')}<button class="add ck1" data-a="new" data-b="${sb}.cks">+ Checkpoint</button></section>`}).join('')+`<button class="add bigr" data-a="new" data-b="${pre}secs">+ Section</button>`}
+function vLists(){const L=allTypes();if(!D.types[S.t]||D.types[S.t].del)S.t=L[0]?.[0]||'';const t=D.types[S.t],b=`types/${S.t}#`,st=live(t?.steps);
+ return`${S.adm?'':'<div class="note">You can view the checklists. Only admins can change them.</div>'}<div class="tabs">${L.map(([i,x])=>`<button data-a="tab" data-t="${i}" aria-pressed="${i===S.t}">${esc(x.n)}${x.later?' <span class="m">later</span>':''}</button>`).join('')}${S.adm?'<button data-a="ntype">+ Audit type</button>':''}<button data-a="go" data-v="resources">Resources</button>${S.adm?'<button data-a="go" data-v="people">People</button>':''}</div>
+ ${!t?'<div class="card empty"><b>No checklists yet</b>Add an audit type to begin.</div>':!S.adm?live(t.secs).map(([,s])=>`<section class="card" style="margin-bottom:12px"><h2>${esc(s.n)}</h2>${live(s.cks).map(([,c])=>`<div class="kv"><span style="color:var(--ink)"><b>${esc(c.n)}</b> ${live(c.pts).map(([,p])=>esc(p.n)).join(', ')}</span><span class="cap">${c.req==='O'?'Optional':'Compulsory'}</span></div>`).join('')}</section>`).join(''):`
+ ${t.later?`<div class="note b"><span>${esc(t.n)} is not in use yet, so it does not show in audits or on the dashboard. Finish its checkpoints, then start using it.</span><button class="btn sm" data-a="later">Start using</button></div>`:''}${t.draft?`<div class="note"><span>These points are a first draft. Please check them before the first audit.</span><button class="btn sm" data-a="okd">Checked</button></div>`:''}
+ <section class="card" style="margin-bottom:14px"><div class="fx" style="margin:0;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"><label class="l">Audit type name<input class="inp" id="tn" data-b="${b}n" value="${esc(t.n)}"></label><label class="l">Audited per<select class="inp" id="tp" data-b="${b}per"><option value="centre" ${t.per==='centre'?'selected':''}>Study centre</option><option value="dept" ${t.per!=='centre'?'selected':''}>Department</option></select></label><label class="l">Compulsory weightage (%)<input class="inp" id="tw" type="number" min="0" max="100" data-n data-b="${b}wt" value="${esc(t.wt??80)}"></label></div>
+ <div class="row" style="margin-top:12px"><span class="m">Optional gets the remaining ${100-(t.wt??80)}%. With no optional items, compulsory counts for 100%.</span><span class="sp"></span>${t.later?'':'<button class="btn sm" data-a="later">Pause this audit type</button>'}<button class="btn sm dang" data-a="rm" data-b="types/${S.t}#" data-n="audit type">Remove audit type</button></div>
+ <h2 style="margin:16px 0 8px">Process steps</h2><div class="r2" style="padding:0">${st.map(([i,z])=>`<span class="pt">${tx(`${b}steps.${i}.n`,z.n,'Step')}<input class="tx" style="width:62px;min-width:0" type="number" min="0" id="sd${i}" data-n data-b="${b}steps.${i}.d" value="${esc(z.d||'')}" placeholder="days" aria-label="Days allowed">${xb(`${b}steps.${i}`,'step')}</span>`).join('')}<button class="add" data-a="new" data-b="${b}steps">+ Step</button></div></section>${live(t.sug).length?`<section class="card" style="margin-bottom:14px"><h2>Suggested from Infra 360 standards</h2><p class="m" style="margin:-6px 0 6px">These are HO standards that are not in the branding sheet. Add only what you want audited.</p>${live(t.sug).map(([i,g])=>`<div class="li"><span></span><span><b>${esc(g.n)}</b><span class="m">${esc(g.det)}</span></span><button class="btn sm" data-a="sug" data-i="${i}">Add</button><button class="ib x" data-a="sugx" data-i="${i}" aria-label="Dismiss">${ic('x')}</button></div>`).join('')}</section>`:''}${tree(b,t)}`}`}
+
+/* ---- drawer ---- */
+function drawer(){const d=S.dr,el=$('#drawer');if(!d){el.innerHTML='';return}let h='';const head=t=>`<div class="row"><h2>${t}</h2><button class="ib" data-a="close" aria-label="Close">${ic('x')}</button></div>`;
+ if(d.k==='sched'){const t=D.types[d.t],cen=t?.per==='centre'||d.pick;h=head('Schedule audits')+`<label class="l">Audit type<select class="inp" id="d-t" data-d="t">${types().map(([i,x])=>`<option value="${i}" ${i===d.t?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label><div class="fx" style="margin:0"><label class="l">Audit date<input class="inp" type="date" id="d-date" data-d="date" value="${esc(d.date)}"></label><label class="l">Audit team<input class="inp" id="d-team" data-d="team" value="${esc(d.team)}" placeholder="Names"></label></div>
+ ${t?.per==='centre'?'':`<div class="seg"><button data-a="dpick" data-y="" aria-pressed="${!d.pick}">Whole department</button><button data-a="dpick" data-y="1" aria-pressed="${!!d.pick}">Study centres</button></div>`}
+ ${cen?`<label class="row"><input type="checkbox" id="d-own" style="width:18px;height:18px" ${d.own?'checked':''}> Assign each centre to its Ops POC</label><label class="l">Audits per day (leave empty to use one date for all; Sundays are skipped)<input class="inp" type="number" min="1" id="d-per" data-d="per" value="${esc(d.per)}"></label><div class="row" style="flex-wrap:nowrap"><input class="inp" type="search" id="d-s" placeholder="Search centre or state" aria-label="Search centre or state"><select class="inp" id="d-p" aria-label="Ops POC"><option value="">All Ops POCs</option>${[...new Set(centres().filter(([,c])=>c.a!==false).map(([,c])=>c.poc).filter(Boolean))].sort().map(p=>`<option>${esc(p)}</option>`).join('')}</select></div><div class="row"><b id="d-c">${d.c.length} selected</b><span class="sp"></span><button class="btn sm" data-a="dall">Select shown</button><button class="btn sm" data-a="dnone">Clear</button></div><div class="pick">${centres().filter(([,c])=>c.a!==false).map(([i,c])=>`<label data-x="${esc((c.n+' '+(c.s||'')).toLowerCase())}" data-p="${esc(c.poc||'')}"><input type="checkbox" data-cen="${i}" ${d.c.includes(i)?'checked':''}>${esc(c.n)}<span class="m">${esc(c.s||'')}</span></label>`).join('')}</div>`:''}<button class="btn pri" style="justify-content:center;padding:13px" id="d-go" data-a="dsave">Schedule</button>`}
+ if(d.k==='aedit'){const a=D.audits[S.id];if(!a){S.dr=null;return drawer()}h=head('Audit details')+`<label class="l">Audit date<input class="inp" type="date" id="d-date" data-d="date" value="${esc(d.date)}"></label><label class="l">Audit team<input class="inp" id="d-team" data-d="team" value="${esc(d.team)}"></label><button class="btn pri" style="justify-content:center" data-a="asave">Save</button><button class="btn dang" style="justify-content:center" data-a="adel">${d.sure?'Tap again to delete this audit and its ratings':'Delete audit'}</button>`}
+ if(d.k==='cen'){const c=D.lists.centres?.items?.[d.i]||{},m=Object.entries(D.audits).map(([id,a])=>({...a,id})).filter(a=>a.centre===d.i).sort((x,y)=>(y.date||'').localeCompare(x.date||'')),b=`lists/centres#items.${d.i}.`;h=head(esc(c.n||'New centre'))+(S.adm?`<div class="fx" style="margin:0"><label class="l">Name<input class="inp" id="d-n" data-b="${b}n" value="${esc(c.n||'')}"></label><label class="l">State<input class="inp" id="d-st" data-b="${b}s" value="${esc(c.s||'')}"></label><label class="l">Code<input class="inp" id="d-cd" data-b="${b}code" value="${esc(c.code||'')}"></label></div>`:`<div class="m">${esc(c.s||'')}</div>`)+`<section class="card">${cinfo(c)||'<div class="m">No contacts on record.</div>'}</section><div class="row"><button class="btn pri" data-a="sched" data-c="${d.i}" data-w>Schedule audit</button>${S.adm?`<button class="btn" data-a="cact">${c.a===false?'Mark active':'Mark inactive'}</button><button class="btn dang" data-a="crm">Remove</button>`:''}</div><section class="card"><h2>Audit history</h2>${m.map(aRow).join('')||'<div class="m">No audits for this centre yet.</div>'}</section>`}
+ if(d.k==='txt')h=head('Copy this text')+`<textarea class="inp" id="d-x" style="min-height:60vh" readonly>${esc(d.v)}</textarea>`;
+ el.innerHTML=`<div class="ov" data-a="bg"><div class="dr" role="dialog" aria-modal="true">${h}</div></div>`}
+let tt;function toast(m,undo){const t=$('#toast');t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();t.style.display='none'};t.append(b)}t.style.display='flex';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',undo?7000:3200)}
+
+/* ---- render: never redraws a field while someone types, or a button between press and release ---- */
+let dirty=false,down=false;
+const ppl=()=>{const a=cur(),c=a?C(a):{};return[...new Set([c.poc,c.csm,c.dir,...(D.lists.people?.names||[])].filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')};
+const typing=()=>{const e=document.activeElement;return e&&e.matches('input:not([type=checkbox]),textarea')&&(e.closest('#view')||e.closest('#drawer'))};
+function render(force){if(!force&&(down||typing())){dirty=true;return}dirty=false;const e=document.activeElement,fid=e?.id,ss=e?.selectionStart,se=e?.selectionEnd;
+ const cur=S.v==='audit'?'audits':S.v,n=acts().filter(aLate).length;
+ $('#nav').innerHTML=shown().map(([v,l,i])=>`<button data-a="go" data-v="${v}" ${v===cur?'aria-current="page"':''}>${ic(i)}<span>${l}</span>${v==='actions'&&n?`<span class="cnt" title="Past the due date">${n}</span>`:''}</button>`).join('');
+ $('#mbar').innerHTML=VIEWS.slice(0,5).map(([v,l,i])=>`<button data-a="go" data-v="${v}" ${v===cur?'aria-current="page"':''}>${ic(i)}${{actions:'Actions',centres:'Centres'}[v]||l}</button>`).join('');
+ $('#ttl').textContent=S.v==='audit'?(D.audits[S.id]?place(D.audits[S.id]):'Audit'):VIEWS.find(x=>x[0]===S.v)[1];
+ $('#hact').innerHTML=S.v==='audits'?'<button class="btn pri" data-a="sched" data-w>+ Schedule</button>':S.v==='centres'&&S.adm?'<button class="btn pri" data-a="cnew">+ Centre</button>':'';
+ $('#foot').textContent=S.mem?'':'Saved automatically for everyone with access.';
+ $('#view').innerHTML=`<datalist id="ppl">${S.ready?ppl():''}</datalist>`+(S.mem?'<div class="note">Saving is not available. Please open the app again.</div>':S.late?'<div class="note">The saved data is taking long to load. What you see may be out of date.</div>':'')+(!S.ready?'<div class="empty">Loading…</div>':({dash:vDash,audits:vAudits,audit:vAudit,actions:vActions,centres:vCentres,checklists:vLists,resources:vRes,people:vPeople})[S.v]());
+ QA.show($('#view'));
+ if(document.body.classList.contains('ro'))document.querySelectorAll('#view [data-b]').forEach(x=>{if('value' in x)x.disabled=true});
+ if(fid&&!S.dr){const z=document.getElementById(fid);if(z){z.focus({preventScroll:true});try{if(ss!=null)z.setSelectionRange(ss,se)}catch(_){}}}}
+function go(v,id,quiet){flush();S.v=v;S.id=id||'';S.edit=false;const h='#'+(v==='audit'?'audit-'+id:v);if(!quiet&&location.hash!==h)location.hash=h;render(true);scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);if(h.startsWith('audit-')){if(S.v!=='audit'||S.id!==h.slice(6))go('audit',h.slice(6),1)}else{const v=VIEWS.some(x=>x[0]===h)?h:'dash';if(v!==S.v)go(v,'',1)}}
+
+/* ---- text fields save after a short pause ---- */
+const W={};function flush(){for(const b in W){clearTimeout(W[b].t);const v=W[b].v;delete W[b];bset(b,v)}}
+const val=e=>'n' in e.dataset?(e.value===''?null:Math.max(0,+e.value||0)):e.value;
+function field(e,now){const b=e.dataset.b;let v=val(e);if(b.endsWith('#wt')&&v>100)v=100;if(v===(bget(b)??'')&&!W[b])return;clearTimeout(W[b]?.t);W[b]={v,t:setTimeout(()=>{delete W[b];bset(b,v);dirty=true},now?0:600)};if(e.matches('.need')&&String(v).trim())e.classList.remove('need')}
+
+/* ---- actions ---- */
+const cur=()=>D.audits[S.id];
+/* the first rating freezes a copy of the checklist, so later edits never change a started audit */
+const freeze=()=>{const a=cur(),t=T(a);return a.list?{}:{list:JSON.parse(JSON.stringify({wt:t.wt??80,secs:t.secs||{}}))}};
+const upd=(d)=>send('up','audits/'+S.id,d);
+const started=()=>cur().status==='Scheduled'?{status:'In progress'}:{};
+const copy=async(t,m)=>{try{await navigator.clipboard.writeText(t);toast(m)}catch(_){S.dr={k:'txt',v:t};drawer();$('#d-x').select()}};
+const csv=async(name,rows)=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};try{const d=await QA.use('downloads');if(!d)return toast('Downloads are not available in this view.');await d.save({filename:name,data:'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')})}catch(e){if(e?.code!=='declined')toast('The file could not be saved.')}};
+function upload(b,multi){const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=multi;i.onchange=async()=>{for(const f of i.files){toast('Uploading '+f.name);try{const r=await assets.upload(f);await bset(b,[...(bget(b)||[]),r.id])}catch(e){toast(e?.message||'Upload failed');return}}toast('Photo added');render(true)};i.click()}
+const A={
+ setup:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>QA.setup(i.files[0],toast).catch(e=>toast(e.message));i.click()},
+ padd:()=>{const e=$('#p-e').value.trim();if(!/^\S+@\S+\.\S+$/.test(e))return toast('Enter an email.');pset(e,$('#p-r').value,'Access given')},prm:e=>pset(e.dataset.e,null,'Access removed'),
+ go:e=>{S.f={q:S.f.q};if(e.dataset.v==='people')S.ppl=null;go(e.dataset.v)},open:e=>{const c=e.dataset.ck;S.dr=null;drawer();go('audit',e.dataset.id);if(c)document.getElementById('k-'+c)?.scrollIntoView({block:'center'})},
+ pocaud:e=>{S.f={q:S.f.q,p:e.dataset.p};go('audits')},
+ typeaud:e=>{S.f={q:S.f.q,t:e.dataset.t};go('audits')},
+ sched:e=>{const c=e.dataset.c,L=types();S.dr={k:'sched',t:(D.types[S.f.t]&&S.f.t)||L[0]?.[0]||'',date:plus(today(),7),team:'',per:'',own:true,c:c?[c]:[],pick:!!c};drawer()},
+ close:()=>{flush();S.dr=null;drawer();render(true)},bg:(e,ev)=>{if(ev.target===e)A.close()},
+ dpick:e=>{S.dr.pick=!!e.dataset.y;drawer()},
+ dall:()=>{document.querySelectorAll('.pick label').forEach(l=>{if(l.style.display!=='none'){const i=l.firstElementChild;i.checked=true;if(!S.dr.c.includes(i.dataset.cen))S.dr.c.push(i.dataset.cen)}});$('#d-c').textContent=S.dr.c.length+' selected'},
+ dnone:()=>{S.dr.c=[];document.querySelectorAll('.pick input').forEach(i=>i.checked=false);$('#d-c').textContent='0 selected'},
+ dsave:async e=>{const d=S.dr,t=D.types[d.t];if(!t)return toast('Add an audit type first.');if(!isD(d.date))return toast('Pick an audit date.');const cen=t.per==='centre'||d.pick;if(cen&&!d.c.length)return toast('Select at least one study centre.');
+  const l=cen?[...d.c]:[''],dup=l.filter(c=>Object.values(D.audits).some(a=>a.type===d.t&&(a.centre||'')===c&&a.status!=='Completed'&&qOf(a.date)===qOf(d.date))),mk=l.filter(c=>!dup.includes(c));if(!mk.length)return toast('These are already scheduled in that quarter.');
+  e.disabled=true;let ok=0,dt=d.date,n=0;const per=Math.floor(+d.per)||0,sun=()=>{while(per&&D8(dt).getDay()===0)dt=plus(dt,1)};sun();for(const c of mk){if(per&&n===per){n=0;dt=plus(dt,1);sun()}n++;const w=d.team.trim()||(d.own&&c&&D.lists.centres.items[c].poc)||'';e.textContent=`Scheduling ${ok+1} of ${mk.length}`;if(await send('set','audits/'+uid(),{type:d.t,centre:c,cn:c?D.lists.centres.items[c].n:'',date:dt,team:w,status:'Scheduled',r:{},steps:{},created:new Date().toISOString()}))ok++;else break}
+  S.dr=null;drawer();S.f={t:d.t};go('audits');toast(`${ok} audit${ok===1?'':'s'} scheduled${dup.length?`, ${dup.length} already scheduled this quarter`:''}`)},
+ aedit:()=>{const a=cur();S.dr={k:'aedit',date:a.date,team:a.team||''};drawer()},
+ asave:()=>{if(!isD(S.dr.date))return toast('Pick an audit date.');upd({date:S.dr.date,team:S.dr.team.trim()});A.close()},
+ adel:()=>{if(!S.dr.sure){S.dr.sure=1;return drawer()}send('del','audits/'+S.id);S.dr=null;drawer();go('audits');toast('Audit deleted')},
+ rate:e=>{const c=e.dataset.c,n=+e.dataset.r,r=R(cur(),c),v=r.v===n?null:n,p={v};if(v!=null&&v<=3){if(!r.due)p.due=plus(today(),7);if(!r.st)p.st='Open';if(!r.own&&C(cur()).poc)p.own=C(cur()).poc}upd({...freeze(),...started(),r:{[c]:p}});render(true)},
+ app:e=>{upd({...freeze(),...started(),r:{[e.dataset.c]:{app:!!e.dataset.y}}});render(true)},
+ ast:e=>{const p={st:e.dataset.s};if(p.st==='Verified'&&D.audits[e.dataset.id].r[e.dataset.c].rv==null)p.rv=5;send('up','audits/'+e.dataset.id,{r:{[e.dataset.c]:p}});render(true)},
+ step:e=>{const i=e.dataset.i;upd({steps:{[i]:cur().steps?.[i]?null:today()}});render(true)},
+ pts:()=>{if(!S.edit)upd(freeze());flush();S.edit=!S.edit;render(true)},
+ pull:()=>{const a=cur(),p={};for(const x of checks(T(a))){const s=a.list.secs?.[x.si];if(s?.cks?.[x.ci])continue;p[x.si]=p[x.si]||(s?{cks:{}}:{n:x.s.n,o:x.s.o??0,cks:{}});p[x.si].cks[x.ci]=JSON.parse(JSON.stringify(x.c))}upd({list:{secs:p}});render(true)},
+ fin:()=>{flush();const a=cur(),bad=checks(listOf(a)).find(x=>appl(a,x)&&(R(a,x.ci).v==null||lack(R(a,x.ci))));if(!checks(listOf(a)).length)return toast('This checklist is empty.');if(bad){if(S.edit){S.edit=false}render(true);toast(R(a,bad.ci).v==null?`Rate “${bad.c.n}” first.`:`“${bad.c.n}” needs remarks and a corrective action.`);document.getElementById('k-'+bad.ci)?.scrollIntoView({block:'center'});return}upd({...freeze(),status:'Completed',doneOn:today()});render(true);toast('Audit completed')},
+ reopen:()=>{upd({status:'In progress'});render(true)},
+ rep:()=>{const a=cur(),d=D8(a.date),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+3);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));const id=uid(),n=iso(d);if(Object.values(D.audits).some(x=>x.type===a.type&&(x.centre||'')===(a.centre||'')&&x.date===n))return toast('The next audit is already scheduled for '+fmt(n)+'.');send('set','audits/'+id,{type:a.type,centre:a.centre||'',cn:a.cn||'',date:n,team:a.team||'',status:'Scheduled',r:{},steps:{},created:new Date().toISOString()});go('audit',id);toast('Next audit scheduled for '+fmt(n))},
+ cen:e=>{S.dr={k:'cen',i:e.dataset.i};drawer()},cnew:()=>{const i='n'+uid();send(D.lists.centres?'up':'set','lists/centres',{items:{[i]:{n:'New centre',s:'',code:'',a:true}}});S.dr={k:'cen',i};drawer();$('#d-n').select()},
+ cact:()=>{const b=`lists/centres#items.${S.dr.i}.a`;bset(b,bget(b)===false);drawer()},
+ crm:()=>{const b=`lists/centres#items.${S.dr.i}.del`;bset(b,true);S.dr=null;drawer();render(true);toast('Centre removed',()=>{bset(b,false);render(true)})},
+ radd:()=>{const n=$('#rn').value.trim(),u=$('#ru').value.trim();if(!n||!/^https:\/\/\S+$/.test(u))return toast('Enter a name and a link that starts with https://');send(D.lists.resources?'up':'set','lists/resources',{items:{[uid()]:{n,u,g:'Added by the team',o:Date.now()}}});render(true);toast('Link added')},
+ ina:()=>{S.f.ina=!S.f.ina;render(true)},
+ tab:e=>{flush();S.t=e.dataset.t;render(true)},
+ ntype:()=>{const i=uid();send('set','types/'+i,{n:'New audit type',c:COL[types().length%COL.length],o:Math.max(0,...types().map(([,t])=>t.o??0))+1,per:'centre',wt:80,steps:{},secs:{}});S.t=i;render(true);$('#tn').select()},
+ later:()=>{bset(`types/${S.t}#later`,!D.types[S.t].later);render(true)},
+ sug:e=>{const t=D.types[S.t],i=e.dataset.i,g=t.sug[i],sec=t.secs[g.sec]&&!t.secs[g.sec].del?g.sec:live(t.secs)[0]?.[0];if(!sec)return toast('Add a section first.');const o=Math.max(0,...Object.values(t.secs[sec].cks||{}).map(x=>x.o??0))+1;send('up','types/'+S.t,{sug:{[i]:{del:true}},secs:{[sec]:{cks:{[uid()]:{n:g.n,o,app:true,req:g.req||'C',det:g.det||'',pts:{}}}}}});render(true);toast('Added to '+t.secs[sec].n)},
+ sugx:e=>{const b=`types/${S.t}#sug.${e.dataset.i}.del`;bset(b,true);render(true)},
+ okd:()=>{send('up','types/'+S.t,{draft:false});render(true)},
+ new:e=>{flush();const b=e.dataset.b,m=bget(b)||{},i=uid(),k=b.split('.').pop().split('#').pop(),v={n:'',o:Math.max(0,...Object.values(m).map(x=>x?.o??0))+1};if(k==='cks')Object.assign(v,{app:true,req:'C',pts:{}});if(k==='secs')v.cks={};bset(b+'.'+i,v);render(true);const z=document.getElementById('e'+`${b}.${i}.n`.replace(/[^\w]/g,'-'));z?.focus();z?.scrollIntoView({block:'nearest'})},
+ rm:e=>{flush();const b=e.dataset.b,d=b.endsWith('#')?b+'del':b+'.del';bset(d,true);render(true);toast(e.dataset.n[0].toUpperCase()+e.dataset.n.slice(1)+' removed',()=>{bset(d,false);if(d.startsWith('types/')&&d.endsWith('#del'))S.t=b.slice(6,-1);render(true)})},
+ mv:e=>{flush();const b=e.dataset.b,i=b.split('.').pop(),pb=b.slice(0,-i.length-1),l=live(bget(pb)),n=l.findIndex(x=>x[0]===i),to=n+ +e.dataset.d;if(!l[to])return;[l[n],l[to]]=[l[to],l[n]];bset(pb,Object.fromEntries(l.map(([k],o)=>[k,{o:o+1}])));render(true)},
+ set:e=>{bset(e.dataset.b,e.dataset.s);render(true)},tog:e=>{bset(e.dataset.b,bget(e.dataset.b)===false);render(true)},
+ zoom:e=>{const d=document.createElement('div');d.className='zoom';d.tabIndex=-1;const i=new Image();i.src=e.querySelector('img').src;i.alt='';d.append(i);d.onclick=()=>d.remove();d.onkeydown=()=>d.remove();document.body.append(d);d.focus()},
+ ph:e=>upload(e.dataset.b,true),phx:e=>{const b=e.dataset.b,o=bget(b)||[];bset(b,o.filter(x=>x!==e.dataset.i));render(true);toast('Photo removed',()=>{bset(b,o);render(true)})},
+ brief:e=>{const a={...D.audits[e.dataset.id],id:e.dataset.id},x=checks(listOf(a)).find(z=>z.ci===e.dataset.c),r=R(a,x.ci);copy(`Centre: ${place(a)}\nItem: ${x.c.n} (${x.s.n})\nBranding audit rating: ${RT[r.v][0]}\nIssue: ${r.rem||''}\nRequired: ${r.act||''}${live(x.c.pts).length?'\nMust show: '+live(x.c.pts).map(p=>p[1].n).join(', '):''}${x.c.det?'\nSpecification: '+x.c.det:''}\nNeeded by: ${isD(r.due)?fmt(r.due):''}`,'Request copied. Paste it in Ticketing 360.')},
+ askv:()=>{const a=cur(),l=listOf(a);copy(`Dear ${place(a)} team,\n\nThe quarterly ${T(a).n.toLowerCase()} audit of your study centre is planned for ${fmt(a.date)}. Please record a walkthrough video of the centre and share its link in reply.\n\nPlease show these areas clearly, in this order:\n${live(l.secs).map(([si,z])=>{const k=live(z.cks).filter(([ci,c])=>appl(a,{ci,c}));return k.length?`\n${z.n}\n`+k.map(([,c],n)=>`${n+1}. ${c.n}${live(c.pts).length?' ('+live(c.pts).map(p=>p[1].n).join(', ')+')':''}`).join('\n'):''}).filter(Boolean).join('\n')}\n\nHold the camera on each item for a few seconds so that the text and logo can be read.\n\nThank you,\nMotion Education, Operations`,'Video request copied. Paste it in email or WhatsApp.')},
+ rpt:()=>{const a=cur(),k=score(a),w=checks(listOf(a)).filter(x=>appl(a,x)&&low(R(a,x.ci)));copy(`${T(a).n} audit: ${place(a)}\nDate: ${fmt(a.date)}\nScore: ${pc(k.p)}${a.status==='Completed'?'':` (in progress, ${k.rated} of ${k.n} rated)`}\n\n${w.length?'Corrections needed:\n'+w.map((x,n)=>{const r=R(a,x.ci);return`${n+1}. ${x.c.n}: ${RT[r.v][0]}\n   Issue: ${r.rem||''}\n   Action: ${r.act||''}\n   Fix by: ${isD(r.due)?fmt(r.due):''}`}).join('\n'):'No corrections needed.'}${a.remark?'\n\nRemarks: '+a.remark:''}`,'Report copied.')},
+ csva:()=>{const a=cur(),k=score(a);csv(`${T(a).n} audit - ${place(a)} - ${a.date}.csv`.replace(/[^\w .\-]/g,' '),[['Location','Area / Section','Applicability','Reference image','Audit checkpoint','Specifications','Requirement type','Compliance rating','Auditor remarks','Auto score (%)','Corrective action','Action owner','Fix by','Action status'],...checks(listOf(a)).map(x=>{const r=R(a,x.ci),y=appl(a,x),w=y&&low(r);return[x.s.n,x.c.n,y?'Yes':'No',x.c.ref?.length?'Yes':'',live(x.c.pts).map(p=>p[1].n).join('; '),x.c.det,x.c.req==='O'?'Optional':'Compulsory',y&&r.v!=null?`${r.v} star - ${RT[r.v][0]}`:'',r.rem,y&&r.v!=null?r.v*20:'',w?r.act:'',w?r.own:'',w?r.due:'',w?r.st||'Open':'']}),[],['Overall score',pc(k.p)],['Overall remarks',a.remark]])},
+ csvx:()=>csv('Corrective actions.csv',[['Study centre / department','Audit','Audit date','Section','Checkpoint','Requirement type','Rating','Remarks','Corrective action','Owner','Fix by','Status'],...acts().map(t=>[place(t.a),T(t.a).n,t.a.date,t.x.s.n,t.x.c.n,t.x.c.req==='O'?'Optional':'Compulsory',t.r.v,t.r.rem,t.r.act,t.r.own,t.r.due,t.st])])
+};
+document.addEventListener('click',ev=>{const e=ev.target.closest('[data-a]');if(e&&!e.disabled&&A[e.dataset.a]){flush();A[e.dataset.a](e,ev)}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.dr)A.close();if(ev.key==='Enter'){const e=ev.target;if(e.matches('tr[data-a]'))A.open(e);if(e.matches('.tx')){ev.preventDefault();e.blur()}}});
+document.addEventListener('input',ev=>{const e=ev.target,x=e.dataset;if(x.b)field(e);else if(x.d&&S.dr)S.dr[x.d]=e.value;else if(x.f==='s'){S.f.s=e.value;clearTimeout(A.st);A.st=setTimeout(()=>render(true),180)}else if(e.id==='d-s')pickf()});
+const pickf=()=>{const q=$('#d-s').value.toLowerCase(),p=$('#d-p').value;document.querySelectorAll('.pick label').forEach(l=>l.style.display=l.dataset.x.includes(q)&&(!p||l.dataset.p===p)?'':'none')};
+document.addEventListener('change',ev=>{const e=ev.target,x=e.dataset;if(x.pe)pset(x.pe,e.value,'Role changed');else if(x.b){field(e,true);if(e.matches('select')){flush();render(true)}}else if(x.f&&x.f!=='s'){S.f[x.f]=e.value;render(true)}else if(x.d==='t')drawer();else if(e.id==='d-p')pickf();else if(e.id==='d-own')S.dr.own=e.checked;else if(x.cen){S.dr.c=e.checked?[...S.dr.c,x.cen]:S.dr.c.filter(i=>i!==x.cen);$('#d-c').textContent=S.dr.c.length+' selected'}});
+document.addEventListener('pointerdown',()=>{down=true},true);for(const n of['pointerup','pointercancel'])document.addEventListener(n,()=>setTimeout(()=>{down=false;if(dirty)render()},30),true);
+document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty)render()},120));
+addEventListener('pagehide',flush);addEventListener('hashchange',route);
+
+/* ---- boot ---- */
+function start(h){if(h&&h.v){Object.assign(S,{v:h.v,id:h.id||'',t:h.t||'',edit:!!h.edit,f:h.f||{},dr:h.dr||null})}else route();render();
+ (async()=>{const u=k=>QA.use(k).catch(()=>null);
+ u('user').then(async x=>{if(!x)return;S.adm=await x.canEdit().catch(()=>true)!==false;const w=await x.can('data.write').catch(()=>null);document.body.classList.toggle('ro',w===false);render()});
+ u('assets').then(x=>{assets=x;render()});
+ db=await u('db');if(!db){S.mem=S.ready=true;return render()}
+ const got={},tm=setTimeout(()=>{S.late=true;render()},10000);
+ for(const c of['types','audits','lists'])db.collection(c).onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=d.data();
+  for(const p in Q){const[k,i]=split(p);if(k===c)for(const j of Q[p].l){if(j.k==='del')delete m[i];else m[i]=j.k==='set'?j.d:merge(m[i],j.d)}}
+  D[c]=m;got[c]=s.metadata?.fromCache?(got[c]||1):2;if(Object.keys(got).length===3){if(!S.ready){S.ready=true;if(S.dr)drawer()}if(Object.values(got).every(x=>x===2)){clearTimeout(tm);S.late=false}}render()},()=>{clearTimeout(tm);S.ready=true;S.late=true;render()});
+ })()}
+QA.boot(start);
+}
+</script>
+<script src="../launcher.js" data-app="audit" data-slot="header.top" defer></script>
+<script src="../update.js" data-name="Motion Quarterly Audit" defer></script>
+</body>
+</html>
