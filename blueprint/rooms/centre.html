@@ -82,6 +82,7 @@ const M = { wall: std(0xf6f5f1, .9), dado: std(0xeadfc6, .55), ceil: std(0xfafaf
   frost: std(0xeef2f3, .3, 0, { transparent: true, opacity: .75 }), fluted: std(0xf3f3f0, .5), gold: std(0xd4af37, .3, .85), red: std(0xe03a2f, .5), green: std(0x67c18b, .7), podium: std(0x3a2a20, .5),
   leather: std(0x222326, .35), black: std(0x1b1b1d, .5), white: std(0xf7f7f5, .3), counter: std(0xf4f2ec, .3), chair: std(0x2a2b2f, .6), chrome: std(0xcfd3d6, .2, .9), grey: std(0x9a9a9a, .5),
   pc: std(0xeaeaea, .4), yellow: std(0xf2c200, .45), leaf: std(0x2f7d32, .8), pot: std(0xb9b9b6, .3, .5), ac: std(0xf2f2f0, .5), book: std(0x7a4a2b, .8), books: std(0xb9432f, .85), books2: std(0x2f5c8f, .85),
+  dframe: std(0x5f3f28, .45), dglass: std(0xcfe6ee, .05, 0, { transparent: true, opacity: .45 }),
   creative: new THREE.MeshStandardMaterial({ map: creativeTex(), roughness: .6 }),
   logoGold: new THREE.MeshStandardMaterial({ map: textTex('MOTION', null, '#d8b24a'), transparent: true, roughness: .3, metalness: .7 }),
   signGreen: new THREE.MeshStandardMaterial({ map: textTex('MOTION', '#8fd14f', '#e03a2f', '900 74px Arial'), roughness: .5, emissive: 0x223311, emissiveIntensity: .25 }) };
@@ -91,9 +92,10 @@ const floorBase = tileTex(), TINT = { cls: 0xffffff, fac: 0xfdfcf9, lab: 0xfffff
 const bucket = new Map(), add = (m, g) => { (bucket.get(m) || bucket.set(m, []).get(m)).push(g); };
 let EL = null, CUR = null; const ITEMS = [];
 function item(comp, name, fn, extra) { EL = { box: new THREE.Box3(), comp, name, room: CUR, ...(extra || {}) }; fn(); if (!EL.box.isEmpty()) ITEMS.push(EL); EL = null; }
+const B = (...a) => B0(...a);
 function Cyl(m, x, y, z, rt, rb, h, seg = 14) { const g = new THREE.CylinderGeometry(rt, rb, h, seg); g.translate(x, y + h / 2, z); add(m, g.toNonIndexed()); if (EL) { EL.box.expandByPoint(new THREE.Vector3(x - rb, y, z - rb)); EL.box.expandByPoint(new THREE.Vector3(x + rb, y + h, z + rb)); } }
 function Ball(m, x, y, z, r) { const g = new THREE.IcosahedronGeometry(r, 1); g.translate(x, y, z); add(m, g.toNonIndexed()); if (EL) { EL.box.expandByPoint(new THREE.Vector3(x - r, y - r, z - r)); EL.box.expandByPoint(new THREE.Vector3(x + r, y + r, z + r)); } }
-function B(m, x, y, z, w, h, d, r) { if (w <= 0 || h <= 0 || d <= 0) return; if (EL) { EL.box.expandByPoint(new THREE.Vector3(x, y, z)); EL.box.expandByPoint(new THREE.Vector3(x + w, y + h, z + d)); } const g = r ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01)) : new THREE.BoxGeometry(w, h, d);
+function B0(m, x, y, z, w, h, d, r) { if (w <= 0 || h <= 0 || d <= 0) return; if (EL) { EL.box.expandByPoint(new THREE.Vector3(x, y, z)); EL.box.expandByPoint(new THREE.Vector3(x + w, y + h, z + d)); } const g = r ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01)) : new THREE.BoxGeometry(w, h, d);
   g.translate(x + w / 2, y + h / 2, z + d / 2); add(m, g.index ? g.toNonIndexed() : g); }
 const wallBox = (x, z, w, d) => { B(M.dado, x, 0, z, w, 4, d); B(M.wall, x, 4, z, w, WH - 4, d); };
 const walls = new THREE.Group(), ceil = new THREE.Group(); ceil.visible = false; scene.add(walls, ceil);
@@ -114,7 +116,8 @@ function partition(x, z, w, d) { const L = Math.max(w, d), X = w > d, T = .16; /
   const bx = (o, y, len, h, m, th = T) => B(m, X ? x + o : x + (d > w ? 0 : 0), y, X ? z : z + o, X ? len : th, h, X ? th : len);
   bx(0, .25, L, 2.9, M.fluted, .12); bx(0, 3.35, L, 3.8, M.frost, .06); bx(0, 0, L, .25, M.walnut); bx(0, 3.15, L, .2, M.walnut); bx(0, 7.15, L, .25, M.walnut);
   const n = Math.max(1, Math.round(L / 4)); for (let k = 0; k <= n; k++) bx(Math.min(L - .2, k * L / n), 0, .2, 7.4, M.walnut); }
-function classroom(ox, oz, w, l, rn) {
+function classroom(ox, oz, w, l, rn, flip, dside) {
+  const B = (m, x, y, z, ww, h, d, r) => B0(m, x, y, flip ? oz + oz + l - z - d : z, ww, h, d, r);
   const p = RULES.plan(w, l), PL = RULES.PLAT, GAP = RULES.GAP, PITCH = RULES.PITCH, pf = 10 / 12;
   item('platform', 'Teaching platform', () => { B(M.plat, ox, 0, oz, w, pf, PL); B(M.pedge, ox, 0, oz + PL - .14, w, pf + .02, .14); }, { size: [w, PL, pf] });
   const sw = p.sb * .872 / 12, sh = p.sb * .49 / 12, y0 = pf + 32 / 12, sx = ox + w / 2 - sw / 2;
@@ -124,9 +127,10 @@ function classroom(ox, oz, w, l, rn) {
   let px = sx + sw + 1.2; if (px + 2 > ox + w - .6) px = ox + w - 2.6; item('podium', 'Podium', () => { B(M.podium, px, pf, oz + .6, 2, 44 / 12, 1.25, .04); B(M.red, px + .2, pf + 1.2, oz + 1.86, 1.6, 1.4, .02); }, { size: [2, 1.25, 44 / 12] });
   item('mic', 'Mic machine', () => B(M.black, ox + w - 1.4, pf + 4.5, oz + .05, .9, .5, .35));
   for (const z of (p.spk === 4 ? [oz + 4, oz + l - 4] : [oz + l - 4])) { item('speaker', 'Speaker (left)', () => B(M.speaker, ox + .02, 5.35, z - .4, .6, 1.3, .8, .04)); item('speaker', 'Speaker (right)', () => B(M.speaker, ox + w - .62, 5.35, z - .4, .6, 1.3, .8, .04)); }
-  item('door', `Classroom door ${p.doors.n} × ${p.doors.w} ft`, () => { B(M.door, ox + w - .1, 0, oz + .4, .12, 6.5, p.doors.w); B(M.walnut, ox + w - .14, 6.5, oz + .3, .2, .25, p.doors.w + .2); B(M.glass, ox + w - .12, 4.2, oz + .4 + p.doors.w / 2 - .4, .14, 1, .8); }, { size: [.12, p.doors.w, 6.5] });
-  item('entrance2x', 'MOTION sign above the door', () => B(M.signGreen, ox + w + .12, 7.1, oz + .4, .08, 1, Math.max(2.5, p.doors.w)));
-  creative(ox + .02, 4.6, oz + l * .4, 3, 2); creative(ox + w - .08, 4.6, oz + l * .62, 3, 2);
+  // entry door(s) right beside the smart-board wall
+  const fz = flip ? oz + l : oz; if (dside === 'z') { const xs = p.doors.n > 1 ? [ox + .6, ox + w - .6 - p.doors.w] : [ox + .6]; xs.forEach(dx => door(dx, fz, p.doors.w, 'x', 'Classroom door')); }
+  else door(dside === 'e' ? ox + w : ox, flip ? oz + l - .6 - p.doors.w : oz + .6, p.doors.w, 'z', 'Classroom door');
+  item('quotes', 'Creative / motivational board', () => B(M.creative, ox + .02, 4.6, oz + l * .45, .05, 2, 3)); item('quotes', 'Creative / motivational board', () => B(M.creative, ox + w - .08, 4.6, oz + l * .62, .05, 2, 3));
   for (let i = 0; i < p.rows; i++) {
     const h = RULES.hAt(p, i), s = h - 11, zr = oz + PL + GAP + i * PITCH; let x = ox;
     p.cols.forEach((cwi, j) => { const cf = cwi / 12;
@@ -140,6 +144,17 @@ function classroom(ox, oz, w, l, rn) {
   }
   return p;
 }
+// door in a wall. along 'x': wall runs along x at depth z; along 'z': wall runs along z at x
+function door(x, z, dw, along, name) { item('door', `${name} · ${Math.round(dw * 10) / 10} ft`, () => { const T = .6, y = 6.75;
+  if (along === 'x') { B(M.door, x, 0, z - .3, dw, y, T); B(M.dframe, x - .25, 0, z - .35, .25, y + .25, T + .1); B(M.dframe, x + dw, 0, z - .35, .25, y + .25, T + .1); B(M.dframe, x - .25, y, z - .35, dw + .5, .25, T + .1); B(M.dglass, x + dw / 2 - .35, 4.3, z - .32, .7, 1.1, T + .04); B(M.chrome, x + dw - .5, 3.2, z - .38, .08, .5, T + .16); }
+  else { B(M.door, x - .3, 0, z, T, y, dw); B(M.dframe, x - .35, 0, z - .25, T + .1, y + .25, .25); B(M.dframe, x - .35, 0, z + dw, T + .1, y + .25, .25); B(M.dframe, x - .35, y, z - .25, T + .1, .25, dw + .5); B(M.dglass, x - .32, 4.3, z + dw / 2 - .35, T + .04, 1.1, .7); B(M.chrome, x - .38, 3.2, z + dw - .5, T + .16, .5, .08); } }, { size: [dw, .12, 6.75] }); }
+// which wall of a room faces the corridor (or a target room): returns { side: 'n'|'s'|'e'|'w', flip }
+function faceTo(r, t) { if (!t) return { side: 's' }; const ox = Math.min(r.x + r.w, t.x + t.w) - Math.max(r.x, t.x), oz = Math.min(r.z + r.d, t.z + t.d) - Math.max(r.z, t.z);
+  const cz = t.z + t.d / 2 > r.z + r.d / 2, cx = t.x + t.w / 2 > r.x + r.w / 2;
+  if (ox > 2) return { side: cz ? 's' : 'n' }; if (oz > 2) return { side: cx ? 'e' : 'w' };
+  return Math.abs(t.x + t.w / 2 - (r.x + r.w / 2)) > Math.abs(t.z + t.d / 2 - (r.z + r.d / 2)) ? { side: cx ? 'e' : 'w' } : { side: cz ? 's' : 'n' }; }
+function roomDoor(r, t, name, dw = 3) { const f = faceTo(r, t).side;
+  if (f === 'n' || f === 's') door(r.x + r.w / 2 - dw / 2, f === 'n' ? r.z : r.z + r.d, dw, 'x', name); else door(f === 'w' ? r.x : r.x + r.w, r.z + r.d / 2 - dw / 2, dw, 'z', name); }
 function benchTop(h) { return h === 28 ? 'bt28' : h === 30 ? 'bt30' : 'bt32'; }
 function shelves(x, z, len, along = 'x') { item('selfstudy', 'Bookshelf', () => { const X = along === 'x'; B(M.walnut, x, 0, z, X ? len : 1.2, 7, X ? 1.2 : len);
   for (let k = 0; k < 5; k++) { B(k % 2 ? M.books : M.books2, x + (X ? .1 : .15), .5 + k * 1.35, z + (X ? .15 : .1), X ? len - .2 : .9, .85, X ? .9 : len - .2); } }); }
@@ -195,8 +210,11 @@ lay.rooms.forEach((r, i) => {
   CUR = r.name || r.t; if (r.t === 'cor') { FURN.cor(r); return; }
   const tt = .35, seg = (sx, sz, sw, sd) => wallBox(sx, sz, sw, sd);
   const cc = r.t === 'cc', glass = (sx, sz, sw, sd) => partition(sx, sz, sw, sd);
-  const S = cc ? glass : seg; S(r.x - tt, r.z + r.d, r.w + 2 * tt, tt); S(r.x - tt, r.z, tt, r.d); S(r.x + r.w, r.z, tt, r.d); if (r.t !== 'cls') S(r.x - tt, r.z - tt, r.w + 2 * tt, tt);
-  if (r.t === 'cls') { const p = classroom(r.x, r.z, r.w, r.d, r.name); r.__p = p; } else if (FURN[r.t]) FURN[r.t](r); CUR = null;
+  const S = cc ? glass : seg; S(r.x - tt, r.z + r.d, r.w + 2 * tt, tt); S(r.x - tt, r.z, tt, r.d); S(r.x + r.w, r.z, tt, r.d); S(r.x - tt, r.z - tt, r.w + 2 * tt, tt);
+  const COR = lay.rooms.find(q => q.t === 'cor'), REC = lay.rooms.find(q => q.t === 'rec');
+  if (r.t === 'cls') { const f = faceTo(r, COR).side, flip = f === 's' || ((f === 'e' || f === 'w') && COR && COR.z + COR.d / 2 > r.z + r.d / 2); const p = classroom(r.x, r.z, r.w, r.d, r.name, flip, f === 'n' || f === 's' ? 'z' : f); r.__p = p; }
+  else { if (FURN[r.t]) FURN[r.t](r); if (r.t !== 'rec') roomDoor(r, r.t === 'cc' ? REC : COR, (r.name || 'Room') + ' door', r.t === 'wcg' || r.t === 'wcb' || r.t === 'pan' ? 2.8 : 3); }
+  CUR = null;
 });
 (lay.pillars || []).forEach(p => B(M.wall, p.x - .75, 0, p.z - .75, 1.5, WH, 1.5));
 if (lay.entrance) { const e = lay.entrance, ew = e.w || 5; item('reception', 'Main glass entrance', () => { B(M.walnut, e.x - .4, 0, e.z - ew / 2 - .6, .6, 8.2, .6); B(M.walnut, e.x - .4, 0, e.z + ew / 2, .6, 8.2, .6); B(M.walnut, e.x - .4, 7.6, e.z - ew / 2, .6, .6, ew); B(M.glass, e.x - .2, 0, e.z - ew / 2, .2, 7.6, ew); B(M.chrome, e.x - .3, 3, e.z - .3, .1, 2, .1); B(M.chrome, e.x - .3, 3, e.z + .2, .1, 2, .1); }); item('extlogo', 'Illuminated MOTION sign', () => B(M.signGreen, e.x + .25, 8.6, e.z - 3, .1, 1.5, 6)); }
@@ -211,7 +229,7 @@ let colOn = false; const base = M.bt; function setCol(on) { colOn = on; benchMes
 setCol(false);
 
 /* walls: low "cut-away" in overview, full height when walking */
-function setWalls(full) { wallParts.forEach(m => { /* furniture stays; only wall meshes scale */ }); const wm = [...bucket.keys()].filter(k => k === M.wall || k === M.dado); wallParts.forEach(m => { if (wm.includes(m.material)) m.scale.y = full ? 1 : .4; }); }
+function setWalls(full) { wallParts.forEach(m => { /* furniture stays; only wall meshes scale */ }); const wm = [...bucket.keys()].filter(k => k === M.wall || k === M.dado || k === M.door || k === M.dframe || k === M.dglass); wallParts.forEach(m => { if (wm.includes(m.material)) m.scale.y = full ? 1 : .4; }); }
 $('load').remove(); tell('centre-ready');
 
 /* labels */
