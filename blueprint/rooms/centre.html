@@ -11,7 +11,10 @@ canvas{display:block;width:100%;height:100%}
 #load,#msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;font-weight:600;background:#dfe3ea;padding:24px}
 #msg{display:none}
 .lbls{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;font-weight:600;background:rgba(255,255,255,.86);padding:3px 9px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;font-weight:600;background:rgba(255,255,255,.9);padding:4px 10px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.18);pointer-events:auto;cursor:pointer;transition:background .15s,color .15s}
+.lb:hover{background:#14254f;color:#fff}
+#rbar{position:fixed;left:12px;top:12px;display:none;align-items:center;gap:10px;background:#fff;border-radius:999px;box-shadow:0 6px 20px rgba(16,24,40,.18);padding:6px 14px 6px 6px;font-weight:700;color:#14254f}
+#rbar.on{display:flex}#rbar button{border:0;background:#14254f;color:#fff;border-radius:999px;padding:7px 13px;font-weight:600;cursor:pointer;font-size:12.5px}
 .hint{position:fixed;left:12px;bottom:12px;background:rgba(20,35,75,.82);color:#fff;font-size:12.5px;padding:7px 12px;border-radius:10px}
 #pad{position:fixed;right:14px;bottom:14px;display:none;grid-template-columns:repeat(3,52px);gap:6px}
 #pad button{height:52px;border:0;border-radius:14px;background:rgba(255,255,255,.9);font-size:18px;color:#14234b;font-weight:700;touch-action:none}
@@ -31,9 +34,10 @@ canvas{display:block;width:100%;height:100%}
 </head>
 <body>
 <div id="stage"></div><div class="lbls" id="lbls"></div>
-<div class="hint" id="hint">Drag to rotate · scroll to zoom · tap any item for its details</div>
+<div class="hint" id="hint">Tap a room name to open it in 3D · tap any item for its details</div>
 <div id="pad"><span></span><button data-k="f">▲</button><span></span><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button></div>
 <div id="card"></div>
+<div id="rbar"><button id="rback">‹ Whole centre</button><span id="rname"></span></div>
 <div id="load">Building the realistic centre…</div>
 <div id="msg">Open this from the portal's 3D reference centre.</div>
 <script type="module">
@@ -70,7 +74,7 @@ const std = (c, r = .8, m = 0, o = {}) => new THREE.MeshStandardMaterial({ color
 function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (rep) t.repeat.set(...rep); return t; }
 const tileTex = () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f4f3ef'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(170,165,150,${Math.random() * .12})`; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.random() * w, Math.random() * h); g.bezierCurveTo(Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h); g.stroke(); }
+  for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(150,150,150,${Math.random() * .22})`; g.lineWidth = 1 + Math.random(); g.beginPath(); g.moveTo(Math.random() * w, Math.random() * h); g.bezierCurveTo(Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h); g.stroke(); }
   g.strokeStyle = '#dcd9d0'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); });
 const textTex = (txt, bg, fg, font, w = 512, h = 128) => canvasTex(w, h, (g) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.fillStyle = fg; g.font = font || `800 ${h * .62}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 4); });
 const creativeTex = () => canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#67c18b'; g.beginPath(); g.moveTo(w * .55, h); g.quadraticCurveTo(w * .8, h * .2, w, h * .1); g.lineTo(w, h); g.fill();
@@ -81,7 +85,7 @@ const M = { wall: std(0xf6f5f1, .9), dado: std(0xeadfc6, .55), ceil: std(0xfafaf
   wood: std(0xcdb38c, .55), lwood: std(0xd9c4a0, .5), walnut: std(0x6e4a30, .45), dwood: std(0x5e3d28, .5), door: std(0x9b7653, .45), glass: std(0xcfe6ee, .05, 0, { transparent: true, opacity: .28 }),
   frost: std(0xeef2f3, .3, 0, { transparent: true, opacity: .75 }), fluted: std(0xf3f3f0, .5), gold: std(0xd4af37, .3, .85), red: std(0xe03a2f, .5), green: std(0x67c18b, .7), podium: std(0x3a2a20, .5),
   leather: std(0x222326, .35), black: std(0x1b1b1d, .5), white: std(0xf7f7f5, .3), counter: std(0xf4f2ec, .3), chair: std(0x2a2b2f, .6), chrome: std(0xcfd3d6, .2, .9), grey: std(0x9a9a9a, .5),
-  pc: std(0xeaeaea, .4), yellow: std(0xf2c200, .45), leaf: std(0x2f7d32, .8), pot: std(0xb9b9b6, .3, .5), ac: std(0xf2f2f0, .5), book: std(0x7a4a2b, .8), books: std(0xb9432f, .85), books2: std(0x2f5c8f, .85),
+  pc: std(0xeaeaea, .4), yellow: std(0xd7191f, .4), leaf: std(0x2f7d32, .8), pot: std(0xb9b9b6, .3, .5), ac: std(0xf2f2f0, .5), book: std(0x7a4a2b, .8), books: std(0xb9432f, .85), books2: std(0x2f5c8f, .85),
   dframe: std(0x5f3f28, .45), dglass: std(0x9fd3ea, .05, .1, { transparent: true, opacity: .55, emissive: 0x2a5f7a, emissiveIntensity: .25 }),
   creative: new THREE.MeshStandardMaterial({ map: creativeTex(), roughness: .6 }),
   logoGold: new THREE.MeshStandardMaterial({ map: textTex('MOTION', null, '#d8b24a'), transparent: true, roughness: .3, metalness: .7 }),
@@ -175,7 +179,7 @@ const FURN = {
     item('sofa', 'L-shaped sofa (5 + 2 seats)', () => { B(M.leather, sx, 0, sz, 2.8, 1.5, sl, .25); B(M.leather, sx + 2.2, 1.2, sz, .6, 1.6, sl, .2); B(M.leather, sx - 5.6, 0, sz, 5.6, 1.5, 2.8, .25); B(M.leather, sx - 5.6, 1.2, sz, 5.6, 1.6, .6, .2); }, { size: [8.4, sl, 2.8] });
     item('ctable', 'Centre table 3 × 1.5 ft', () => { B(M.glass, sx - 4, 1.35, sz + 3.6, 3, .06, 1.5); B(M.chrome, sx - 4, 0, sz + 3.6, 3, .08, 1.5); for (const a of [[0, 0], [2.9, 0], [0, 1.4], [2.9, 1.4]]) B(M.chrome, sx - 4 + a[0], 0, sz + 3.6 + a[1], .08, 1.35, .08); }, { size: [3, 1.5, 1.4] });
     item('led', 'LED screen (Motion videos)', () => { B(M.black, x + w - 9.5, 4.2, z + d - .25, 4.6, 2.6, .12, .03); B(M.screen, x + w - 9.3, 4.35, z + d - .3, 4.2, 2.3, .02); });
-    item('acps', 'ACPS machine (kiosk)', () => { const kx = x + 7.2, kz = z + d - 2.1; B(M.yellow, kx - .1, 0, kz - .1, 1.8, .35, 1.6, .06); B(M.yellow, kx, .35, kz, 1.6, 4.3, 1.3, .12); B(M.black, kx + .15, 3.05, kz - .02, 1.3, 1.05, .06, .03); B(M.screen, kx + .22, 3.12, kz - .05, 1.16, .9, .02); B(M.black, kx + .4, 2.55, kz - .03, .8, .08, .05); B(M.black, kx + 1.1, 2.2, kz - .03, .3, .22, .05); B(M.signGreen, kx + .35, 1.2, kz - .03, .9, .28, .02); B(M.yellow, kx, 4.65, kz + .1, 1.6, .5, 1.1, .1); });
+    item('acps', 'ACPS machine (kiosk)', () => { const kx = x + 7.2, kz = z + d - 2.1; B(M.yellow, kx - .1, 0, kz - .1, 1.8, .35, 1.6, .06); B(M.yellow, kx, .35, kz, 1.6, 4.3, 1.3, .12); B(M.black, kx + .15, 3.05, kz - .02, 1.3, 1.05, .06, .03); B(M.screen, kx + .22, 3.12, kz - .05, 1.16, .9, .02); B(M.black, kx + .4, 2.55, kz - .03, .8, .08, .05); B(M.black, kx + 1.1, 2.2, kz - .03, .3, .22, .05); B(M.white, kx + .2, 1.1, kz - .03, 1.2, .5, .02); B(M.signGreen, kx + .35, 1.2, kz - .05, .9, .28, .02); B(M.yellow, kx, 4.65, kz + .1, 1.6, .5, 1.1, .1); });
     creative(x + 9, 4.5, z + d - .12, 3.5, 2.2, 'x'); plant(x + w - 1, z + d - 1.2); plant(x + 5.5, z + .9); },
   cc: r => { partition(r.x, r.z, r.w, .18); partition(r.x + r.w - .18, r.z, .18, r.d);
     item('counselling', 'Counselling table 4′6″ × 2′ with return', () => { desk(r.x + r.w / 2 - 2.25, r.z + r.d - 3.2, 4.5, 2); B(M.lwood, r.x + r.w / 2 + 2.1, 2.3, r.z + r.d - 4.6, 1.3, .12, 1.4); });
@@ -242,7 +246,7 @@ function setWalls(full) { wallParts.forEach(m => { /* furniture stays; only wall
 $('load').remove(); tell('centre-ready');
 
 /* labels */
-const lb = $('lbls'); rooms.forEach(({ r }) => { const e = document.createElement('span'); e.className = 'lb'; e.textContent = r.name || (parent.MBP.ROOM_TYPES || {})[r.t] || ''; lb.append(e); labels.push({ e, p: new THREE.Vector3(r.x + r.w / 2, r.t === 'cls' ? 7 : 4.5, r.z + r.d / 2) }); });
+const lb = $('lbls'); rooms.forEach(({ r }) => { const e = document.createElement('span'); e.className = 'lb'; e.textContent = r.name || (parent.MBP.ROOM_TYPES || {})[r.t] || ''; e.title = 'Open ' + (e.textContent || 'room') + ' in 3D'; const ri = rooms.indexOf(rooms.find(q => q.r === r)); e.onclick = ev => { ev.stopPropagation(); enterRoom(ri); }; lb.append(e); labels.push({ e, p: new THREE.Vector3(r.x + r.w / 2, r.t === 'cls' ? 7 : 4.5, r.z + r.d / 2) }); });
 
 /* ---------- camera modes ---------- */
 const ctl = new OrbitControls(camera, renderer.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = 1.45; ctl.minDistance = 4; ctl.maxDistance = Math.max(W, D) * 2.2;
@@ -250,9 +254,20 @@ let paused = false, mode = 'orbit', yaw = Math.PI, pitch = 0, tw = null; const e
 function fit() { const c = new THREE.Vector3(W / 2, 0, D / 2), d = Math.max(W, D) * .95; ctl.target.copy(c); camera.position.set(W / 2 + d * .35, d * .75, D / 2 + d * .8); ctl.update(); }
 function fly(x, z, dist) { tw = { t0: performance.now(), fp: camera.position.clone(), ft: ctl.target.clone(), tp: new THREE.Vector3(x + dist * .35, dist * .75, z + dist * .8), tt: new THREE.Vector3(x, 0, z) }; }
 function setMode(m) { mode = m; ctl.enabled = m === 'orbit'; document.body.classList.toggle('walk', m === 'walk'); ceil.visible = m === 'walk'; setWalls(m === 'walk');
-  $('hint').textContent = m === 'walk' ? 'Drag to look · W A S D or the arrows to move' : 'Drag to rotate · scroll to zoom · tap any item for its details';
+  $('hint').textContent = m === 'walk' ? 'Drag to look · W A S D or the arrows to move' : 'Tap a room name to open it in 3D · tap any item for its details';
   if (m === 'walk') { const e = lay.entrance; eye.set(e ? e.x - 2 : 4, 5.3, e ? e.z : 4); yaw = e ? Math.PI : 0; pitch = 0; } else fit(); }
-window.centreAPI = { items: () => ITEMS.map(i => i.name + ' | ' + i.room), sheetOf: n => sheet(ITEMS[n]), selectItem(n) { const it = ITEMS[n]; if (it) { curItem = it; highlight(it); showCard(it); } }, pause(b) { paused = !!b; }, setMode, setCol, fit, flyToRoom(i) { const r = lay.rooms[i]; if (r && mode === 'orbit') fly(r.x + r.w / 2, r.z + r.d / 2, Math.max(r.w, r.d) * 1.5 + 8); mark(i); } };
+let inRoom = null; const allMats = () => { const set = new Set(); scene.traverse(o => { if (o.isMesh || o.isLineSegments) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => set.add(m)); }); return [...set]; };
+function enterRoom(i) { const r = lay.rooms[i]; if (!r) return; inRoom = i; renderer.localClippingEnabled = true; const m = .6;
+  const planes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -(r.x - m)), new THREE.Plane(new THREE.Vector3(-1, 0, 0), r.x + r.w + m), new THREE.Plane(new THREE.Vector3(0, 0, 1), -(r.z - m)), new THREE.Plane(new THREE.Vector3(0, 0, -1), r.z + r.d + m)];
+  allMats().forEach(mt => { if (HL.children.some(c => c.material === mt)) return; mt.clippingPlanes = planes; mt.needsUpdate = true; });
+  labels.forEach((l, k) => l.e.style.visibility = k === i ? 'hidden' : 'hidden'); $('rname').textContent = r.name || ''; $('rbar').classList.add('on');
+  if (mode !== 'orbit') setMode('orbit'); roomWalls(true); const dist = Math.max(r.w, r.d) * 1.05 + 5, cx = r.x + r.w / 2, cz = r.z + r.d / 2;
+  tw = { t0: performance.now(), fp: camera.position.clone(), ft: ctl.target.clone(), tp: new THREE.Vector3(cx + dist * .35, dist * .95, cz + dist * .55), tt: new THREE.Vector3(cx, 1.2, cz) };
+  ctl.minDistance = 2; mark(null); tell('centre-pick', { index: i }); }
+function roomWalls(on) { const wm = [M.wall, M.dado, M.door, M.dframe, M.dglass]; scene.traverse(o => { if (o.isMesh && wm.includes(o.material)) o.scale.y = on ? .42 : (o.material === M.wall || o.material === M.dado ? (mode === 'walk' ? 1 : .76) : 1); }); }
+function leaveRoom() { if (inRoom == null) return; inRoom = null; roomWalls(false); allMats().forEach(mt => { mt.clippingPlanes = null; mt.needsUpdate = true; }); labels.forEach(l => l.e.style.visibility = ''); $('rbar').classList.remove('on'); ctl.minDistance = 4; fit(); }
+$('rback').onclick = leaveRoom; addEventListener('keydown', e => { if (e.key === 'Escape') leaveRoom(); });
+window.centreAPI = { enterRoom, leaveRoom, items: () => ITEMS.map(i => i.name + ' | ' + i.room), sheetOf: n => sheet(ITEMS[n]), selectItem(n) { const it = ITEMS[n]; if (it) { curItem = it; highlight(it); showCard(it); } }, pause(b) { paused = !!b; }, setMode, setCol, fit, flyToRoom(i) { const r = lay.rooms[i]; if (r && mode === 'orbit') fly(r.x + r.w / 2, r.z + r.d / 2, Math.max(r.w, r.d) * 1.5 + 8); mark(i); } };
 let sel = null; function mark(i) { if (sel) { floors.remove(sel); sel = null; } if (i == null) return; const r = lay.rooms[i]; sel = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(r.w, .2, r.d)), new THREE.LineBasicMaterial({ color: 0x2563eb })); sel.position.set(r.x + r.w / 2, .1, r.z + r.d / 2); floors.add(sel); }
 setWalls(false); fit();
 
@@ -297,7 +312,7 @@ function sheet(it) { const img = snap(it), { c, rows } = itemInfo(it), L = (pare
   ${c ? `<h2>Motion standard: ${escH(c.name)}</h2>${c.purpose ? `<p>${escH(c.purpose)}</p>` : ''}<table>${[['Category', `${c.cat}${c.sub ? ' · ' + c.sub : ''}`], ['Required', c.mandatory ? 'Mandatory' : 'Optional']].concat((c.dims || []).map(d => [d[0], `${d[1]}${STN[d[2]] ? ' (' + STN[d[2]][0] + ')' : ''}`])).concat([c.material && ['Material', c.material], c.colour && ['Colour', c.colour], c.finish && ['Finish', c.finish], c.variations && ['Variations', c.variations]].filter(Boolean)).map(tr).join('')}</table>
   ${list('Rules', c.rules)}${list('Common mistakes', c.mistakes)}${list('Evidence to submit', c.evidence)}${list('Audit checks', c.audit)}${c.src ? `<p style="color:#6b7280;font-size:12px">Source: ${escH(c.src)}</p>` : ''}` : '<p>No written standard yet for this element.</p>'}
   <div class="n">Sizes marked Pending are not final. Model sizes come from the Motion planner and the standard layout drawing. Generated ${new Date().toLocaleString('en-IN')} from Motion Infra 360°.</div></body></html>`; }
-function pickItem(r) { let best = null, bd = Infinity; const tmp = new THREE.Vector3(); for (const it of ITEMS) { const h = r.ray.intersectBox(it.box, tmp); if (h) { const d = h.distanceTo(r.ray.origin); if (d < bd) { bd = d; best = it; } } } return best; }
+function pickItem(r) { let best = null, bd = Infinity; const tmp = new THREE.Vector3(); const only = inRoom != null ? (lay.rooms[inRoom].name || lay.rooms[inRoom].t) : null; for (const it of ITEMS) { if (only && it.room !== only) continue; const h = r.ray.intersectBox(it.box, tmp); if (h) { const d = h.distanceTo(r.ray.origin); if (d < bd) { bd = d; best = it; } } } return best; }
 
 /* ---------- input ---------- */
 const ray = new THREE.Raycaster(); let down = null, lastX = 0, lastY = 0;
