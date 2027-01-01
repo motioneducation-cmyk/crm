@@ -64,7 +64,7 @@
       .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:8px 6px;border-radius:22px;background:rgba(255,255,255,.78)}
       a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:11px 3px 10px;border-radius:18px;color:inherit;text-decoration:none;transition:background .15s}
       a:hover{background:rgba(33,63,127,.08)}a:active i{transform:scale(.93)}a:focus-visible{outline:3px solid #5E9BFF;outline-offset:-2px}
-      i{width:52px;height:52px;border-radius:27%;display:grid;place-items:center;position:relative;color:#fff;transition:transform .15s;box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 8px 14px -7px rgba(20,37,79,.55)}
+      i{width:52px;height:52px;border-radius:25%;display:grid;place-items:center;position:relative;color:#fff;transition:transform .15s;box-shadow:0 9px 14px -9px rgba(20,37,79,.6)}
       i svg{width:54%;height:54%}i img{position:absolute;inset:18% 0;width:100%;height:64%;object-fit:contain}
       a[aria-current]{background:rgba(33,63,127,.09)}small{font-size:11px;font-weight:600;color:#1F4FD0;margin-top:-5px}
       @media (prefers-reduced-motion:reduce){.p,i,a{animation:none;transition:none}}@media print{.p{display:none}}</style>

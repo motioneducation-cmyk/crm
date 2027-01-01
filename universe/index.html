@@ -6,7 +6,7 @@
 <title>Motion Universe</title>
 <meta name="claude:search" content="Motion Universe is a single start page for Motion Education staff and study centre users, laid out like a browser new-tab page. People sign in once, search for an app, a ticket, a study centre or a pasted link, and open it directly. It has round app shortcuts, an All Apps panel and customisable shortcuts.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#EAF0FB">
+<meta name="theme-color" content="#0F1D45">
 <link rel="icon" href="https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w192">
 <link rel="apple-touch-icon" href="https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w180">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -324,12 +324,6 @@ body{font-family:-apple-system,"SF Pro Text",Inter,system-ui,"Segoe UI",Roboto,A
 --rim:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.72);--gsh:var(--rim),0 0 0 1px rgba(30,58,120,.08),0 4px 14px -4px rgba(30,58,120,.16);--focus:0 0 0 3px rgba(47,91,196,.38)}
 html{background:#EEF2FA}
 .home::before{display:none}
-.space{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:
- radial-gradient(900px 620px at 8% -8%,rgba(91,141,239,.30),transparent 60%),radial-gradient(800px 560px at 102% 4%,rgba(238,90,42,.20),transparent 60%),radial-gradient(900px 700px at 60% 112%,rgba(19,163,139,.16),transparent 60%),linear-gradient(160deg,#EAF0FB 0%,#F4F1F8 50%,#EEF6F4 100%)}
-/* a pale planet on the horizon keeps the Universe idea */
-.earth{position:absolute;left:50%;top:clamp(430px,68vh,820px);width:max(1500px,130vw);aspect-ratio:1;border-radius:50%;transform:translateX(-50%);background:radial-gradient(circle at 50% 0,rgba(255,255,255,.95),rgba(214,226,250,.72) 22%,rgba(196,212,245,.35) 48%,transparent 70%);box-shadow:0 -1px 0 1px rgba(255,255,255,.95),0 -22px 70px -6px rgba(91,141,239,.34),0 -4px 18px rgba(255,255,255,.9);animation:earth 1.2s var(--ease) both}
-.earth::before{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(47,91,196,.16);transform:scale(1.07)}
-@keyframes earth{from{opacity:0;transform:translate(-50%,46px)}to{opacity:1;transform:translate(-50%,0)}}
 .lockup{display:block;width:min(100%,clamp(330px,43vw,640px));height:auto;overflow:visible}
 .lockup .tg,.auth-logo .tg{fill:#14254F}
 .hello{margin:18px 0 22px;color:var(--ink2)}
@@ -357,7 +351,6 @@ html{background:#EEF2FA}
 .auth-art::before,.auth-art::after{display:none}.art-in{max-width:560px}
 .auth .lockup{width:89%;margin-bottom:26px}.art-s{margin-bottom:26px;color:var(--ink2)}
 .auth-art{color:var(--ink)}.art-apps li{color:var(--ink)}.art-apps span.app{width:36px;height:36px;border-radius:50%;background:linear-gradient(165deg,var(--c1),var(--c2));box-shadow:inset 0 1px 1px rgba(255,255,255,.5)}.art-apps .app svg{width:54%;height:54%}.art-apps .app svg.big{width:68%;height:68%}
-.auth .earth{left:40%;top:clamp(440px,68vh,820px)}
 .auth-main{background:none}
 .auth-card{width:min(440px,100%);padding:34px 32px 28px;border-radius:32px;background:rgba(255,255,255,.90);box-shadow:var(--rim),0 0 0 1px rgba(30,58,120,.06),0 30px 70px -20px rgba(30,58,120,.30);-webkit-backdrop-filter:blur(30px) saturate(150%);backdrop-filter:blur(30px) saturate(150%)}
 .auth-logo{width:190px;margin-bottom:26px}
@@ -368,29 +361,68 @@ html{background:#EEF2FA}
 @media (max-width:1480px){.dock .sc.up .tile:last-child .tip{left:auto;right:0;transform:none}}
 @media (min-width:821px) and (max-width:980px){.dock .tile .lb,.dock .sc.up .lb{font-size:11.5px}.dock .tile .app{width:54px;height:54px}.dock .tile .ic{width:54px;height:54px}}
 @media (max-width:820px){.dock{flex-direction:column;width:min(100%,440px)}.dock .sc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.dock .tile,.dock .sc.up .tile{width:auto}.dock .sc.up{margin:4px 0 0;padding:4px 0 0;border-left:0;border-top:1px solid var(--line)}}
-@media (max-width:640px){.earth{width:1100px;top:74vh}.home .lockup{width:92%}.dock{margin-top:22px}.auth .earth{left:50%;top:80vh}.auth-card{padding:28px 22px 24px}.hero{padding-top:5vh}}
-@media (max-width:900px){.auth{grid-template-columns:1fr}.auth .earth{left:50%}}
+@media (max-width:640px){.home .lockup{width:92%}.dock{margin-top:22px}.auth-card{padding:28px 22px 24px}.hero{padding-top:5vh}}
+@media (max-width:900px){.auth{grid-template-columns:1fr}}
+
+/* ---------- navy banner home (design B, chosen 1 Jan 2027) ---------- */
+:root{--ink:#0E1526;--ink2:#36415C;--mut:#5A657E;--navy:#10204A;--pad:clamp(8px,calc(7vh - 44px),64px);--banner:linear-gradient(135deg,#0B1738 0%,#14275A 55%,#1C3A82 100%)}
+html{background:#F2F5FB}
+.space{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#F2F5FB}
+.space::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(446px + var(--pad));border-radius:0 0 50% 50%/0 0 46px 46px;background:radial-gradient(760px 420px at 88% -12%,rgba(232,72,60,.50),transparent 66%),radial-gradient(900px 520px at 10% 0,rgba(62,112,240,.55),transparent 68%),var(--banner);box-shadow:0 20px 50px -20px rgba(11,23,56,.5)}
+.lockup{width:min(100%,560px)}.lockup .tg{fill:#fff}.lockup .l,.lockup .ln,.lockup .fl>path:last-child{fill:#FF3B40}.auth-logo .tg{fill:#0F1F4B}
+.home .hello{color:#DCE5FF;font-size:15.5px;font-weight:500;margin:14px 0 18px}
+/* app icon: one vector shape, one clean edge; the shadow sits below, never on the corners */
+.app,.art-apps span.app{border-radius:25%;corner-shape:round;background:linear-gradient(180deg,var(--c1),var(--c2));box-shadow:0 10px 16px -10px color-mix(in srgb,var(--c2) 75%,transparent)}
+.app::before{display:none}.app svg.i{stroke-width:1.9}.app.off{filter:none}.app.lite{box-shadow:inset 0 0 0 1px rgba(20,37,79,.14)}
+.pill,.foot .proto button{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px rgba(16,32,74,.09),0 1px 3px rgba(16,32,74,.10);font-weight:600;color:var(--ink)}
+.pill:hover,.foot .proto button:hover{background:#fff;box-shadow:0 0 0 1px rgba(47,91,196,.4),0 8px 18px -8px rgba(16,32,74,.35)}
+.home .top .tl,.home .top .ib{background:rgba(255,255,255,.12);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);color:#fff;font-weight:600}
+.home .top .tl:hover,.home .top .ib:hover,.home .top .ib[aria-expanded=true]{background:rgba(255,255,255,.22)}.home .top .tl .sn{color:#FFC48A}#meBtn .av{background:#fff;color:#14254F}
+.home .top .tl:focus-visible,.home .top .ib:focus-visible{box-shadow:0 0 0 2px #14275A,0 0 0 4px #9DBDFF}
+.home .sfield{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 18px 44px -14px rgba(3,8,26,.7)}.home .sfield:hover{box-shadow:0 20px 50px -12px rgba(3,8,26,.85)}
+.home .sfield:focus-within{box-shadow:0 0 0 3px #7FA8FF,0 20px 50px -12px rgba(3,8,26,.85)}.home .sbox.open .sfield{box-shadow:0 20px 50px -12px rgba(3,8,26,.6)}
+.home .sfield>svg{color:#2F5BC4;stroke-width:2}
+.dock{flex-direction:column;gap:14px;margin-top:30px;padding:20px 18px 14px;border-radius:28px;background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px rgba(16,32,74,.06),0 30px 60px -24px rgba(11,23,56,.5)}
+.dock .tile .lb,.dock .sc.up .lb{color:var(--ink);font-weight:600}.dock .tile:hover{background:#EEF3FE;box-shadow:none}
+.dock .sc .tile:last-child .tip{left:auto;right:0;transform:none}.dock .sc .tile:first-child .tip{left:0;transform:none}
+@media (min-width:821px){
+  .hero{padding-top:var(--pad)}.home .sfield input{font-size:16.5px}
+  .dock{max-width:1180px}.dock .sc{flex:none;width:100%}
+  .dock .sc:not(.up) .ic,.dock .sc:not(.up) .app{width:72px;height:72px}.dock .sc:not(.up) .lb{font-size:13.5px}
+  /* apps still being built: one slim labelled row */
+  .dock .sc.up{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;margin:0;padding:12px 0 0;border-left:0;border-top:1px solid rgba(16,32,74,.09)}
+  .dock .sc.up::before{content:"Coming soon";font-size:12.5px;font-weight:600;color:var(--mut);margin-right:8px;white-space:nowrap}
+  .dock .sc.up .tile{flex:0 0 auto;width:auto;flex-direction:row;gap:9px;padding:6px 12px 6px 7px;border-radius:14px}
+  .dock .sc.up .ic,.dock .sc.up .app{width:32px;height:32px}.dock .sc.up .app{box-shadow:none}.dock .sc.up .lb{font-size:13px;min-height:0;color:var(--ink2)}
+  .dock .sc.up .soon{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media (min-width:821px) and (max-width:1100px){.lockup{width:min(100%,500px)}.dock .sc:not(.up) .ic,.dock .sc:not(.up) .app{width:60px;height:60px}.dock .sc:not(.up) .lb{font-size:12.5px}}
+@media (max-width:820px){.space::before{height:390px;border-radius:0 0 50% 50%/0 0 26px 26px}.hero{padding-top:14px}.dock{padding:14px 8px;margin-top:22px}}
+/* sign-in: navy page, white card */
+.auth .space{background:radial-gradient(900px 620px at 96% -10%,rgba(232,72,60,.45),transparent 66%),radial-gradient(1000px 700px at 6% 0,rgba(62,112,240,.50),transparent 68%),var(--banner)}.auth .space::before{display:none}
+.auth-art,.art-apps li{color:#fff}.art-s{color:#DCE5FF}.art-apps li{font-weight:500}
+.auth-card{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 34px 80px -24px rgba(3,8,26,.8)}.auth-foot{background:rgba(255,255,255,.12);color:#E6EDFF}
 
 /* ---------- opening motion: letters land, the runner arrives, the line runs, apps spring in ---------- */
 .lockup{overflow:visible;width:min(100%,clamp(294px,39.2vw,588px))}.lockup .l,.lockup .fl,.lockup .ln{transform-box:fill-box}
 .intro .lockup>g+g .ln{animation-delay:1.05s}.intro .lockup .tg.u{animation-delay:1.35s}
 .intro .hero,.intro .art-in{animation:none}
-.intro .lockup .l{animation:let .62s calc(.12s + var(--i)*.045s) cubic-bezier(.2,.9,.25,1) both}
-.intro .lockup .fl{animation:run .7s .72s cubic-bezier(.16,1,.3,1) both}
-.intro .lockup .ln{transform-origin:0 50%;animation:line .75s .82s cubic-bezier(.6,0,.15,1) both}
-.intro .lockup .tg{animation:soft .6s 1.15s ease-out both}
-.intro .hello{animation:soft .6s 1.0s ease-out both}
-.intro .sbox{animation:up .7s .75s var(--ease) both}
-.intro .dock{animation:up .75s .9s var(--ease) both}
-.intro .dock .app{animation:spring .72s calc(1.05s + var(--n,0)*.07s) cubic-bezier(.3,1.5,.5,1) both;overflow:hidden}
-.intro .dock .lb,.intro .dock .dot{animation:soft .45s calc(1.25s + var(--n,0)*.07s) ease-out both}
-.intro .dock .app::after{content:"";position:absolute;inset:-20% auto -20% 0;width:55%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.62),transparent);transform:translateX(-160%) skewX(-16deg);animation:shine .8s calc(1.6s + var(--n,0)*.07s) ease-in-out both}
-.intro .top,.intro .foot{animation:soft .7s 1.2s ease-out both}
-.intro .auth-card{animation:up .7s .5s var(--ease) both}
-.intro .art-s{animation:soft .6s 1.1s ease-out both}
-.intro .art-apps li{animation:up .5s calc(1.2s + var(--n,0)*.06s) var(--ease) both}
+.intro .lockup .l{animation:let .62s calc(.12s + var(--i)*.045s) cubic-bezier(.2,.9,.25,1) backwards}
+.intro .lockup .fl{animation:run .7s .72s cubic-bezier(.16,1,.3,1) backwards}
+.intro .lockup .ln{transform-origin:0 50%;animation:line .75s .82s cubic-bezier(.6,0,.15,1) backwards}
+.intro .lockup .tg{animation:soft .6s 1.15s ease-out backwards}
+.intro .hello{animation:soft .6s 1.0s ease-out backwards}
+.intro .sbox{animation:up .7s .75s var(--ease) backwards}
+.intro .dock{animation:up .75s .9s var(--ease) backwards}
+.intro .dock .app{animation:spring .72s calc(1.05s + var(--n,0)*.07s) cubic-bezier(.3,1.5,.5,1) backwards}
+.intro .dock .lb,.intro .dock .dot{animation:soft .45s calc(1.25s + var(--n,0)*.07s) ease-out backwards}
+
+.intro .top,.intro .foot{animation:soft .7s 1.2s ease-out backwards}
+.intro .auth-card{animation:up .7s .5s var(--ease) backwards}
+.intro .art-s{animation:soft .6s 1.1s ease-out backwards}
+.intro .art-apps li{animation:up .5s calc(1.2s + var(--n,0)*.06s) var(--ease) backwards}
 .dock .tile:nth-child(2),.art-apps li:nth-child(2){--n:1}.dock .tile:nth-child(3),.art-apps li:nth-child(3){--n:2}.dock .tile:nth-child(4),.art-apps li:nth-child(4){--n:3}.dock .tile:nth-child(5),.art-apps li:nth-child(5){--n:4}.dock .tile:nth-child(6),.art-apps li:nth-child(6){--n:5}.dock .tile:nth-child(7){--n:6}.dock .tile:nth-child(8){--n:7}.dock .tile:nth-child(n+9){--n:8}
-.dock .sc.up .tile{--n:7}.top .tl .sn{font-size:10.5px;font-weight:600;color:var(--amber);margin-left:2px}.intro .dock .soon{animation:soft .45s 1.7s ease-out both}
+.dock .sc.up .tile{--n:7}.top .tl .sn{font-size:10.5px;font-weight:600;color:var(--amber);margin-left:2px}.intro .dock .soon{animation:soft .45s 1.7s ease-out backwards}
 @keyframes let{from{opacity:0;transform:translateY(55%) scale(.94)}60%{opacity:1}to{opacity:1;transform:none}}
 @keyframes run{from{opacity:0;transform:translate(-420%,26%) skewX(-18deg)}35%{opacity:1}to{opacity:1;transform:none}}
 @keyframes line{from{transform:scaleX(0)}to{transform:none}}
@@ -1233,7 +1265,7 @@ const lockup = () => `<svg class="lockup" viewBox="16.91 10.6 165.40 34.2" role=
 const logoOnly = () => `<svg class="auth-logo" viewBox="8.4 8.2 86 38.4" role="img" aria-label="Motion. 2X Learning Experience">${logoPaths}</svg>`;
 
 /* ---------- background ---------- */
-const scene = () => `<div class="space" aria-hidden="true"><div class="earth"></div></div>`;
+const scene = () => `<div class="space" aria-hidden="true"></div>`;
 
 /* ---------- app icons ---------- */
 const TINT = { ticketing: ['#FF9A5A', '#E2471C'], readiness: ['#5B9BFF', '#1F4FD0'], intra: ['#8E7BFF', '#5233C9'], unidesk: ['#33D1B0', '#0B8C86'], website: ['#FF4A50', '#D30812'],
