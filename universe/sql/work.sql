@@ -167,8 +167,15 @@ create or replace function public.mw_unshare(p_board uuid, p_email text) returns
 begin perform mw_need(p_board, 2); delete from mw_viewers where board_id = p_board and email = lower(btrim(p_email)); end $$;
 
 create or replace function public.mw_add(p_board uuid, p_id uuid, p_entry jsonb) returns bigint language plpgsql security definer set search_path = public as $$
-begin perform mw_need(p_board, 2);
-  return mw_append(p_board, 'manual', null, p_id, (p_entry - 'at') || jsonb_build_object('tech', jsonb_build_object('added_by', mu_email()))); end $$;
+declare t timestamptz; begin perform mw_need(p_board, 2);
+  -- the owner may say when the work was done; the server's own time of adding is always kept beside it
+  if nullif(p_entry->>'at','') is not null then
+    begin t := (p_entry->>'at')::timestamptz; exception when others then raise exception 'The date or time is not valid'; end;
+    if t > now() + interval '1 minute' then raise exception 'The date and time cannot be in the future'; end if;
+    if t < now() - interval '1 year' then raise exception 'The date cannot be more than a year ago'; end if;
+  end if;
+  return mw_append(p_board, 'manual', null, p_id, (p_entry - 'at') || case when t is null then '{}'::jsonb else jsonb_build_object('at', t) end
+    || jsonb_build_object('tech', jsonb_build_object('added_by', mu_email()) || case when t is null then '{}'::jsonb else '{"time_entered_by_hand":"yes"}'::jsonb end)); end $$;
 
 create or replace function public.mw_connect(p_board uuid, p_name text, p_source text, p_key_hash text) returns uuid language plpgsql security definer set search_path = public as $$
 declare i uuid; begin
