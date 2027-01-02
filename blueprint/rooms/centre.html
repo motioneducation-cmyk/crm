@@ -20,7 +20,9 @@ canvas{display:block;width:100%;height:100%}
 #pad button{height:52px;border:0;border-radius:14px;background:rgba(255,255,255,.9);font-size:18px;color:#14234b;font-weight:700;touch-action:none}
 .walk #pad{display:grid}
 #card{position:fixed;top:12px;right:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:#fff;border-radius:16px;box-shadow:0 14px 40px rgba(16,24,40,.22);padding:16px 16px 14px;display:none;font-size:13px;color:#1c1c1e}
-#card.on{display:block}#card h3{margin:2px 0 2px;font-size:17px;letter-spacing:-.01em}#card .rm{color:#7c7c83;font-size:12px}
+#card.on{display:block}
+#lbx{position:fixed;inset:0;z-index:50;background:rgba(10,14,28,.88);display:none;place-items:center;padding:20px}#lbx.on{display:grid}#lbx figure{margin:0;text-align:center;max-width:96vw}#lbx img{max-width:100%;max-height:84vh;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);background:#fff}#lbx figcaption{color:#fff;margin-top:10px;font-size:14px}#lbx button{position:fixed;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:18px;cursor:pointer}
+#card .pv{cursor:zoom-in}#card h3{margin:2px 0 2px;font-size:17px;letter-spacing:-.01em}#card .rm{color:#7c7c83;font-size:12px}
 #card .x{position:absolute;top:10px;right:10px;border:0;background:#f2f2f7;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:14px}
 #card .cap{display:inline-block;font-size:11px;font-weight:600;border-radius:7px;padding:2px 8px;margin:6px 4px 0 0}
 .ok{background:#e7f7ec;color:#15803d}.pend{background:#fff4e0;color:#b45309}.doc{background:#e8f0fe;color:#1d4ed8}.draw{background:#f1eafe;color:#6d28d9}.old{background:#f2f2f7;color:#6b7280}
@@ -37,6 +39,7 @@ canvas{display:block;width:100%;height:100%}
 <div class="hint" id="hint">Tap a room name to open it in 3D · tap any item for its details</div>
 <div id="pad"><span></span><button data-k="f">▲</button><span></span><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button></div>
 <div id="card"></div>
+<div id="lbx"><figure><img alt=""><figcaption></figcaption></figure><button aria-label="Close">✕</button></div>
 <div id="rbar"><button id="rback">‹ Whole centre</button><span id="rname"></span></div>
 <div id="load">Building the realistic centre…</div>
 <div id="msg">Open this from the portal's 3D reference centre.</div>
@@ -292,8 +295,13 @@ function itemInfo(it) { const c = compOf(it.comp), b = it.box.getSize(new THREE.
   if (it.desk) rows.push(['Desk / seat height', `${it.desk}″ / ${it.seatH}″`], ['Bench width', `${it.width}″`], ['Row', String(it.row)]);
   return { c, rows }; }
 const DRV = { th: id => `https://drive.google.com/thumbnail?id=${id}&sz=w800`, dl: id => `https://drive.google.com/uc?export=download&id=${id}`, vw: id => `https://drive.google.com/file/d/${id}/view` };
-function brandBlock(b) { return `<div class="sec">Approved design · ${escH(b.section)}</div>${b.img ? `<a href="${DRV.vw(b.img)}" target="_blank" rel="noopener"><img src="${DRV.th(b.img)}" alt="" referrerpolicy="no-referrer" style="width:100%;border-radius:10px;margin-top:6px;border:1px solid #eee" onerror="this.outerHTML='<p class=rm>Preview opens for people with access to the branding Drive folder.</p>'"></a>` : ''}
-  <div class="btns" style="margin-top:8px">${b.img ? `<a href="${DRV.vw(b.img)}" target="_blank" rel="noopener"><button>Preview</button></a>` : ''}${b.pdf ? `<a href="${DRV.dl(b.pdf)}" target="_blank" rel="noopener"><button class="p">PDF</button></a>` : ''}${b.cdr ? `<a href="${DRV.dl(b.cdr)}" target="_blank" rel="noopener"><button>CDR${b.cdrMB ? ' · ' + b.cdrMB + ' MB' : ''}</button></a>` : ''}</div>`; }
+function brandBlock(b) { return `<div class="sec">Approved design · ${escH(b.section)}</div>${b.img ? `<img class="pv" data-pv="${b.img}" data-cap="${escH(b.name)}" src="${DRV.th(b.img)}" alt="" referrerpolicy="no-referrer" style="width:100%;border-radius:10px;margin-top:6px;border:1px solid #eee" onerror="this.outerHTML='<p class=rm>Preview opens for people with access to the branding Drive folder.</p>'">` : ''}
+  <div class="btns" style="margin-top:8px">${b.img ? `<button class="p" data-pv="${b.img}" data-cap="${escH(b.name)}">Preview</button><button data-dl="${b.img}">Image</button>` : ''}${b.pdf ? `<button data-dl="${b.pdf}">PDF</button>` : ''}${b.cdr ? `<button data-dl="${b.cdr}">CDR${b.cdrMB ? ' · ' + b.cdrMB + ' MB' : ''}</button>` : ''}</div>`; }
+function preview(id, cap) { const l = $('lbx'); l.querySelector('img').src = `https://drive.google.com/thumbnail?id=${id}&sz=w2000`; l.querySelector('figcaption').textContent = cap || ''; l.classList.add('on'); }
+function driveDownload(id) { const f = document.createElement('iframe'); f.style.display = 'none'; f.src = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`; document.body.append(f); setTimeout(() => f.remove(), 120000); }
+$('lbx').onclick = e => { if (e.target.closest('button') || e.target.id === 'lbx') $('lbx').classList.remove('on'); };
+addEventListener('keydown', e => { if (e.key === 'Escape') $('lbx').classList.remove('on'); });
+document.addEventListener('click', e => { const p = e.target.closest('[data-pv]'); if (p) { e.preventDefault(); preview(p.dataset.pv, p.dataset.cap); return; } const d = e.target.closest('[data-dl]'); if (d) { e.preventDefault(); driveDownload(d.dataset.dl); d.textContent = '✓ Downloading'; } });
 function showCard(it) { const { c, rows } = itemInfo(it), card = $('card');
   card.innerHTML = `<button class="x" aria-label="Close">✕</button><div class="rm">${escH(it.room || '')}</div><h3>${escH(it.name)}</h3>
     ${c ? `<span class="cap ${c.mandatory ? 'ok' : 'old'}">${c.mandatory ? 'Mandatory' : 'Optional'}</span><span class="cap doc">${escH(c.cat)}</span>` : ''}
