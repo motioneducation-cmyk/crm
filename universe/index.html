@@ -601,8 +601,8 @@ window.MU_AUTH_CONFIG = {
         aliases: ['Store', 'Motion Store', 'Material ordering', 'Order kits', 'Kits', 'Study material'],
         icon: 'store',
         description: 'Order kits and study material for your study centre.',
-        url: null, match: [], availability: 'coming-soon',
-        roles: ['employee', 'centre_user', 'admin'], auth: 'unknown', sso: 'pending', place: 'upcoming'
+        url: 'https://motioneducation-cmyk.github.io/crm/universe/store/', match: [{ host: 'motioneducation-cmyk.github.io', path: '/crm/universe/store' }], availability: 'live',
+        roles: ['employee', 'centre_user', 'admin'], auth: 'supabase-email', sso: 'shared', place: 'core'
       },
       {
         id: 'excellence', name: 'Motion Excellence',
@@ -642,8 +642,8 @@ window.MU_AUTH_CONFIG = {
       }
     ],
     // Default first-row order. Users can pin, hide and reorder; "Restore defaults" returns here.
-    defaultShortcuts: ['ticketing', 'readiness', 'intra', 'projects', 'connect', 'excellence', 'unidesk', 'website', 'allapps'],
-    upcomingShortcuts: ['audit', 'store', 'training'],
+    defaultShortcuts: ['ticketing', 'readiness', 'intra', 'projects', 'connect', 'store', 'excellence', 'unidesk', 'website', 'allapps'],
+    upcomingShortcuts: ['audit', 'training'],
     // Approved public links used when the media feed is unavailable (curated fallback).
     approvedLinks: [
       { title: 'motion.ac.in — home', url: 'https://motion.ac.in/' },
@@ -1890,7 +1890,7 @@ const STATUS = [
   ['Motion Education website', ['Verified', 'https://motion.ac.in/ is the canonical address.'], ['Not applicable', 'Public site.'], ['Demo', 'Two pages indexed by hand. Needs a sitemap feed.'], ['Verified', 'Public page links open as-is.']],
   ['Zoho Mail', ['Demo', 'mail.zoho.in assumed. Confirm the data centre.'], ['Pending', 'Needs SAML set up in Zoho Directory against the corporate IdP.'], ['Not applicable', 'Inbox search stays inside Zoho, as the brief asks.'], ['Not applicable', '—']],
   ['Google Play / App Store', ['Demo', 'Motion Learning app listings found on motion.ac.in. Confirm the intended product and publisher.'], ['Not applicable', '—'], ['Not applicable', '—'], ['Not applicable', '—']],
-  ['Quarterly Audit, Motion.Store, Training Module, Life at Motion', ['Pending', 'Under development.'], ['Pending', 'After launch.'], ['Pending', 'After launch.'], ['Pending', 'After launch.']],
+  ['Quarterly Audit, Training Module, Life at Motion', ['Pending', 'Under development.'], ['Pending', 'After launch.'], ['Pending', 'After launch.'], ['Pending', 'After launch.']],
   ['Motion Universe sign-in', ['Verified', 'Email + password or 6-digit code, the same account as the Readiness Tower.'], ['Pending', 'Needs the approved corporate IdP (OIDC/SAML) client and a server session check.'], ['—', ''], ['Demo', 'Destination kept through sign-in (#open-<app>).']]
 ];
 function statusMatrix() {
