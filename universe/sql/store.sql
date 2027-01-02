@@ -422,6 +422,18 @@ declare m text := lower(btrim(p_email)); begin perform ms_need(ms_admin());
   if not mu_can_sign_in(m) then raise exception 'This email cannot sign in. Use a Motion email address.'; end if;
   if p_role = 'centre' and p_centre is null then raise exception 'Choose the centre'; end if;
   insert into ms_members(email, role, center_id, added_by) values (m, p_role, case when p_role = 'centre' then p_centre end, mu_email()) on conflict do nothing; perform ms_say('Gave '||m||' the login '||p_role||coalesce(' for '||ms_cname(case when p_role = 'centre' then p_centre end), '')); end $$;
+-- centre logins from Connect 360: its official centre emails, matched on the centre's name. Adds only; never removes.
+create or replace function public.ms_centres_from_connect() returns jsonb language plpgsql security definer set search_path = public as $$
+declare r record; n int := 0; miss text[] := '{}'; bad text[] := '{}'; k int; begin perform ms_need(ms_admin());
+  if to_regclass('public.cc_centres') is null then raise exception 'Connect 360 is not available here'; end if;
+  for r in execute $q$ select c.name, z.id, lower(btrim(e)) em from cc_centres c cross join lateral unnest(c.emails) e
+      left join lateral (select min(x.id::text)::uuid id from centers x where x.dataset = 'live' and x.active and x.removed_at is null and not x.upcoming
+        and regexp_replace(lower(x.name), '[^a-z0-9]', '', 'g') = regexp_replace(lower(c.name), '[^a-z0-9]', '', 'g') having count(*) = 1) z on true
+      where c.active and btrim(coalesce(e, '')) <> '' $q$ loop
+    if r.id is null then if not r.name = any(miss) then miss := miss || r.name; end if; continue; end if;
+    if r.em !~ '^[^@[:space:]]+@[^@[:space:]]+$' or not mu_can_sign_in(r.em) then bad := bad || r.em; continue; end if;
+    insert into ms_members(email, role, center_id, added_by) values (r.em, 'centre', r.id, mu_email()) on conflict do nothing; get diagnostics k = row_count; n := n + k; end loop;
+  perform ms_say('Brought '||n||' centre logins from Connect 360'); return jsonb_build_object('added', n, 'missing', to_jsonb(miss), 'bad', to_jsonb(bad)); end $$;
 create or replace function public.ms_member_remove(p_id uuid) returns void language plpgsql security definer set search_path = public as $$
 declare m ms_members; begin perform ms_need(ms_admin()); select * into m from ms_members where id = p_id; if m.role = 'admin' and not mu_can_add() then raise exception 'Only a Super Admin can remove an admin'; end if;
   delete from ms_members where id = p_id; if m.id is not null then perform ms_say('Removed '||m.email||' as '||m.role); end if; end $$;
@@ -454,5 +466,5 @@ do $$ declare t text; f record; begin
   for f in select p.oid::regprocedure s, p.proname nm from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'ms\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', f.s);
     if f.nm in ('ms_home','ms_tally','ms_cart_set','ms_wish_set','ms_address_save','ms_address_remove','ms_place','ms_cancel','ms_receive','ms_rate','ms_complain','ms_recharge','ms_request','ms_issue','ms_read_news','ms_approve','ms_reject','ms_credit_decide','ms_wallet_adjust',
-      'ms_ship','ms_ship_state','ms_stock_move','ms_request_eta','ms_complaint_decide','ms_product_save','ms_settings_save','ms_list_save','ms_member_add','ms_member_remove','ms_can_upload','ms_file','ms_admin') then execute format('grant execute on function %s to authenticated', f.s); end if;
+      'ms_ship','ms_ship_state','ms_stock_move','ms_request_eta','ms_complaint_decide','ms_product_save','ms_settings_save','ms_list_save','ms_member_add','ms_member_remove','ms_centres_from_connect','ms_can_upload','ms_file','ms_admin') then execute format('grant execute on function %s to authenticated', f.s); end if;
   end loop; end $$;
