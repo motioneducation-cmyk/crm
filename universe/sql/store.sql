@@ -406,7 +406,7 @@ declare n jsonb; begin perform ms_need(ms_admin()); select v || p into n from ms
   if (n->>'open')::boolean and not (select (v->>'open')::boolean from ms_settings) then
     if not exists (select 1 from ms_products where state = 'Live') then raise exception 'Put at least one item on sale first'; end if;
     if not exists (select 1 from ms_modes where active and rate is not null) then raise exception 'Set at least one delivery mode first'; end if; end if;
-  update ms_settings set v = n; perform ms_say('Changed settings: '||left(p::text, 300)); end $$;
+  update ms_settings set v = n where id = 1; perform ms_say('Changed settings: '||left(p::text, 300)); end $$;
 create or replace function public.ms_list_save(p_kind text, p_id uuid, p jsonb) returns void language plpgsql security definer set search_path = public as $$
 begin perform ms_need(ms_admin()); if length(btrim(coalesce(p->>'name',''))) = 0 then raise exception 'Enter a name'; end if;
   if p_kind = 'warehouse' then if p_id is null then insert into ms_warehouses(name) values (btrim(p->>'name')); else update ms_warehouses set name = btrim(p->>'name'), active = (p->>'active')::boolean where id = p_id; end if;
