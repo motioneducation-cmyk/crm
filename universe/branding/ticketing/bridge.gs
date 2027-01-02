@@ -64,7 +64,7 @@ function brSync() {
     const out = [];
     open.forEach(o => {
       const row = rows.find(r => r[c.reqBy] && r[c.brief].indexOf('\n' + no_(o.no) + ' · centre request') > -1); if (!row) return;
-      const st = row[c.status], stage = st === 'Cancelled' ? 'Cancelled' : st === 'Closed' || row[c.final] === 'Accepted' ? 'Completed' : !row[c.assignedTo] ? 'Waiting for a designer' : st === 'On Hold' ? 'On hold' : st === 'Delivered' && row[c.approval] === 'Approved' && row[c.final] !== 'Changes Requested' ? 'Final check by Operations' : st === 'Delivered' && row[c.approval] !== 'Rework Needed' ? 'Lead review' : 'In design';
+      const st = row[c.status], stage = st === 'Cancelled' ? 'Cancelled' : st === 'Closed' || row[c.final] === 'Accepted' ? 'Completed' : !row[c.assignedTo] ? 'Waiting for a designer' : st === 'On Hold' ? 'On hold' : st === 'Delivered' && row[c.approval] === 'Approved' && row[c.final] !== 'Changes Requested' ? 'Final check by Operations' : st === 'Delivered' && row[c.approval] !== 'Rework Needed' && row[c.final] !== 'Changes Requested' ? 'Lead review' : 'In design';
       if (o.ticket && o.stage === stage) return;
       const r = { no: o.no, ticket: row[0], stage: stage };
       if (stage === 'Completed') { const b = row[c.link].split(/^## .*$/m).filter(x => /https?:/.test(x)).pop() || ''; r.output = (b.match(/https:\/\/\S+/g) || []).slice(0, 8); }
