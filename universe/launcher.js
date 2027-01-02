@@ -20,6 +20,7 @@
     ['connect', 'Connect 360°', 'https://motioneducation-cmyk.github.io/crm/connect/', 'connect', '#3CCB7F', '#0F7A45'],
     ['store', 'Motion.Store', 'https://motioneducation-cmyk.github.io/crm/universe/store/', 'store', '#FF8A73', '#D9402A'],
     ['branding', 'Branding Repository', 'https://motioneducation-cmyk.github.io/crm/universe/branding/', 'brand', '#9CCB3B', '#3F8F2E'],
+    ['helpdesk', 'NV Sir Helpdesk', 'https://motioneducation-cmyk.github.io/crm/universe/helpdesk/', 'helpdesk', '#FF6B70', '#C4121A'],
     ['excellence', 'Motion Excellence', 'https://motioneducation-cmyk.github.io/crm/universe/excellence/', 'trophy', '#5F86D9', '#14254F'],
     ['unidesk', 'Unidesk', 'https://mis.mescray001.com/Tracker', 'unidesk', '#33D1B0', '#0B8C86'],
     ['website', 'Motion Website', 'https://motion.ac.in/', 'flag', '#FF4A50', '#D30812'],
@@ -36,6 +37,7 @@
     brand: '<path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4"/><circle cx="10" cy="11" r="1.700"/><path d="m5.500 18.500 4-4 2.500 2.500 3-3 4 4"/>',
     store: '<path d="M4.500 10v9.500h15V10"/><path d="M3 9.500 5 4.500h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/><path d="M9.500 19.500v-5h5v5"/>',
     trophy: '<path d="M7.500 4h9v5.500a4.500 4.500 0 0 1-9 0Z"/><path d="M7.500 5.500H4.500v1.500a3 3 0 0 0 3 3M16.500 5.500h3v1.500a3 3 0 0 1-3 3M12 14v3.500M8.500 20h7M9.500 20l.5-2.500h4l.5 2.500"/>',
+    helpdesk: '<path d="M5 13v-1.500a7 7 0 0 1 14 0V13"/><rect x="3.500" y="12.500" width="4" height="6" rx="1.800"/><rect x="16.500" y="12.500" width="4" height="6" rx="1.800"/><path d="M18.500 18.500c0 1.700-1.800 2.500-5 2.500"/>',
     tower: '<path d="M12 3v3M8.5 21 11 9h2l2.5 12M9.6 16h4.8M10.3 12.5h3.4"/><path d="M7 6.5a7 7 0 0 1 10 0M5 4.2a10 10 0 0 1 14 0"/>',
     unidesk: '<path d="m12 3.5 8.5 4.5L12 12.5 3.5 8Z"/><path d="m3.5 12 8.5 4.5 8.5-4.5M3.5 16 12 20.5l8.5-4.5"/>',
   };

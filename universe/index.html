@@ -621,6 +621,23 @@ window.MU_AUTH_CONFIG = {
         roles: ['employee', 'centre_user', 'admin'], auth: 'supabase-email', sso: 'shared', place: 'core'
       },
       {
+        id: 'helpdesk', name: 'NV Sir Helpdesk',
+        aliases: ['Helpdesk', 'Help desk', 'NV Sir', 'NV Sir Help Desk', 'Complaint', 'Complaints', 'Student complaint', 'Parent complaint', 'Student support', 'Grievance', 'Shikayat'],
+        icon: 'helpdesk',
+        description: 'Cases from students and parents: log, send to the right team, answer and follow up.',
+        url: 'https://motioneducation-cmyk.github.io/crm/universe/helpdesk/', match: [{ host: 'motioneducation-cmyk.github.io', path: '/crm/universe/helpdesk' }], availability: 'live',
+        roles: ['employee', 'centre_user', 'admin'], auth: 'supabase-email', sso: 'shared', place: 'core'
+      },
+      {
+        // At launch: set url, match, availability 'live', place 'core'; move the id from upcomingShortcuts to defaultShortcuts; add it to launcher.js.
+        id: 'cameras', name: 'Pan India Camera Access',
+        aliases: ['Camera', 'Cameras', 'CCTV', 'AI CCTV', 'CCTV Audit', 'Surveillance', 'Live cameras', 'Centre cameras', 'DVR', 'NVR'],
+        icon: 'camera',
+        description: 'Study centre cameras in one place, view-only, with every view logged.',
+        url: null, match: [], availability: 'coming-soon',
+        roles: ['employee', 'admin'], auth: 'unknown', sso: 'pending', place: 'upcoming'
+      },
+      {
         id: 'training', name: 'Training Module',
         aliases: ['Training', 'Motion Training', 'Learning', 'Courses for staff', 'Onboarding training'],
         icon: 'training',
@@ -650,8 +667,8 @@ window.MU_AUTH_CONFIG = {
       }
     ],
     // Default first-row order. Users can pin, hide and reorder; "Restore defaults" returns here.
-    defaultShortcuts: ['ticketing', 'readiness', 'intra', 'projects', 'connect', 'store', 'branding', 'excellence', 'unidesk', 'website', 'allapps'],
-    upcomingShortcuts: ['audit', 'training'],
+    defaultShortcuts: ['ticketing', 'readiness', 'intra', 'projects', 'connect', 'store', 'branding', 'helpdesk', 'excellence', 'unidesk', 'website', 'allapps'],
+    upcomingShortcuts: ['cameras', 'audit', 'training'],
     // Approved public links used when the media feed is unavailable (curated fallback).
     approvedLinks: [
       { title: 'motion.ac.in — home', url: 'https://motion.ac.in/' },
@@ -1231,6 +1248,8 @@ window.MU_AUTH_CONFIG = {
     store: '<path d="M4.500 10v9.500h15V10"/><path d="M3 9.500 5 4.500h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/><path d="M9.500 19.500v-5h5v5"/>',
     projects: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8v8M12 8v5M16 8v6.500"/>',
     trophy: '<path d="M7.500 4h9v5.500a4.500 4.500 0 0 1-9 0Z"/><path d="M7.500 5.500H4.500v1.500a3 3 0 0 0 3 3M16.500 5.500h3v1.500a3 3 0 0 1-3 3M12 14v3.500M8.500 20h7M9.500 20l.5-2.500h4l.5 2.500"/>',
+    helpdesk: '<path d="M5 13v-1.500a7 7 0 0 1 14 0V13"/><rect x="3.500" y="12.500" width="4" height="6" rx="1.800"/><rect x="16.500" y="12.500" width="4" height="6" rx="1.800"/><path d="M18.500 18.500c0 1.700-1.800 2.500-5 2.500"/>',
+    camera: '<path d="m4 6.500 13.500 3.600-1.600 5.900L2.500 12.300Z"/><path d="m17 12.200 4 1.100M8.500 14.200V18a2 2 0 0 1-2 2H3.500"/>',
     training: '<path d="M12 4.5 2.5 9 12 13.5 21.5 9Z"/><path d="M6.5 11v4.7c0 1.3 2.5 2.8 5.5 2.8s5.500-1.500 5.500-2.800V11M21.500 9v5.500"/>',
     folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="m9 13.5 2 2 4-4"/>',
     play: '<path d="M6 4.5v15l13-7.5Z"/>',
@@ -1279,7 +1298,7 @@ const scene = () => `<div class="space" aria-hidden="true"></div>`;
 /* ---------- app icons ---------- */
 const TINT = { ticketing: ['#FF9A5A', '#E2471C'], readiness: ['#5B9BFF', '#1F4FD0'], intra: ['#8E7BFF', '#5233C9'], unidesk: ['#33D1B0', '#0B8C86'], website: ['#FF4A50', '#D30812'],
   allapps: ['#8290AE', '#3E4C6E'], zohomail: ['#4FC3FF', '#0A7BE0'], life: ['#FF7FA8', '#DB2D6C'], connect: ['#5BDB7B', '#1E9E48'], audit: ['#7C93FF', '#3448C5'],
-  playstore: ['#3BD17F', '#0E8F62'], appstore: ['#3FB6FF', '#1466E8'], training: ['#FFC24A', '#E07A00'], excellence: ['#5F86D9', '#14254F'], projects: ['#4FC3FF', '#0A5BD0'], store: ['#FF8A73', '#D9402A'], branding: ['#9CCB3B', '#3F8F2E'] };
+  playstore: ['#3BD17F', '#0E8F62'], appstore: ['#3FB6FF', '#1466E8'], training: ['#FFC24A', '#E07A00'], excellence: ['#5F86D9', '#14254F'], projects: ['#4FC3FF', '#0A5BD0'], store: ['#FF8A73', '#D9402A'], branding: ['#9CCB3B', '#3F8F2E'], helpdesk: ['#FF6B70', '#C4121A'], cameras: ['#6C7FA8', '#26365F'] };
 const FLAG = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE4MDEgMCAyNTAgNDIwIiBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE4MDEgMCkgc2NhbGUoMC45OTYwIDAuOTk3NikiIGQ9Ik0xNDIgMjAwYzAgNSAwIDEwLTEgMTQgMTYgMiAzNSA3IDUzIDIxIDkgOCAxNiAxNyAyMCAyN2wtMjYgMTVjLTQtOC05LTE0LTE1LTE5LTExLTktMjUtMTMtMzYtMTMtMTEgNDktNDMgODktMTAzIDExNXYtMzVjNTQtMjUgNzYtNzEgNzYtMTE2LTI1IDYtNDMgMjctNDYgNTNoLTMyYzAtNDIgNDEtODAgNzMtODQgNC0xIDI5LTcgMzItOSAzNS0xMyA0OC00NCA0Ni04MWwzMS0xNmMxIDggMSAxNyAxIDI3IDAgNTQtMjcgODYtNzMgOTl6TTE0MiAyMDB6TTEzMSA5NWMxNiAwIDI5IDE0IDI5IDMwIDAgMTUtMTMgMjgtMjkgMjgtMTUgMC0yOC0xMy0yOC0yOCAwLTE2IDEzLTMwIDI4LTMwek0xMzEgOTV6TTAgMTM1djI4NGwyNDktMTM1di0yODR6Ii8+PC9zdmc+';
 const appIcon = (a, cls = '') => { const c = TINT[a.id]; return `<span class="app ${cls}${a.availability === 'coming-soon' ? ' off' : ''}"${c ? ` style="--c1:${c[0]};--c2:${c[1]}"` : ''}>${a.id === 'website' ? `<img src="${FLAG}" alt="">` : a.id === 'ticketing' ? icon('ticket2', 'big') : icon(a.icon)}</span>`; };
 
@@ -1780,7 +1799,7 @@ function renderView() {
 }
 
 /* ---------- apps panel (like Chrome's apps menu) ---------- */
-const SHORT = { ticketing: 'Ticketing 360°', readiness: 'Readiness Tower', intra: 'Infra 360°', website: 'Motion Website', life: 'Life at Motion', connect: 'Connect 360°', audit: 'Quarterly Audit', training: 'Training Module', playstore: 'Google Play', appstore: 'App Store' };
+const SHORT = { ticketing: 'Ticketing 360°', readiness: 'Readiness Tower', intra: 'Infra 360°', website: 'Motion Website', life: 'Life at Motion', connect: 'Connect 360°', audit: 'Quarterly Audit', helpdesk: 'NV Sir Helpdesk', cameras: 'Camera Access', training: 'Training Module', playstore: 'Google Play', appstore: 'App Store' };
 function appsPanel() {
   closeResults();
   const old = $('#apps'); if (old) return old.shut();
