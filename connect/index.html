@@ -135,7 +135,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13.5px}
 <script>
 'use strict';
 const CFG = { url: 'https://namzpdkocxmgoxkqjizf.supabase.co', key: 'sb_publishable_ENk87UA8O5EH31SNhwSK4w_Yexuk7nm',
-  logo: 'https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w192', version: '1.0.0' };
+  logo: 'https://drive.google.com/thumbnail?id=1WaWDKCes9fxxcB0MD5wRrHQQCLMV6nJf&sz=w192', version: '1.0.1' };
 const sb = window.CC_SB || supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -149,7 +149,7 @@ const DEPTS = [
   { k: 'csm', name: 'Sales (CSM)', role: 'Centre Sales Manager', up: ['Pragesh Chandra', 'Shiv Vijay'] },
   { k: 'ap', name: 'Academics', role: 'Academic POC', up: ['@l1', 'Kush Pancholi', 'Atish Agarwal'] },
   { k: 'fin', name: 'Finance', role: 'Finance POC', up: ['Shiv Vijay'] },
-  { k: 'mkt', name: 'Marketing', role: 'Marketing POC', up: [] }];
+  { k: 'mkt', name: 'Marketing', role: 'CSM (Sales & Marketing)', up: ['Pragesh Chandra', 'Shiv Vijay'] }];
 const DN = Object.fromEntries(DEPTS.map(d => [d.k, d.name]));
 const TOPICS = [['Kits & study material', 'ops'], ['Unidesk / ERP login', 'ops'], ['Admissions & onboarding', 'ops'], ['Centre email ID', 'ops'], ['Infrastructure', 'ops'], ['DLP program', 'ops'],
   ['Fee structure', 'csm'], ['Business targets', 'csm'], ['Admission drives', 'csm'], ['Faculty', 'ap'], ['Timetable', 'ap'], ['Tests & results', 'ap'],
@@ -193,8 +193,8 @@ function analyse(q) {
 // ---------- helpers ----------
 const person = n => S.P[n] || null;
 function chain(c, dep) {
-  const ch = [c[dep.k] || '', ...dep.up.map(x => x === '@l1' ? (c.l1 || '') : x)];
-  if (dep.k === 'csm' && c.t === 'SIP') ch[0] = '';
+  const ch = [(dep.k === 'mkt' ? (c.mkt || c.csm) : c[dep.k]) || '', ...dep.up.map(x => x === '@l1' ? (c.l1 || '') : x)];
+  if ((dep.k === 'csm' || dep.k === 'mkt') && c.t === 'SIP' && !c.mkt) ch[0] = '';
   return ch;
 }
 function msg(name, topic) { const c = S.cur; return `Hello ${name || ''}${c ? `, this is ${c.n} study centre (Code ${c.c})` : `, this is ${S.me.name}`}.${topic ? ' Regarding: ' + topic + '.' : ''} `; }
@@ -218,14 +218,11 @@ function pcard(p, opts = {}) {
 }
 function deptCard(c, dep, opts = {}) {
   const tag = `<span class="pill d-${dep.k}" style="align-self:flex-start">${dep.name}</span>`;
-  if (dep.k === 'mkt') {
-    const ops = person(c.ops);
-    return `<article class="pc${opts.hit ? ' hit' : ''}">${tag}<div class="who">Being finalised</div><div class="note">Marketing contacts are being mapped. Till then, raise branding, creative and event needs with your Operations POC${ops ? ' <b>' + esc(ops.n) + '</b>' : ''}.</div>${ops ? acts(ops, false, opts.topic) : ''}</article>`;
-  }
   const ch = chain(c, dep); let i = 0; while (i < ch.length && !ch[i]) i++;
   const first = person(ch[i]);
   let note = '';
-  if (i > 0) note = dep.k === 'csm' && c.t === 'SIP' ? 'SIP schools do not have a CSM. Contact the Sales head directly.' : `${S.me.staff ? 'This centre has' : 'You have'} no ${esc(dep.role)} assigned yet. Contact the next level.`;
+  if (dep.k === 'mkt' && i === 0 && !c.mkt) note = 'Sales and Marketing are both handled by your CSM.';
+  if (i > 0) note = (dep.k === 'csm' || dep.k === 'mkt') && c.t === 'SIP' ? 'SIP schools do not have a CSM. Contact the Head of Marketing & Sales directly.' : `${S.me.staff ? 'This centre has' : 'You have'} no ${esc(dep.role)} assigned yet. Contact the next level.`;
   const rest = ch.slice(i + 1).filter(Boolean).map(person).filter(Boolean);
   const lad = rest.length ? `<details class="lad"${opts.open ? ' open' : ''}><summary>If not resolved: escalate (${rest.length} level${rest.length > 1 ? 's' : ''})</summary><ol>${rest.map((p, j) => `<li><span class="lv">${j + 2}</span><div><b>${esc(p.n)}</b><div class="small">${esc(p.r)}${p.emailOnly ? '' : p.p ? ' · ' + esc(p.p) : ''}</div>${acts(p, true, opts.topic)}</div></li>`).join('')}</ol></details>` : '';
   if (!first) return `<article class="pc">${tag}<div class="who">Not assigned</div></article>`;
@@ -371,8 +368,8 @@ function runAsk() {
       const dep = DEPTS.find(d => d.k === hit);
       if (c) bits.push(deptCard(c, dep, { hit: true, open: true, topic: tp }));
       else {
-        const team = S.D.people.filter(p => p.d.startsWith(dep.name.split(' ')[0]));
-        bits.push(team.map(p => pcard(p, { topic: tp })).join('') || (dep.k === 'mkt' ? pcard(person('Pragesh Chandra'), { topic: tp, note: 'Centre-wise Marketing POCs are being mapped. The Head of Marketing & Sales is:' }) : ''));
+        const team = S.D.people.filter(p => p.d.startsWith((dep.k === 'mkt' ? 'Sales' : dep.name).split(' ')[0]));
+        bits.push(team.map(p => pcard(p, { topic: tp, note: dep.k === 'mkt' && p.n === team[0].n ? 'Marketing is handled by the CSMs (Sales & Marketing), managed by Pragesh Chandra.' : '' })).join(''));
       }
     }
     ans = bits.join('') ? `<div class="ans"><div class="lead">${IC.ask.replace('<svg', '<svg width="16" height="16"')} ${hit ? `Best match: ${esc(DN[hit])}${c ? ' for ' + esc(c.n) : ''}` : 'Best match'}</div>
@@ -416,7 +413,7 @@ function covView() {
    <div class="slab">Centres with a missing POC or email</div>
    <div class="tbar"><select class="inp" id="gd"><option value="">Any gap</option>${Object.entries(lab).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><select class="inp" id="gr"><option value="">All regions</option>${[...new Set(C.map(c => c.rg))].sort().map(r => `<option>${esc(r)}</option>`).join('')}</select></div>
    <div class="twrap"><table class="t stack"><thead><tr><th>Centre</th><th>Code</th><th>Type</th><th>Region</th><th>Missing</th></tr></thead><tbody id="gt"></tbody></table></div>
-   <p class="small mut">Marketing contacts are not mapped for any centre yet. SIP schools do not need a CSM.</p>`;
+   <p class="small mut">Marketing is handled by each centre’s CSM (Sales & Marketing). SIP schools do not need a CSM.</p>`;
   const draw = () => { const gd = $('gd').value, gr = $('gr').value;
     $('gt').innerHTML = gaps.filter(c => (!gd || miss(c).includes(gd)) && (!gr || c.rg === gr)).map(c => `<tr><td><a href="#c${c.c}">${esc(c.n)}</a></td><td>${c.c}</td><td>${esc(c.t)}</td><td>${esc(c.rg)}</td><td>${miss(c).map(k => `<span class="pill d-${k === 'email' ? 'mgmt' : k}">${lab[k]}</span>`).join(' ')}</td></tr>`).join('') || '<tr><td colspan="5">No gaps for this filter.</td></tr>'; };
   $('gd').onchange = $('gr').onchange = draw; draw();
