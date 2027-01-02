@@ -56,6 +56,8 @@ declare c uuid; a uuid; m uuid; items jsonb; tot numeric; wt numeric; n int; o u
   update ms_orders set at = at - d, stage_due = wh_add(now() - d, 300), ship_due = ship_due - d, shipped_at = shipped_at - d + interval '30 hours', delivered_at = delivered_at - d + interval '4 days', received_at = received_at - d + interval '5 days' where id = o;
   update ms_orders set delivered_at = case when delivered_at is not null then least(delivered_at, now() - interval '20 hours') end, received_at = case when received_at is not null then least(received_at, now() - interval '9 hours') end, shipped_at = case when shipped_at is not null then least(shipped_at, now() - interval '22 hours') end where id = o;
   update ms_events e set at = least(now() - interval '1 minute' * (20 - k.r), now() - d + interval '7 hours' * (k.r - 1)) from (select id, row_number() over (order by id) r from ms_events where order_id = o) k where k.id = e.id;
+  update ms_steps e set at = least(now() - interval '1 minute' * (20 - k.r), case e.step when 'Delivered' then (select delivered_at from ms_orders where id = o) when 'Received' then (select received_at from ms_orders where id = o) when 'Shipped' then now() - d + interval '30 hours' else now() - d + interval '7 hours' * (k.r - 1) end) from (select id, row_number() over (order by id) r from ms_steps where order_id = o) k where k.id = e.id;
+  update ms_orders set stage_due = wh_add((select at from ms_steps where order_id = o and step = upto order by id desc limit 1), 300) where id = o and state in ('Finance','Accounts');
   update ms_ships set at = now() - d + interval '30 hours', done_at = case when done_at is not null then least(now() - interval '20 hours', done_at - d + interval '4 days') end where order_id = o; update ms_wallet set at = at - d where order_id = o; update ms_moves set at = now() - d + interval '30 hours' where order_id = o; update ms_news set at = at - d where order_id = o;
   return o; end $$;
 select practice_order('centre@practice','{"Admission Kit Set 1 · 11 JEE":5,"Pen Box of 50":4}',32,'Received');
@@ -82,4 +84,9 @@ do $$ declare o ms_orders; c uuid; begin
   perform be('c2@practice'); perform ms_recharge((select center_id from ms_members where email = 'c2@practice'), 25000, 'SAMPLE778155', ms_today() - 1, null);
   perform ms_request((select center_id from ms_members where email = 'c2@practice'), (select id from ms_products where name = 'Admission Kit Set 2 · 12 NEET'), 20);
   perform be('accounts@practice'); perform ms_wallet_adjust((select center_id from ms_members where email = 'c7@practice'), -60000 + 2000, 'Sample: older dues settled'); end $$;
+do $$ declare o uuid; f uuid; begin
+  select id into o from ms_orders where state = 'Accounts' order by no limit 1; perform be('ops@practice'); perform ms_follow(array[o], 'The centre needs this before Monday. Please approve today.');
+  select id into f from ms_follows limit 1; perform be('accounts@practice'); perform ms_follow_reply(f, 'Checking the wallet entry, will approve today', now() + interval '5 hours');
+  perform be('ops@practice'); perform ms_follow(array_agg(id), 'This order is past 72 hours. When will it leave?') from ms_orders where state = 'Dispatch' and ship_due < now();
+  update ms_follows set at = at - interval '3 hours', reply_at = reply_at - interval '2 hours'; update ms_news set at = at - interval '2 hours' where txt like '%asks about%' or txt like 'Reply on%'; end $$;
 delete from ms_log; select be('');

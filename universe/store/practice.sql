@@ -7,6 +7,8 @@ create or replace function auth.uid() returns uuid language sql stable as $$ sel
 create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
 create table storage.objects (bucket_id text, name text, owner_id text); alter table storage.objects enable row level security;
 create table centers (id uuid primary key default gen_random_uuid(), dataset text, name text, city text, active boolean default true, removed_at timestamptz, upcoming boolean default false);
+create table people (dataset text, full_name text, email text, login_email text, active boolean default true);
+insert into people values ('live','Asha (Finance)','finance@practice',null),('live','Vikram (Accounts)','accounts@practice',null),('live','Pankaj (Sheet Room)','dispatch@practice',null),('live','Neha (Operations)','ops@practice',null),('live','Store Admin','admin@practice',null);
 create table app_settings (key text primary key, value jsonb); create table holidays (day date, name text);
 create or replace function mu_email() returns text language sql stable as $$ select lower(coalesce(auth.jwt()->>'email','')) $$;
 create or replace function mu_can_add() returns boolean language sql stable as $$ select mu_email() = 'admin@practice' $$;

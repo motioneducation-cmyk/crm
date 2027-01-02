@@ -68,6 +68,15 @@ create index if not exists ms_news_i on public.ms_news(at desc);
 create table if not exists public.ms_seen (email text primary key, upto bigint not null);
 create table if not exists public.ms_log (id bigint generated always as identity primary key, at timestamptz not null default now(), who text not null, what text not null);
 
+-- when each order entered each step (written by a trigger), and follow-ups on orders that are waiting
+create table if not exists public.ms_steps (id bigint generated always as identity primary key, order_id uuid not null references public.ms_orders(id) on delete cascade, step text not null, at timestamptz not null default now());
+create index if not exists ms_steps_o on public.ms_steps(order_id);
+create table if not exists public.ms_follows (id uuid primary key default gen_random_uuid(), order_id uuid not null references public.ms_orders(id) on delete cascade, step text not null,
+  to_role text not null check (to_role in ('centre','finance','accounts','dispatch','ops')), note text not null check (length(btrim(note)) between 3 and 400), from_centre boolean not null default false, by_email text not null, at timestamptz not null default now(),
+  reply text check (length(reply) <= 400), promise timestamptz, reply_by text, reply_at timestamptz);
+create index if not exists ms_follows_o on public.ms_follows(order_id);
+alter table public.ms_news add column if not exists email text;
+
 insert into public.ms_settings(v) values ('{"open":false,"min_balance":10000,"auto_approve":false,"stage_hours":5,"ship_hours":72,"reply_days":3,"sale_pct":10,"sale_from":"2027-03-01","sale_to":"2027-07-31","pay_to":"","help":"","banner":""}') on conflict (id) do nothing;
 
 -- ---------- who is asking ----------
@@ -85,6 +94,13 @@ create or replace function public.ms_set(k text) returns jsonb language sql stab
 create or replace function public.ms_today() returns date language sql stable set search_path = public as $$ select (now() at time zone 'Asia/Kolkata')::date $$;
 create or replace function public.ms_say(t text) returns void language sql security definer set search_path = public as $$ insert into ms_log(who, what) values (mu_email(), t) $$;
 create or replace function public.ms_tell(r text, c uuid, t text, o uuid) returns void language sql security definer set search_path = public as $$ insert into ms_news(role, center_id, txt, order_id) values (r, c, t, o) $$;
+create or replace function public.ms_name(e text) returns text language sql stable security definer set search_path = public as $$
+  select coalesce((select full_name from people where dataset = 'live' and active and lower(e) in (lower(coalesce(email,'')), lower(coalesce(login_email,''))) limit 1), e) $$;
+create or replace function public.ms_step() returns trigger language plpgsql security definer set search_path = public as $$
+begin if tg_op = 'INSERT' or new.state is distinct from old.state then insert into ms_steps(order_id, step) values (new.id, new.state); end if; return null; end $$;
+drop trigger if exists ms_step_t on public.ms_orders;
+create trigger ms_step_t after insert or update of state on public.ms_orders for each row execute function public.ms_step();
+insert into public.ms_steps(order_id, step, at) select id, state, at from public.ms_orders o where not exists (select 1 from public.ms_steps s where s.order_id = o.id);
 create or replace function public.ms_event(o uuid, t text) returns void language sql security definer set search_path = public as $$ insert into ms_events(order_id, what, who) values (o, t, mu_email()) $$;
 create or replace function public.ms_rs(n numeric) returns text language sql immutable set search_path = public as $$ select case when n < 0 then '−' else '' end||'₹'||regexp_replace(to_char(abs(n), 'FM99,99,99,99,990.00'), '\.00$', '') $$;
 create or replace function public.ms_cname(c uuid) returns text language sql stable security definer set search_path = public as $$ select name from centers where id = c $$;
@@ -125,6 +141,9 @@ create or replace function public.ms_order_json(x ms_orders, staff boolean) retu
     'lines', (select jsonb_agg(jsonb_build_object('id', l.id, 'p', l.product_id, 'name', l.name, 'price', l.price, 'full', l.full_price, 'qty', l.qty, 'left', ms_left(l.id), 'why', l.wait_why, 'date', l.wait_date) order by l.name) from ms_lines l where l.order_id = x.id),
     'ships', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'no', s.no, 'w', s.warehouse_id, 'wname', w.name, 'courier', s.courier, 'docket', s.docket, 'eta', s.eta, 'state', s.state, 'at', s.at, 'done', s.done_at,
        'lines', (select jsonb_agg(jsonb_build_object('line', z.line_id, 'qty', z.qty)) from ms_ship_lines z where z.ship_id = s.id)) order by s.at) from ms_ships s join ms_warehouses w on w.id = s.warehouse_id where s.order_id = x.id), '[]'),
+    'steps', (select jsonb_agg(jsonb_build_object('s', t.step, 'at', t.at) order by t.id) from ms_steps t where t.order_id = x.id),
+    'asks', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'step', f.step, 'to', f.to_role, 'note', f.note, 'by', case when f.from_centre then ms_cname(x.center_id) when staff then ms_name(f.by_email) else 'Motion team' end, 'mine', f.by_email = mu_email(), 'centre', f.from_centre, 'at', f.at,
+       'reply', f.reply, 'promise', f.promise, 'rby', case when f.reply is null then null when f.to_role = 'centre' then ms_cname(x.center_id) when staff then ms_name(f.reply_by) else 'Motion team' end, 'rat', f.reply_at) order by f.at) from ms_follows f where f.order_id = x.id and (staff or f.from_centre or f.to_role = 'centre')), '[]'),
     'events', (select jsonb_agg(jsonb_build_object('what', e.what, 'at', e.at, 'who', case when staff then e.who end) order by e.id) from ms_events e where e.order_id = x.id)) $$;
 
 -- everything one login may see, in one call. p_centre: the centre being shopped for.
@@ -157,7 +176,7 @@ declare me text := mu_email(); adm boolean := ms_admin(); st boolean := ms_staff
    'wallet', coalesce((select jsonb_agg(x) from (select jsonb_build_object('id', id, 'amount', amount, 'kind', kind, 'note', note, 'order', order_id, 'at', at) x from ms_wallet where center_id = c order by id desc limit 200) q), '[]'),
    'credits', coalesce((select jsonb_agg(x) from (select jsonb_build_object('id', id, 'centre', center_id, 'cname', ms_cname(center_id), 'kind', kind, 'amount', amount, 'utr', utr, 'paid_on', paid_on, 'proof', proof, 'state', state, 'why', why, 'by', by_email, 'at', at, 'order', order_id, 'decided', decided_at, 'decided_by', case when st then decided_by end) x
        from ms_credits where center_id = c or ms_is('accounts') or ms_is('finance') order by (state = 'Pending') desc, at desc limit 200) q), '[]'),
-   'orders', coalesce((select jsonb_agg(ms_order_json(q, st) order by q.at desc) from (select * from ms_orders where st or center_id = c order by (state in ('Finance','Accounts','Dispatch','Shipped')) desc, at desc limit 300) q), '[]'),
+   'orders', coalesce((select jsonb_agg(ms_order_json(q, st) order by q.at desc) from (select * from ms_orders where st or center_id = c order by (state not in ('Received','Cancelled')) desc, at desc limit 300) q), '[]'),
    'complaints', coalesce((select jsonb_agg(x) from (select jsonb_build_object('id', k.id, 'no', k.no, 'order', k.order_id, 'ono', o.no, 'centre', k.center_id, 'cname', ms_cname(k.center_id), 'kind', k.kind, 'note', k.note, 'items', k.items, 'video', k.video, 'link', k.link, 'state', k.state, 'reason', k.reason, 'by', case when st then k.by_email end, 'at', k.at, 'decided', k.decided_at) x
        from ms_complaints k join ms_orders o on o.id = k.order_id where k.center_id = c or st order by (k.state = 'Open') desc, k.at desc limit 200) q), '[]'),
    'requests', coalesce((select jsonb_agg(x) from (select jsonb_build_object('id', id, 'centre', center_id, 'cname', ms_cname(center_id), 'p', product_id, 'qty', qty, 'state', state, 'eta', eta, 'at', at) x from ms_requests where center_id = c or st order by (state = 'Waiting') desc, at desc limit 300) q), '[]'),
@@ -167,8 +186,9 @@ declare me text := mu_email(); adm boolean := ms_admin(); st boolean := ms_staff
          select o.center_id c, l.product_id p, z.qty got, 0 used, h.done_at at from ms_ship_lines z join ms_ships h on h.id = z.ship_id join ms_lines l on l.id = z.line_id join ms_orders o on o.id = h.order_id where h.state = 'Delivered' and (st or o.center_id = c)
          union all select i.center_id, i.product_id, 0, i.qty, i.at from ms_issues i where st or i.center_id = c) g group by g.c, g.p) s), '[]'),
    'news', coalesce((select jsonb_agg(x) from (select jsonb_build_object('id', n.id, 'txt', n.txt, 'order', n.order_id, 'at', n.at, 'new', n.id > coalesce(seen, 0)) x from ms_news n
-       where (n.center_id is not null and n.role is null and n.center_id = c) or (n.role is not null and (ms_is(n.role))) order by n.id desc limit 60) q), '[]'),
+       where (n.center_id is not null and n.role is null and n.center_id = c) or (n.role is not null and (ms_is(n.role))) or n.email = me order by n.id desc limit 60) q), '[]'),
    'centres', case when st then coalesce((select jsonb_agg(jsonb_build_object('id', z.id, 'name', z.name, 'city', z.city, 'bal', case when money then ms_balance(z.id) end, 'logins', (select count(*) from ms_members m where m.center_id = z.id)) order by z.name) from centers z where z.dataset = 'live' and z.active and z.removed_at is null and not z.upcoming), '[]') end,
+   'team', case when st then (select jsonb_object_agg(role, l) from (select role, jsonb_agg(jsonb_build_object('name', ms_name(email), 'email', email) order by email) l from ms_members where role in ('finance','accounts','dispatch','ops') group by role) q) end,
    'members', case when adm then coalesce((select jsonb_agg(jsonb_build_object('id', id, 'email', email, 'role', role, 'centre', center_id, 'cname', ms_cname(center_id)) order by role, email) from ms_members), '[]') end,
    'log', case when adm then coalesce((select jsonb_agg(x) from (select jsonb_build_object('at', at, 'who', who, 'what', what) x from ms_log order by id desc limit 80) q), '[]') end,
    'stats', case when st then (select jsonb_build_object(
@@ -389,6 +409,37 @@ declare k ms_complaints; x ms_orders; oid uuid; num int; amt numeric; begin perf
   perform ms_event(x.id, 'Complaint T-'||k.no||case p_how when 'replace' then ' accepted: free replacement MS-'||num when 'refund' then ' accepted: refund' else ' closed' end);
   perform ms_tell(null, x.center_id, 'Complaint T-'||k.no||case p_how when 'replace' then ' accepted. Replacement MS-'||num||' is being packed.' when 'refund' then ' accepted. The refund is with Accounts.' else ' closed: '||btrim(p_reason) end, coalesce(oid, x.id)); end $$;
 
+-- ---------- follow-ups ----------
+-- asks whoever has each order now. Staff may ask about any open order; a centre about its own.
+create or replace function public.ms_follow(p_orders uuid[], p_note text) returns int language plpgsql security definer set search_path = public as $$
+declare x ms_orders; n int := 0; t text; st boolean := ms_staff(); mine boolean; r record; cc uuid; ids uuid[] := '{}'; begin
+  if length(btrim(coalesce(p_note,''))) < 3 then raise exception 'Write what you need'; end if;
+  if coalesce(cardinality(p_orders), 0) not between 1 and 100 then raise exception 'Choose 1 to 100 orders'; end if;
+  for x in select * from ms_orders where id = any(p_orders) order by no for update loop
+    mine := not st; cc := x.center_id; perform ms_need(st or ms_mine(cc));
+    t := case x.state when 'Finance' then 'finance' when 'Accounts' then 'accounts' when 'Dispatch' then 'dispatch' when 'Shipped' then 'dispatch'
+      when 'Delivered' then case when exists (select 1 from ms_complaints where order_id = x.id and state = 'Open') then 'ops' when mine then null else 'centre' end end;
+    if t is null then continue; end if;
+    if mine and exists (select 1 from ms_follows where order_id = x.id and step = x.state and from_centre and at > now() - interval '12 hours') then raise exception 'You already asked about this order today. The team can see it.'; end if;
+    if exists (select 1 from ms_follows where order_id = x.id and step = x.state and by_email = mu_email() and at > now() - interval '5 minutes') then continue; end if;
+    insert into ms_follows(order_id, step, to_role, note, from_centre, by_email) values (x.id, x.state, t, btrim(p_note), mine, mu_email()); n := n + 1; ids := ids || x.id;
+    if t = 'centre' then perform ms_tell(null, x.center_id, 'Motion asks about order MS-'||x.no||': '||btrim(p_note), x.id); end if; end loop;
+  if n = 0 then raise exception 'These orders were asked about a few minutes ago, or are already closed'; end if;
+  -- one message for each team, however many orders
+  for r in select f.to_role, string_agg('MS-'||o.no, ', ' order by o.no) l, count(*) c, min(o.id::text)::uuid one from ms_follows f join ms_orders o on o.id = f.order_id where f.order_id = any(ids) and f.by_email = mu_email() and f.at = now() and f.to_role <> 'centre' group by f.to_role loop
+    perform ms_tell(r.to_role, null, case when mine then ms_cname(cc) else ms_name(mu_email()) end||' asks about '||left(r.l, 300)||': '||btrim(p_note), case when r.c = 1 then r.one end); end loop;
+  return n; end $$;
+create or replace function public.ms_follow_reply(p_id uuid, p_reply text, p_promise timestamptz) returns void language plpgsql security definer set search_path = public as $$
+declare f ms_follows; x ms_orders; m text; g record; begin select * into f from ms_follows where id = p_id for update; select * into x from ms_orders where id = f.order_id;
+  perform ms_need(f.id is not null and case when f.to_role = 'centre' then ms_mine(x.center_id) else ms_is(f.to_role) end);
+  if length(btrim(coalesce(p_reply,''))) < 2 then raise exception 'Write a reply'; end if;
+  if p_promise is not null and p_promise < now() then raise exception 'Choose a coming time'; end if;
+  m := 'Reply on order MS-'||x.no||': '||btrim(p_reply)||case when p_promise is not null then ' (by '||to_char(p_promise at time zone 'Asia/Kolkata', 'DD Mon, HH12:MI am')||')' else '' end;
+  -- one reply answers everyone who asked this team about this order at this step
+  for g in with u as (update ms_follows set reply = btrim(p_reply), promise = p_promise, reply_by = mu_email(), reply_at = now() where id = p_id or (order_id = f.order_id and step = f.step and to_role = f.to_role and reply is null) returning from_centre, by_email)
+      select distinct from_centre, case when from_centre then null else by_email end em from u loop
+    if g.from_centre then perform ms_tell(null, x.center_id, m, x.id); else insert into ms_news(email, txt, order_id) values (g.em, m, x.id); end if; end loop; end $$;
+
 -- ---------- Admin ----------
 create or replace function public.ms_product_save(p_id uuid, p jsonb) returns uuid language plpgsql security definer set search_path = public as $$
 declare i uuid := p_id; pr numeric := nullif(p->>'price','')::numeric; wt int := nullif(p->>'weight','')::int; begin perform ms_need(ms_admin());
@@ -466,5 +517,5 @@ do $$ declare t text; f record; begin
   for f in select p.oid::regprocedure s, p.proname nm from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'ms\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', f.s);
     if f.nm in ('ms_home','ms_tally','ms_cart_set','ms_wish_set','ms_address_save','ms_address_remove','ms_place','ms_cancel','ms_receive','ms_rate','ms_complain','ms_recharge','ms_request','ms_issue','ms_read_news','ms_approve','ms_reject','ms_credit_decide','ms_wallet_adjust',
-      'ms_ship','ms_ship_state','ms_stock_move','ms_request_eta','ms_complaint_decide','ms_product_save','ms_settings_save','ms_list_save','ms_member_add','ms_member_remove','ms_centres_from_connect','ms_can_upload','ms_file','ms_admin') then execute format('grant execute on function %s to authenticated', f.s); end if;
+      'ms_ship','ms_ship_state','ms_stock_move','ms_request_eta','ms_complaint_decide','ms_follow','ms_follow_reply','ms_product_save','ms_settings_save','ms_list_save','ms_member_add','ms_member_remove','ms_centres_from_connect','ms_can_upload','ms_file','ms_admin') then execute format('grant execute on function %s to authenticated', f.s); end if;
   end loop; end $$;
