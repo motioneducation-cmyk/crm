@@ -27,7 +27,7 @@ canvas{display:block;width:100%;height:100%}
 #card table{width:100%;border-collapse:collapse;margin-top:10px}#card td{padding:5px 4px;border-top:1px solid #eee;vertical-align:top}#card td:first-child{color:#7c7c83;width:42%}
 #card .sec{font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#8a8a92;margin:12px 0 2px}
 #card ul{margin:4px 0 0;padding-left:18px}#card .btns{display:flex;gap:8px;margin-top:14px}
-#card .btns button{flex:1;border:0;border-radius:999px;padding:9px 10px;font-weight:600;font-size:12.5px;cursor:pointer;background:#eef2fb;color:#14254f}
+#card .btns a{flex:1;display:flex;text-decoration:none}#card .btns a button{width:100%}#card .btns button{flex:1;border:0;border-radius:999px;padding:9px 10px;font-weight:600;font-size:12.5px;cursor:pointer;background:#eef2fb;color:#14254f}
 #card .btns button.p{background:#14254f;color:#fff}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -97,6 +97,12 @@ const floorBase = tileTex(), TINT = { cls: 0xffffff, fac: 0xfdfcf9, lab: 0xfffff
 
 /* ---------- geometry buckets (merged per material = fast) ---------- */
 const bucket = new Map(), add = (m, g) => { (bucket.get(m) || bucket.set(m, []).get(m)).push(g); };
+const BRAND = (() => { try { return parent.MBP.BRANDLIB || []; } catch (e) { return []; } })(), BMAT = {};
+const brandOf = n => BRAND.find(b => b.name.toLowerCase().includes(n.toLowerCase())) || null;
+function brandMat(n) { const b = brandOf(n); if (!b || !b.img) return M.creative; if (BMAT[b.img]) return BMAT[b.img];
+  const m = new THREE.MeshStandardMaterial({ map: M.creative.map, roughness: .6 }); BMAT[b.img] = m;
+  new THREE.TextureLoader().setCrossOrigin('anonymous').load(`https://lh3.googleusercontent.com/d/${b.img}=w1024`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; m.map = t; m.needsUpdate = true; }, undefined, () => {});
+  return m; }
 let EL = null, CUR = null; const ITEMS = [];
 function item(comp, name, fn, extra) { EL = { box: new THREE.Box3(), comp, name, room: CUR, ...(extra || {}) }; fn(); if (!EL.box.isEmpty()) ITEMS.push(EL); EL = null; }
 const B = (...a) => B0(...a);
@@ -118,7 +124,8 @@ function visitor(x, z, face = 'n') { chair(x, z, face, M.leather); }
 function desk(x, z, w, d, m = M.lwood, side = M.white) { B(m, x, 2.3, z, w, .12, d, .03); B(side, x, 0, z, .1, 2.3, d); B(side, x + w - .1, 0, z, .1, 2.3, d); B(side, x + .1, 1, z + d - .1, w - .2, 1.2, .08); }
 function monitor(x, z, faceS = true) { B(M.black, x - .8, 2.95, z, 1.6, .95, .07, .02); B(M.black, x - .06, 2.42, z + (faceS ? .02 : -.02), .12, .55, .12); B(M.black, x - .35, 2.42, z - .15, .7, .04, .4); }
 function plant(x, z, h = 3) { item('quotes', 'Indoor plant', () => { Cyl(M.pot, x, 0, z, .55, .42, 1.2); for (let k = 0; k < 6; k++) Ball(M.leaf, x + Math.cos(k) * .35, 1.5 + k * (h - 1.5) / 6, z + Math.sin(k * 1.7) * .35, .45 - k * .03); }); }
-function creative(x, y, z, w, h, axis) { item('quotes', 'Creative / motivational board', () => axis === 'x' ? B(M.creative, x, y, z, w, h, .05) : B(M.creative, x, y, z, .05, h, w)); }
+function creative(x, y, z, w, h, axis, bn) { const b = bn ? brandOf(bn) : null, m = bn ? brandMat(bn) : M.creative; item('quotes', b ? b.name : 'Creative / motivational board', () => axis === 'x' ? B(m, x, y, z, w, h, .05) : B(m, x, y, z, .05, h, w), b ? { brand: b } : null); }
+const WALLS = ['Wall Branding', 'Muskuraiye Aap Motion', 'Testimonials Branding', 'Formula Design', 'Wall Flex', 'Qoutes, Pillers', 'Wall Banner']; let wallK = 0; const nextWall = () => WALLS[wallK++ % WALLS.length];
 function partition(x, z, w, d) { const L = Math.max(w, d), X = w > d, T = .16; // half cubicle per standard: 3 ft wood + 1 ft glass, walnut frame
   const bx = (o, y, len, h, m, th = T) => B(m, X ? x + o : x, y, X ? z : z + o, X ? len : th, h, X ? th : len);
   bx(0, 0, L, 3, M.fluted, .14); bx(0, 3, L, 1, M.frost, .06); bx(0, 0, L, .2, M.walnut); bx(0, 2.92, L, .14, M.walnut); bx(0, 4, L, .16, M.walnut);
@@ -130,14 +137,14 @@ function classroom(ox, oz, w, l, rn, flip, dside) {
   const sw = p.sb * .872 / 12, sh = p.sb * .49 / 12, y0 = pf + 32 / 12, sx = ox + w / 2 - sw / 2;
   item('smartboard', `Smart board ${p.sb}″`, () => { B(M.board, sx - .08, y0 - .08, oz + .02, sw + .16, sh + .16, .2, .04); B(M.screen, sx, y0, oz + .22, sw, sh, .01); }, { size: [sw, .2, sh] });
   const cw = Math.min(3.2, (w - 2) / 2.4);
-  item('prayer', 'Prayer creative', () => B(M.creative, ox + w / 2 - cw - .3, 7.1, oz + .02, cw, 1.5, .08)); item('prayer', 'Oath creative', () => B(M.creative, ox + w / 2 + .3, 7.1, oz + .02, cw, 1.5, .08));
+  { const pb = brandOf('Classroom designs'), pm = brandMat('Classroom designs'); item('prayer', 'Prayer creative', () => B(pm, ox + w / 2 - cw - .3, 7.1, oz + .02, cw, 1.5, .08), pb ? { brand: pb } : null); item('prayer', 'Oath (Shapath) creative', () => B(pm, ox + w / 2 + .3, 7.1, oz + .02, cw, 1.5, .08), pb ? { brand: pb } : null); }
   let px = sx + sw + 1.5; if (px + 2 > ox + w - 1) px = ox + w - 3; item('podium', 'Podium (24″ × 15″ × 44″)', () => { B(M.podium, px, pf, oz + .8, 24 / 12, 40 / 12, 15 / 12, .03); B(M.walnut, px - .05, pf + 40 / 12, oz + .75, 26 / 12, 4 / 12, 17 / 12, .02); B(M.red, px + .3, pf + 1.6, oz + .8 + 15 / 12 + .01, 14 / 12, .9, .02); }, { size: [2, 1.25, 44 / 12] });
   item('mic', 'Mic machine', () => B(M.black, ox + w - 1.4, pf + 4.5, oz + .05, .9, .5, .35));
   for (const z of (p.spk === 4 ? [oz + 4, oz + l - 4] : [oz + l - 4])) { item('speaker', 'Speaker (left)', () => B(M.speaker, ox + .02, 5.35, z - .4, .6, 1.3, .8, .04)); item('speaker', 'Speaker (right)', () => B(M.speaker, ox + w - .62, 5.35, z - .4, .6, 1.3, .8, .04)); }
   // entry door(s) right beside the smart-board wall
   const fz = flip ? oz + l : oz; if (dside === 'z') { const xs = p.doors.n > 1 ? [ox + .6, ox + w - .6 - p.doors.w] : [ox + .6]; xs.forEach(dx => door(dx, fz, p.doors.w, 'x', 'Classroom door', true)); }
   else door(dside === 'e' ? ox + w : ox, flip ? oz + l - .6 - p.doors.w : oz + .6, p.doors.w, 'z', 'Classroom door', true);
-  item('quotes', 'Creative / motivational board', () => B(M.creative, ox + .02, 4.6, oz + l * .45, .05, 2, 3)); item('quotes', 'Creative / motivational board', () => B(M.creative, ox + w - .08, 4.6, oz + l * .62, .05, 2, 3));
+  { const q1 = brandOf('Qoutes, Pillers'), q2 = brandOf('Formula Design'); item('quotes', q1 ? q1.name : 'Motivational quotes', () => B(brandMat('Qoutes, Pillers'), ox + .02, 4.6, oz + l * .45, .05, 2, 3), q1 ? { brand: q1 } : null); item('quotes', q2 ? q2.name : 'Formula board', () => B(brandMat('Formula Design'), ox + w - .08, 4.6, oz + l * .62, .05, 2, 3), q2 ? { brand: q2 } : null); }
   for (let i = 0; i < p.rows; i++) {
     const h = RULES.hAt(p, i), s = h - 11, zr = oz + PL + GAP + i * PITCH; let x = ox;
     p.cols.forEach((cwi, j) => { const cf = cwi / 12;
@@ -180,15 +187,15 @@ const FURN = {
     item('ctable', 'Centre table 3 × 1.5 ft', () => { B(M.glass, sx - 4, 1.35, sz + 3.6, 3, .06, 1.5); B(M.chrome, sx - 4, 0, sz + 3.6, 3, .08, 1.5); for (const a of [[0, 0], [2.9, 0], [0, 1.4], [2.9, 1.4]]) B(M.chrome, sx - 4 + a[0], 0, sz + 3.6 + a[1], .08, 1.35, .08); }, { size: [3, 1.5, 1.4] });
     item('led', 'LED screen (Motion videos)', () => { B(M.black, x + w - 9.5, 4.2, z + d - .25, 4.6, 2.6, .12, .03); B(M.screen, x + w - 9.3, 4.35, z + d - .3, 4.2, 2.3, .02); });
     item('acps', 'ACPS machine (kiosk)', () => { const kx = x + 7.2, kz = z + d - 2.1; B(M.yellow, kx - .1, 0, kz - .1, 1.8, .35, 1.6, .06); B(M.yellow, kx, .35, kz, 1.6, 4.3, 1.3, .12); B(M.black, kx + .15, 3.05, kz - .02, 1.3, 1.05, .06, .03); B(M.screen, kx + .22, 3.12, kz - .05, 1.16, .9, .02); B(M.black, kx + .4, 2.55, kz - .03, .8, .08, .05); B(M.black, kx + 1.1, 2.2, kz - .03, .3, .22, .05); B(M.white, kx + .2, 1.1, kz - .03, 1.2, .5, .02); B(M.signGreen, kx + .35, 1.2, kz - .05, .9, .28, .02); B(M.yellow, kx, 4.65, kz + .1, 1.6, .5, 1.1, .1); });
-    creative(x + 9, 4.5, z + d - .12, 3.5, 2.2, 'x'); plant(x + w - 1, z + d - 1.2); plant(x + 5.5, z + .9); },
-  cc: r => { partition(r.x, r.z, r.w, .18); partition(r.x + r.w - .18, r.z, .18, r.d);
+    creative(x + 9, 4.3, z + d - .12, 4.5, 2.6, 'x', 'Motion Slogan'); plant(x + w - 1, z + d - 1.2); plant(x + 5.5, z + .9); },
+  cc: r => { partition(r.x, r.z, r.w, .18); partition(r.x + r.w - .18, r.z, .18, r.d); creative(r.x + .08, 4.4, r.z + r.d / 2 - 1.6, 3.2, 2.2, null, 'Counselling Room Area');
     item('counselling', 'Counselling table 4′6″ × 2′ with return', () => { desk(r.x + r.w / 2 - 2.25, r.z + r.d - 3.2, 4.5, 2); B(M.lwood, r.x + r.w / 2 + 2.1, 2.3, r.z + r.d - 4.6, 1.3, .12, 1.4); });
     chair(r.x + r.w / 2, r.z + r.d - 1.1, 'n'); visitor(r.x + r.w / 2 - 1.2, r.z + r.d - 4.6, 's'); visitor(r.x + r.w / 2 + 1.2, r.z + r.d - 4.6, 's'); monitor(r.x + r.w / 2 + 1.2, r.z + r.d - 3, false); },
   dir: r => { item('director', 'Director desk', () => { desk(r.x + r.w / 2 - 2.5, r.z + r.d / 2 - 1.4, 5, 2.6, M.walnut, M.walnut); }); chair(r.x + r.w / 2, r.z + r.d / 2 - 2.6, 's');
     visitor(r.x + r.w / 2 - 1.4, r.z + r.d / 2 + 2.2, 'n'); visitor(r.x + r.w / 2 + 1.4, r.z + r.d / 2 + 2.2, 'n'); monitor(r.x + r.w / 2 + 1.3, r.z + r.d / 2 - 1.1);
     item('goldlogo', 'Acrylic logo + awards wall', () => B(M.logoGold, r.x + r.w / 2 - 2.5, 5.4, r.z + .1, 5, 1.3, .05)); shelves(r.x + r.w - 1.3, r.z + .5, Math.min(4, r.d - 1), 'z'); plant(r.x + .9, r.z + r.d - .9); },
   cm: r => { item('cm', 'Centre manager desk', () => desk(r.x + 1, r.z + 1.2, Math.min(4.5, r.w - 2), 2.2)); chair(r.x + 1 + Math.min(4.5, r.w - 2) / 2, r.z + .6, 's'); visitor(r.x + 2, r.z + 4.6, 'n'); visitor(r.x + 4, r.z + 4.6, 'n'); monitor(r.x + 3, r.z + 1.4); },
-  mkt: r => { for (let i = 0; i < 4; i++) { const x = r.x + 1 + (i % 2) * 4.3, z = r.z + 1.2 + Math.floor(i / 2) * 4.3; if (x + 3.6 < r.x + r.w && z + 2.2 < r.z + r.d) { item('marketing', 'Marketing desk', () => desk(x, z, 3.6, 2)); chair(x + 1.8, z + 2.7, 'n'); monitor(x + 1.8, z + .3); } } creative(r.x + .05, 4.5, r.z + 1, 3, 2); },
+  mkt: r => { for (let i = 0; i < 4; i++) { const x = r.x + 1 + (i % 2) * 4.3, z = r.z + 1.2 + Math.floor(i / 2) * 4.3; if (x + 3.6 < r.x + r.w && z + 2.2 < r.z + r.d) { item('marketing', 'Marketing desk', () => desk(x, z, 3.6, 2)); chair(x + 1.8, z + 2.7, 'n'); monitor(x + 1.8, z + .3); } } creative(r.x + .05, 4.5, r.z + 1, 3, 2, null, 'Wall Branding'); },
   fac: r => { const n = 8, cols = 2; for (let i = 0; i < n; i++) { const z = r.z + 1.2 + Math.floor(i / cols) * 4.2; if (z + 3 > r.z + r.d) continue; const right = i % cols, x = right ? r.x + r.w - 2.9 : r.x + .4;
       item('faculty', 'Faculty desk 3′ × 20″', () => desk(x, z, 2.5, 1.7)); chair(x + 1.25, z + 2.4, 'n'); monitor(x + 1.25, z + .2); }
     partition(r.x + r.w / 2 - .09, r.z + 1, .18, Math.max(2, r.d - 2)); },
@@ -205,7 +212,7 @@ const FURN = {
   wcg: r => { const n = r.n || 4, st = Math.min(3.6, r.d / Math.max(n, 1)); item('washroom', `Girls washroom · ${n} toilets`, () => { for (let i = 0; i < n; i++) { const z = r.z + r.d - st * (i + 1); B(M.fluted, r.x + r.w - 3.6, 0, z, 3.6, 6.5, .1); B(M.walnut, r.x + r.w - 3.7, 0, z + .3, .1, 6.5, st - .6); B(M.white, r.x + r.w - 2.2, 0, z + st / 2 - .8, 1.4, 1.4, 1.6, .15); } B(M.white, r.x + .2, 2.6, r.z + .5, 1.6, .5, 3); }); },
   wcb: r => { const n = r.n || 5, st = Math.min(2.2, r.d / Math.max(n, 1)); item('washroom', `Boys washroom · ${n} fixtures`, () => { for (let i = 0; i < n; i++) B(M.white, r.x + r.w - .8, 2, r.z + r.d - st * (i + 1) + .6, .6, 1.6, 1, .1); B(M.white, r.x + .2, 2.6, r.z + .5, 1.6, .5, 3); }); },
   pan: r => { item('washroom', 'Pantry & store', () => { B(M.lwood, r.x + .3, 0, r.z + .5, 2, 3, Math.min(6, r.d - 1)); B(M.grey, r.x + .3, 3, r.z + .5, 2, .1, Math.min(6, r.d - 1)); }); },
-  cor: r => { const L = Math.max(r.w, r.d), X = r.w >= r.d; for (let k = 0; k < Math.floor(L / 14); k++) { const p = 6 + k * 14; if (X) creative(r.x + p, 4.4, r.z + r.d - .12, 3, 2, 'x'); else creative(r.x + .05, 4.4, r.z + p, 3, 2); if (k % 2) plant(X ? r.x + p + 4 : r.x + r.w - .8, X ? r.z + .8 : r.z + p + 4, 2.6); } }
+  cor: r => { const L = Math.max(r.w, r.d), X = r.w >= r.d; for (let k = 0; k < Math.floor(L / 14); k++) { const p = 6 + k * 14; if (X) creative(r.x + p, 4.2, r.z + r.d - .12, 4, 2.4, 'x', nextWall()); else creative(r.x + .05, 4.2, r.z + p, 4, 2.4, null, nextWall()); if (k % 2) plant(X ? r.x + p + 4 : r.x + r.w - .8, X ? r.z + .8 : r.z + p + 4, 2.6); } }
 };
 const ROOMCOMP = { cls: 'bench', rec: 'reception', cc: 'counselling', dir: 'director', cm: 'cm', mkt: 'marketing', fac: 'faculty', brd: 'boardroom', lab: 'lab', dbt: 'doubt', ssr: 'selfstudy', wcg: 'washroom', wcb: 'washroom', pan: 'washroom', cor: 'corridor' };
 
@@ -230,7 +237,7 @@ lay.rooms.forEach((r, i) => {
   CUR = null;
 });
 (lay.pillars || []).forEach(p => B(M.wall, p.x - .75, 0, p.z - .75, 1.5, WH, 1.5));
-if (lay.entrance) { const e = lay.entrance, ew = e.w || 5; item('reception', 'Main glass entrance', () => { B(M.walnut, e.x - .4, 0, e.z - ew / 2 - .6, .6, 8.2, .6); B(M.walnut, e.x - .4, 0, e.z + ew / 2, .6, 8.2, .6); B(M.walnut, e.x - .4, 7.6, e.z - ew / 2, .6, .6, ew); B(M.glass, e.x - .2, 0, e.z - ew / 2, .2, 7.6, ew); B(M.chrome, e.x - .3, 3, e.z - .3, .1, 2, .1); B(M.chrome, e.x - .3, 3, e.z + .2, .1, 2, .1); }); item('extlogo', 'Illuminated MOTION sign', () => B(M.signGreen, e.x + .25, 8.6, e.z - 3, .1, 1.5, 6)); }
+if (lay.entrance) { const e = lay.entrance, ew = e.w || 5; item('reception', 'Main glass entrance', () => { B(M.walnut, e.x - .4, 0, e.z - ew / 2 - .6, .6, 8.2, .6); B(M.walnut, e.x - .4, 0, e.z + ew / 2, .6, 8.2, .6); B(M.walnut, e.x - .4, 7.6, e.z - ew / 2, .6, .6, ew); B(M.glass, e.x - .2, 0, e.z - ew / 2, .2, 7.6, ew); B(M.chrome, e.x - .3, 3, e.z - .3, .1, 2, .1); B(M.chrome, e.x - .3, 3, e.z + .2, .1, 2, .1); }); { const g = brandOf('Glow Sign Board'), gm = g && g.img ? brandMat('Glow Sign Board') : M.signGreen; if (gm !== M.signGreen) { gm.emissive = new THREE.Color(0xffffff); gm.emissiveIntensity = .15; } item('extlogo', g ? 'Glow sign board 10 × 2 ft' : 'Illuminated Motion sign', () => B(gm, e.x + .25, 8.4, e.z - 5, .12, 2, 10), g ? { brand: g } : null); } }
 /* ceiling (only seen when walking): white tiles with tube lights */
 lay.rooms.forEach(r => { const cg = new THREE.Mesh(new THREE.BoxGeometry(r.w, .15, r.d), M.ceil); cg.position.set(r.x + r.w / 2, WH + .05, r.z + r.d / 2); ceil.add(cg);
   const rows = Math.max(1, Math.floor(r.d / 6)); for (let a = 0; a < rows; a++) for (let b = 0; b < Math.max(1, Math.floor(r.w / 7)); b++) { const t = new THREE.Mesh(new THREE.BoxGeometry(4, .06, .3), M.tube); t.position.set(r.x + (b + .5) * r.w / Math.max(1, Math.floor(r.w / 7)), WH - .05, r.z + (a + .5) * r.d / rows); ceil.add(t); } });
@@ -284,6 +291,9 @@ function itemInfo(it) { const c = compOf(it.comp), b = it.box.getSize(new THREE.
   const rows = [['Room', it.room || '—'], ['Size in this model', it.size ? `${fi(it.size[0])} W × ${fi(it.size[1])} D × ${fi(it.size[2])} H` : `${fi(b.x)} × ${fi(b.z)} × ${fi(b.y)} H`]];
   if (it.desk) rows.push(['Desk / seat height', `${it.desk}″ / ${it.seatH}″`], ['Bench width', `${it.width}″`], ['Row', String(it.row)]);
   return { c, rows }; }
+const DRV = { th: id => `https://drive.google.com/thumbnail?id=${id}&sz=w800`, dl: id => `https://drive.google.com/uc?export=download&id=${id}`, vw: id => `https://drive.google.com/file/d/${id}/view` };
+function brandBlock(b) { return `<div class="sec">Approved design · ${escH(b.section)}</div>${b.img ? `<a href="${DRV.vw(b.img)}" target="_blank" rel="noopener"><img src="${DRV.th(b.img)}" alt="" referrerpolicy="no-referrer" style="width:100%;border-radius:10px;margin-top:6px;border:1px solid #eee" onerror="this.outerHTML='<p class=rm>Preview opens for people with access to the branding Drive folder.</p>'"></a>` : ''}
+  <div class="btns" style="margin-top:8px">${b.img ? `<a href="${DRV.vw(b.img)}" target="_blank" rel="noopener"><button>Preview</button></a>` : ''}${b.pdf ? `<a href="${DRV.dl(b.pdf)}" target="_blank" rel="noopener"><button class="p">PDF</button></a>` : ''}${b.cdr ? `<a href="${DRV.dl(b.cdr)}" target="_blank" rel="noopener"><button>CDR${b.cdrMB ? ' · ' + b.cdrMB + ' MB' : ''}</button></a>` : ''}</div>`; }
 function showCard(it) { const { c, rows } = itemInfo(it), card = $('card');
   card.innerHTML = `<button class="x" aria-label="Close">✕</button><div class="rm">${escH(it.room || '')}</div><h3>${escH(it.name)}</h3>
     ${c ? `<span class="cap ${c.mandatory ? 'ok' : 'old'}">${c.mandatory ? 'Mandatory' : 'Optional'}</span><span class="cap doc">${escH(c.cat)}</span>` : ''}
@@ -291,6 +301,7 @@ function showCard(it) { const { c, rows } = itemInfo(it), card = $('card');
     ${c ? `${c.purpose ? `<p style="margin:10px 0 0">${escH(c.purpose)}</p>` : ''}<div class="sec">Motion standard</div><table>${(c.dims || []).map(d => `<tr><td>${escH(d[0])}</td><td>${escH(d[1])} ${STN[d[2]] ? `<span class="cap ${STN[d[2]][1]}">${STN[d[2]][0]}</span>` : ''}</td></tr>`).join('')}
       ${c.material ? `<tr><td>Material</td><td>${escH(c.material)}</td></tr>` : ''}${c.colour ? `<tr><td>Colour</td><td>${escH(c.colour)}</td></tr>` : ''}</table>
       ${(c.rules || []).length ? `<div class="sec">Rules</div><ul>${c.rules.slice(0, 4).map(x => `<li>${escH(x)}</li>`).join('')}</ul>` : ''}` : '<p class="rm" style="margin-top:10px">No written standard yet for this item.</p>'}
+    ${it.brand ? brandBlock(it.brand) : ''}
     <div class="btns"><button class="p" id="dl">Download details</button><button id="pr">Print / PDF</button></div>`;
   card.classList.add('on'); card.querySelector('.x').onclick = () => { card.classList.remove('on'); highlight(null); curItem = null; };
   $('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([sheet(it)], { type: 'text/html' })); a.download = `Motion Infra 360 - ${(it.name || 'item').replace(/[^\w ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)} - ${String(it.room || '').replace(/[^\w ]+/g, '').slice(0, 30)}.html`; document.body.append(a); a.click(); a.remove(); };
@@ -308,7 +319,7 @@ function sheet(it) { const img = snap(it), { c, rows } = itemInfo(it), L = (pare
   h1{margin:2px 0;font-size:24px}h2{font-size:15px;margin:22px 0 6px;color:#14254f}table{width:100%;border-collapse:collapse}td{padding:7px 8px;border-bottom:1px solid #e5e5ea;vertical-align:top}td:first-child{width:38%;color:#6b7280}
   .n{background:#f4f6fb;border-radius:10px;padding:10px 14px;font-size:12.5px;color:#374151;margin-top:22px}@media print{body{margin:0}}</style></head><body>
   <div class="hd">${L ? `<img src="${escH(L)}" alt="">` : ''}<div><div class="k">MOTION INFRA 360° · ELEMENT DETAILS</div><h1>${escH(it.name)}</h1><div>${escH(it.room || '')} · ${escH(tier)}</div></div></div>
-  ${img ? `<img src="${img}" alt="" style="width:100%;max-width:640px;display:block;margin:16px auto 0;border-radius:12px;border:1px solid #e5e5ea"><p style="text-align:center;color:#6b7280;font-size:12px;margin:6px 0 0">Image from the Motion Infra 360° reference model (item highlighted in blue)</p>` : ''}<h2>This element in the reference centre</h2><table>${rows.map(tr).join('')}</table>
+  ${img ? `<img src="${img}" alt="" style="width:100%;max-width:640px;display:block;margin:16px auto 0;border-radius:12px;border:1px solid #e5e5ea"><p style="text-align:center;color:#6b7280;font-size:12px;margin:6px 0 0">Image from the Motion Infra 360° reference model (item highlighted in blue)</p>` : ''}<h2>This element in the reference centre</h2><table>${rows.map(tr).join('')}</table>${it.brand ? `<h2>Approved design: ${escH(it.brand.name)}</h2>${it.brand.img ? `<img src="${DRV.th(it.brand.img)}" alt="" referrerpolicy="no-referrer" style="width:100%;max-width:640px;display:block;border-radius:10px;border:1px solid #e5e5ea">` : ''}<p>${[it.brand.img && `<a href="${DRV.vw(it.brand.img)}">Preview</a>`, it.brand.pdf && `<a href="${DRV.dl(it.brand.pdf)}">Download PDF</a>`, it.brand.cdr && `<a href="${DRV.dl(it.brand.cdr)}">Download CDR</a>`].filter(Boolean).join(' · ')}${it.brand.size ? ' · Size ' + escH(it.brand.size) : ''}</p>` : ''}
   ${c ? `<h2>Motion standard: ${escH(c.name)}</h2>${c.purpose ? `<p>${escH(c.purpose)}</p>` : ''}<table>${[['Category', `${c.cat}${c.sub ? ' · ' + c.sub : ''}`], ['Required', c.mandatory ? 'Mandatory' : 'Optional']].concat((c.dims || []).map(d => [d[0], `${d[1]}${STN[d[2]] ? ' (' + STN[d[2]][0] + ')' : ''}`])).concat([c.material && ['Material', c.material], c.colour && ['Colour', c.colour], c.finish && ['Finish', c.finish], c.variations && ['Variations', c.variations]].filter(Boolean)).map(tr).join('')}</table>
   ${list('Rules', c.rules)}${list('Common mistakes', c.mistakes)}${list('Evidence to submit', c.evidence)}${list('Audit checks', c.audit)}${c.src ? `<p style="color:#6b7280;font-size:12px">Source: ${escH(c.src)}</p>` : ''}` : '<p>No written standard yet for this element.</p>'}
   <div class="n">Sizes marked Pending are not final. Model sizes come from the Motion planner and the standard layout drawing. Generated ${new Date().toLocaleString('en-IN')} from Motion Infra 360°.</div></body></html>`; }
